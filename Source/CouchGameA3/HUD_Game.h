@@ -19,6 +19,8 @@ public :
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UUserWidget> CrossHair;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UUserWidget> HUDPlayer;
 	
 	// ---------- DELEGATES ---------- \\
 	
