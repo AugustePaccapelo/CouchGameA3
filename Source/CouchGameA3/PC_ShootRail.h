@@ -3,9 +3,33 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HUD_Game.h"
 #include "GameFramework/PlayerController.h"
 #include "PC_ShootRail.generated.h"
 
+class UPlayerVariablesPrimaryDataAsset;
+
+USTRUCT(BlueprintType)
+struct FShootParameter
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Delay between two shots"))
+	float FireRate;
+};
+USTRUCT(BlueprintType)
+struct FAimParameter
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Pixels per second"))
+	float XSpeed;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Pixels per second"))
+	float YSpeed;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnShoot, FShootParameter, ShootParam);
 /**
  * 
  */
@@ -13,5 +37,31 @@ UCLASS()
 class COUCHGAMEA3_API APC_ShootRail : public APlayerController
 {
 	GENERATED_BODY()
-
+public :
+	
+	// ---------- VARIABLES ---------- \\
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Struct")
+	FShootParameter ShootParam;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Struct")
+	FAimParameter AimParam;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Shoot")
+	bool bIsShooting;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Handle")
+	FTimerHandle ShootDelayHandle;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="HUD")
+	AHUD_Game* HUDSootRail;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Data")
+	UPlayerVariablesPrimaryDataAsset* PlayerVariables;
+	
+	// ---------- DELEGATES ---------- \\
+	
+	UPROPERTY( BlueprintAssignable, BlueprintCallable)
+	FOnShoot OnShoot;
+	
+	// ---------- FUNCTIONS ---------- \\
+	
+	
+	// ----- Built-in ----- \\
+	
 };

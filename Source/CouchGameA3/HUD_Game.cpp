@@ -3,3 +3,7 @@
 
 #include "HUD_Game.h"
 
+void AHUD_Game::MoveCrossHair_Implementation(FVector2D position)
+{
+	
+}

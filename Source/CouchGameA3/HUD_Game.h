@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/HUD.h"
+#include "Math/Vector2D.h"
 #include "HUD_Game.generated.h"
 
 /**
@@ -13,5 +14,21 @@ UCLASS()
 class COUCHGAMEA3_API AHUD_Game : public AHUD
 {
 	GENERATED_BODY()
+public :
+	// ---------- VARIABLES ---------- \\
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UUserWidget> CrossHair;
+	
+	// ---------- DELEGATES ---------- \\
+	
+	
+	// ---------- FUNCTIONS ---------- \\
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void MoveCrossHair(FVector2D position);
+	
+	// ----- Built-in ----- \\
+
 	
 };
