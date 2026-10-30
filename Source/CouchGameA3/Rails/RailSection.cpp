@@ -2,20 +2,31 @@
 
 
 #include "RailSection.h"
+
+#include "SAnimNotifyShared.h"
 #include "SplineTreeComponent.h"
 
 // ---------- STRUCTS ----------- \\
 
 // ----- FRailNodeInfos ----- \\
 
-bool FRailNodeInfos::DoesConnectionsInclude(const ERailNodeConnection Connection)
+bool FRailModulePoint::DoesConnectionsInclude(const ERailNodeConnection Connection)
 {
 	return (Connections & static_cast<int32>(Connection)) != 0;
 }
 
+// ----- FRailModulePoint ----- \\
+
+
+
 // ---------- CLASS ---------- \\
 
 // ----- ARailSection ----- \\
+
+// If need to update the spline in editor: 
+// Constructor is called when compiling the blueprint, so we can build everything here
+// Just need to compile to see the changes
+// Don't forget to use CreateDefaultSubobject only during Constructing phase
 
 ARailSection::ARailSection()
 {
@@ -23,16 +34,17 @@ ARailSection::ARailSection()
 	
 	RootComponent = CreateDefaultSubobject<USceneComponent>("RootComponent");
 	
-	RailSplineTreeContainer = CreateDefaultSubobject<USceneComponent>("RailSplineTreeContainer");
-	RailSplineTreeContainer->SetupAttachment(RootComponent);
+	RailSplineContainer = CreateDefaultSubobject<USceneComponent>("RailSplineTreeContainer");
+	RailSplineContainer->SetupAttachment(RootComponent);
+	
+	NormalizeModules();
 }
 
 void ARailSection::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 	
-	CreateBaseSplines();
-	BuildSplinesJunctions();
+	CreateSplines();
 	BuildSplineMeshes();
 }
 
@@ -47,139 +59,137 @@ void ARailSection::PostEditChangeProperty(struct FPropertyChangedEvent& Property
 
 // ----- Splines ----- \\
 
-void ARailSection::CreateBaseSplines_Implementation()
+void ARailSection::NormalizeModules_Implementation()
 {
+	Modules.SetNum(NumModules);
+	
+	for (FRailModule& Module : Modules)
+	{
+		Module.Points.SetNum(NumRails);
+	}
+}
+
+void ARailSection::CreateSplines_Implementation()
+{
+	// It's brutal but only work in editor : 
+	// We destroy & recreate all splines
+	
+	if (NumRails <= 0 || NumModules <= 0)
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : NumRails or NumModules is 0."));
+		return;
+	}
+	
 	// Set arrays sizes
 	
 	Modules.SetNum(NumModules);
 	
-	for (FRailModuleInfos& Module : Modules)
+	for (FRailModule& Module : Modules)
 	{
-		Module.Nodes.SetNum(NumRails);
-	}
-
-	// Clear potential already built splines
-	
-	if (RailSplineTreeContainer)
-	{
-		TArray<USceneComponent*> ContainerChilds;
-		RailSplineTreeContainer->GetChildrenComponents(true, ContainerChilds);
-		for (USceneComponent* Child : ContainerChilds)
+		Module.Points.SetNum(NumRails);
+		
+		// Clear splines already built
+		
+		for (FRailModulePoint& Point : Module.Points)
 		{
-			if (Child)
+			for (TPair<ERailNodeConnection, USplineComponent*> SplinePair : Point.Splines)
 			{
-				Child->DestroyComponent();
+				if (IsValid(SplinePair.Value))
+				{
+					SplinePair.Value->DestroyComponent();
+				}
 			}
+			
+			Point.Splines.Empty();
+			Point.Points.Empty();
 		}
 	}
 	
-	for (USplineTreeComponent* SplineTree : MainSplines)
-	{
-		if (SplineTree)
-		{
-			SplineTree->DestroyComponent();
-		}
-	}
-	
-	MainSplines.Empty();
-	
-	// Create base splines
-	
-	if (NumRails == 0 || NumModules == 0)
-	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateBaseSplines : NumRails or NumModules is 0."));
-		return;
-	}
-	
-	float RailsSpacing = WidthAllowed / (NumRails - 1);
+	// Compute sizes & start positions
+	float RailsSpacing = NumRails == 1 ? 0.0f : WidthAllowed / (NumRails - 1);
 	float RailsStart = -WidthAllowed / 2.0f;
 	float ModuleLength = LengthAllowed / NumModules;
 	float ModuleStart = -LengthAllowed / 2.0f;
 	
-	for (int i = 0; i < NumRails; ++i)
-	{
-		FName CompName = FName(*FString::Printf(TEXT("SplineTree_%d"), i));
-		USplineTreeComponent* SplineTree = CreateSplineTreeComponent(CompName);
-		
-		if (!SplineTree)
-		{
-			UE_LOG(LogTemp, Error, TEXT("RailSection : CreateBaseSplines : SplineTree created is null, continue."));
-			continue;
-		}
-		
-		MainSplines.Add(SplineTree);
-		
-		FVector SplinePos = {0, RailsStart + RailsSpacing * i, 0};
-		
-		SplineTree->SetRelativeLocation(SplinePos);
-		
-		// Modules + 1 so we add the end point of the section
-		for (int j = 0; j < NumModules + 1; ++j)
-		{
-			FVector PointPos = {ModuleStart + ModuleLength * j, 0, 0};
-			
-			SplineTree->AddSplinePoint(PointPos, ESplineCoordinateSpace::Local);
-		}
-	}
-}
-
-void ARailSection::BuildSplinesJunctions_Implementation()
-{
-	ClearSplinesJunctions();
+	// Create splines
 	
-	int32 NumRailInModule = 0;
-	USplineTreeComponent* SplineTree = nullptr;
+	TArray<ERailNodeConnection> Directions;
 	FName CompName = "";
+	USplineComponent* Spline = nullptr;
 	
-	// Go through all modules
-	for (int ModuleIndex = 0; ModuleIndex < Modules.Num(); ++ModuleIndex)
+	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
 	{
-		// Go through all rails (max 4)
-		NumRailInModule = Modules[ModuleIndex].Nodes.Num();
-		for (int RailIndex = 0; RailIndex < NumRailInModule; ++RailIndex)
+		for (int RailIndex = 0; RailIndex < NumRails; ++RailIndex)
 		{
-			FRailNodeInfos& NodeInfos = Modules[ModuleIndex].Nodes[RailIndex];
-			// Handle left junction
-			if (RailIndex != 0 && NodeInfos.DoesConnectionsInclude(ERailNodeConnection::Left))
+			Directions.Empty();
+			FRailModulePoint& ExposedPoint = Modules[ModuleIndex].Points[RailIndex];
+			
+			FRailModulePoint* NextPoint = nullptr;
+			
+			if (ModuleIndex < NumModules - 1)
 			{
-				CompName = FName(*FString::Printf(TEXT("SplineTreeLeft_%d_%d"), ModuleIndex, RailIndex));
-				SplineTree = CreateSplineTreeComponent(CompName);
-				
-				if (!SplineTree)
-				{
-					UE_LOG(LogTemp, Error, TEXT("RailSection : BuildSplinesJunctions : SplineTree created is null, continue."));
-					continue;
-				}
-				
-				SplinesJunctions.Add(SplineTree);
-				
-				SplineTree->AddSplinePoint(FVector::ZeroVector, ESplineCoordinateSpace::World);
-				SplineTree->AddSplinePoint(FVector::ZeroVector, ESplineCoordinateSpace::World);
-				// RailIndex is right rail, RailIndex - 1 is left rail
-				// ModuleIndex is the first module, ModuleIndex is the next module
-				MainSplines[RailIndex]->AddJonction(SplineTree, 0, ModuleIndex, 2);
-				MainSplines[RailIndex - 1]->AddJonction(SplineTree, 1, ModuleIndex + 1, 2);
+				NextPoint = &Modules[ModuleIndex+1].Points[RailIndex];
 			}
-			// Handle right junction
-			if (RailIndex != NumRailInModule - 1 && NodeInfos.DoesConnectionsInclude(ERailNodeConnection::Right))
+			
+			// Get rails directions
+			
+			if (ExposedPoint.DoesConnectionsInclude(ERailNodeConnection::Front))
 			{
-				CompName = FName(*FString::Printf(TEXT("SplineTreeRight_%d_%d"), ModuleIndex, RailIndex));
-				SplineTree = CreateSplineTreeComponent(CompName);
+				Directions.Add(ERailNodeConnection::Front);
+			}
+			if (ExposedPoint.DoesConnectionsInclude(ERailNodeConnection::Right))
+			{
+				Directions.Add(ERailNodeConnection::Right);
+			}
+			if (ExposedPoint.DoesConnectionsInclude(ERailNodeConnection::Left))
+			{
+				Directions.Add(ERailNodeConnection::Left);
+			}
+			
+			int32 NewModule = ModuleIndex + 1;
+			int32 NewRailIndex = -1;
+			
+			for (ERailNodeConnection Connection : Directions)
+			{
+				NewRailIndex = RailIndex + RailsIndexChanges[Connection].RailIndexChange;
+				CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+					ModuleIndex, RailIndex, RailsIndexChanges[Connection].RailIndexChange));
+				Spline = CreateSplineComponent(CompName);
 				
-				if (!SplineTree)
-				{
-					UE_LOG(LogTemp, Error, TEXT("RailSection : BuildSplinesJunctions : SplineTree created is null, continue."));
-					continue;
-				}
+				FVector StartPos = {
+					ModuleStart + ModuleIndex * ModuleLength,
+					RailsStart + RailsSpacing * RailIndex,
+					0.0f
+				};
+				FVector EndPos = {
+					ModuleStart + (ModuleIndex+1) * ModuleLength,
+					RailsStart + RailsSpacing * NewRailIndex,
+					0.0f
+				};
 				
-				SplinesJunctions.Add(SplineTree);
+				const FVector StartArrivingTangent = {ModuleLength, 0.0f, 0.0f};
 				
-				SplineTree->AddSplinePoint(FVector::ZeroVector, ESplineCoordinateSpace::World);
-				SplineTree->AddSplinePoint(FVector::ZeroVector, ESplineCoordinateSpace::World);
-				// RailIndex is left rail, RailIndex + 1 is right rail
-				// ModuleIndex is the first module, ModuleIndex is the next module
-				MainSplines[RailIndex]->AddJonction(SplineTree, 0, ModuleIndex, 2);
-				MainSplines[RailIndex + 1]->AddJonction(SplineTree, 1, ModuleIndex + 1, 2);
+				const FVector Direction = EndPos - StartPos;
+				const float Length = Direction.Length();
+				const FVector StartLeavingTangent = StartArrivingTangent;
+				
+				Spline->AddSplinePoint(StartPos, ESplineCoordinateSpace::Local);
+				Spline->SetTangentsAtSplinePoint(
+					0, StartArrivingTangent, StartLeavingTangent, 
+					ESplineCoordinateSpace::Local
+					);
+				
+				const FVector EndArrivingTangent = StartArrivingTangent;
+				const FVector EndLeavingTangent = StartArrivingTangent;
+				
+				Spline->AddSplinePoint(EndPos, ESplineCoordinateSpace::Local);
+				Spline->SetTangentsAtSplinePoint(
+					1, EndArrivingTangent, EndLeavingTangent, 
+					ESplineCoordinateSpace::Local
+					);
+				
+				ExposedPoint.Splines.Add(Connection, Spline);
+				ExposedPoint.Points.Add(Connection, NextPoint);
 			}
 		}
 	}
@@ -190,50 +200,48 @@ void ARailSection::BuildSplineMeshes_Implementation()
 	
 }
 
-void ARailSection::ClearSplinesJunctions_Implementation()
+USplineComponent* ARailSection::CreateSplineComponent_Implementation(FName ComponentName)
 {
-	for (USplineTreeComponent* SplineTree : SplinesJunctions)
+	if (HasAnyFlags(RF_ClassDefaultObject))
 	{
-		if (SplineTree)
-		{
-			SplineTree->DestroyComponent();
-		}
-	}
-	
-	SplinesJunctions.Empty();
-}
-
-USplineTreeComponent* ARailSection::CreateSplineTreeComponent_Implementation(FName ComponentName)
-{
-	if (!IsValid(RailSplineTreeContainer))
-	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplineTreeComponent : Container is null."));
+		UE_LOG(LogTemp, Error,
+			TEXT("CreateSplineComponent: called on the CDO."));
 		return nullptr;
 	}
 	
-	USplineTreeComponent* SplineTree =
-		NewObject<USplineTreeComponent>(
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("CreateSplineComponent: World is null."));
+		return nullptr;
+	}
+	
+	if (!IsValid(RailSplineContainer))
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplineComponent : Container is null."));
+		return nullptr;
+	}
+	
+	USplineComponent* Spline =
+		NewObject<USplineComponent>(
 			this,
-			USplineTreeComponent::StaticClass(),
+			USplineComponent::StaticClass(),
 			ComponentName,
 			RF_Transactional
 		);
 	
-	if (!IsValid(SplineTree))
+	if (!IsValid(Spline))
 	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplineTreeComponent : SplineTree created is null."));
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplineComponent : Spline created is null."));
 		return nullptr;
 	}
-
-	SplineTree->SetupAttachment(RailSplineTreeContainer);
-	AddInstanceComponent(SplineTree);
 	
-	if (!SplineTree->IsRegistered())
-	{
-		SplineTree->RegisterComponent();
-	}
+	Spline->SetupAttachment(RailSplineContainer);
+	Spline->CreationMethod = EComponentCreationMethod::Instance;
+	AddInstanceComponent(Spline);
+	Spline->RegisterComponent();
+	Spline->ClearSplinePoints();
 	
-	SplineTree->ClearSplinePoints();
-	
-	return SplineTree;
+	return Spline;
 }
