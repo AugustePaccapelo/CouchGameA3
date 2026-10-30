@@ -141,4 +141,10 @@ protected:
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
 	USplineComponent* CreateSplineComponent(FName ComponentName);
+	
+	// ----- Others ----- \\
+	
+public:
+	UFUNCTION(Blueprintable, Category="Rails")
+	float GetSectionLength() const;
 };

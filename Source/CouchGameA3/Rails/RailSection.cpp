@@ -289,3 +289,10 @@ USplineComponent* ARailSection::CreateSplineComponent_Implementation(FName Compo
 	
 	return Spline;
 }
+
+// ----- Others ----- \\
+
+float ARailSection::GetSectionLength() const
+{
+	return LengthAllowed;
+}
