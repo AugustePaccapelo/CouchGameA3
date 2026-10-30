@@ -154,36 +154,14 @@ void ARailSection::CreateSplines_Implementation()
 		}
 	}
 	
-	/*
-	Modules.SetNum(NumModules);
-	
-	for (FRailModule& Module : Modules)
-	{
-		Module.Points.SetNum(NumRails);
-		
-		// Clear splines already built
-		
-		for (FRailModulePoint& Point : Module.Points)
-		{
-			for (TPair<ERailNodeConnection, USplineComponent*> SplinePair : Point.Splines)
-			{
-				if (IsValid(SplinePair.Value))
-				{
-					SplinePair.Value->DestroyComponent();
-				}
-			}
-			
-			Point.Splines.Empty();
-			Point.Points.Empty();
-		}
-	}
-	*/
-	
 	// Compute sizes & start positions
-	float RailsSpacing = NumRails == 1 ? 0.0f : WidthAllowed / (NumRails - 1);
-	float RailsStart = -WidthAllowed / 2.0f;
-	float ModuleLength = LengthAllowed / NumModules;
-	float ModuleStart = -LengthAllowed / 2.0f;
+	float WidthAllowedCm = WidthAllowed * 100;
+	float LengthAllowedCm = LengthAllowed * 100;
+	
+	float RailsSpacing = NumRails == 1 ? 0.0f : WidthAllowedCm / (NumRails - 1);
+	float RailsStart = -WidthAllowedCm / 2.0f;
+	float ModuleLength = LengthAllowedCm / NumModules;
+	float ModuleStart = -LengthAllowedCm / 2.0f;
 	
 	// Create splines
 	
@@ -340,5 +318,29 @@ USplineComponent* ARailSection::CreateSplineComponent_Implementation(FName Compo
 
 float ARailSection::GetSectionLength() const
 {
-	return LengthAllowed;
+	return LengthAllowed * 100.0f;
+}
+
+ARailSection* ARailSection::GetNextRailSection()
+{
+	return NextRailSection;
+}
+
+TArray<FRailModulePoint*> ARailSection::GetModulePoints(int ModuleIndex)
+{
+	TArray<FRailModulePoint*> ResultPoints;
+	if (ModuleIndex < 0 || ModuleIndex >= Modules.Num())
+	{
+		return ResultPoints;
+	}
+	
+	int NumPoints = Modules[ModuleIndex].Points.Num();
+	
+	for (int i = 0; i < NumPoints; ++i)
+	{
+		FRailModulePoint* PointPtr = &Modules[ModuleIndex].Points[i];
+		ResultPoints.Add(PointPtr);
+	}
+	
+	return ResultPoints;
 }

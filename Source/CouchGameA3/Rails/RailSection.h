@@ -110,20 +110,29 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	FName NameOfSectionToUse;
 	
+	/**
+	 * Width of the section in meters
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		Units="cm", ToolTip="The width to use when building the rails"
+		ForceUnits="m", ToolTip="The width to use when building the rails"
 		))
-	float WidthAllowed = 1000;
-	
+	float WidthAllowed = 10;
+
+	/**
+	 * Length of the section in meters
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		Units="cm", ToolTip="The length to use when building modules"
+		ForceUnits="m", ToolTip="The length to use when building modules"
 		))
-	float LengthAllowed = 1500;
+	float LengthAllowed = 15;
 	
 	// ----- Objects ----- \\
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	TObjectPtr<USceneComponent> RailSplineContainer;
+	
+	UPROPERTY()
+	TObjectPtr<ARailSection> NextRailSection;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -167,4 +176,9 @@ protected:
 public:
 	UFUNCTION(Blueprintable, Category="Rails")
 	float GetSectionLength() const;
+	
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	ARailSection* GetNextRailSection();
+	
+	TArray<FRailModulePoint*> GetModulePoints(int ModuleIndex = 0);
 };
