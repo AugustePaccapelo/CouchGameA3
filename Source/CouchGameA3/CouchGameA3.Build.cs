@@ -10,7 +10,7 @@ public class CouchGameA3 : ModuleRules
 	
 		PublicDependencyModuleNames.AddRange(new string[]
 		{
-			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "SplineTree"
+			"Core", "CoreUObject", "Engine", "InputCore", "EnhancedInput", "SplineTree", "DeveloperSettings"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
