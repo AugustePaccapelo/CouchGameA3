@@ -6,12 +6,18 @@
 #include "GameFramework/Pawn.h"
 #include "PlayerPawn.generated.h"
 
+class UPlayerVariablesPrimaryDataAsset;
+
 UCLASS()
 class COUCHGAMEA3_API APlayerPawn : public APawn
 {
 	GENERATED_BODY()
 
 public:
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	UPlayerVariablesPrimaryDataAsset* PlayerData;
+
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
