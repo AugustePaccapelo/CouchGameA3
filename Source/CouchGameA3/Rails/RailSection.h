@@ -1,0 +1,144 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/Actor.h"
+#include "RailSection.generated.h"
+
+class USplineComponent;
+
+// ---------- STRUCTS ---------- \\
+
+UENUM(BlueprintType, Category="Rails", meta=(Bitflags, UseEnumValuesAsMaskValuesInEditor="true"))
+enum class ERailNodeConnection : uint8
+{
+	None = 0 UMETA(Hidden),
+	Left = 1 << 0,
+	Front = 1 << 1,
+	Right = 1 << 2,
+	HalfForward = 1 << 3,
+	SmallForward = 1 << 4,
+	WallRight = 1 << 5,
+	WallLeft = 1 << 6
+};
+ENUM_CLASS_FLAGS(ERailNodeConnection)
+
+USTRUCT(Blueprintable)
+struct FRailModulePoint
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails", 
+		meta=(Bitmask, BitmaskEnum="/Script/CouchGameA3.ERailNodeConnection"))
+	int32 Connections = static_cast<int32>(ERailNodeConnection::Front);
+	
+	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> Splines;
+	TMap<ERailNodeConnection, FRailModulePoint*> Points; 
+	FRailModulePoint* LeftPoint;
+	FRailModulePoint* RightPoint;
+	
+	bool DoesConnectionsInclude(const ERailNodeConnection Connection);
+};
+
+USTRUCT(Blueprintable)
+struct FRailModule
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TArray<FRailModulePoint> Points;
+};
+
+USTRUCT()
+struct FRailSplineConnectionInfo
+{
+	GENERATED_BODY()
+	
+	int32 RailIndexChange;
+	int32 Priority;
+};
+
+// ---------- CLASS ---------- \\
+
+UCLASS()
+class COUCHGAMEA3_API ARailSection : public AActor
+{
+	GENERATED_BODY()
+	
+	// ---------- VARIABLES ---------- \\
+	
+protected:
+	/**
+	 * Only used in editor to update number of rail, no use in code
+	 */
+	UPROPERTY(EditAnywhere, Category="Rails", meta=(ToolTip="Base number of rails"))
+	int32 NumRails = 4;
+	
+	/**
+	 * Only used in editor to update number of rail, no use in code
+	 */
+	UPROPERTY(EditAnywhere, Category="Rails", meta=(ToolTip="Base number of modules"))
+	int32 NumModules = 10;
+	
+	TMap<ERailNodeConnection, FRailSplineConnectionInfo> RailsIndexChanges = {
+		{ERailNodeConnection::Left, {-1, 2}},
+		{ERailNodeConnection::Front, {0, 1}},
+		{ERailNodeConnection::Right, {1, 0}}
+	}; 
+	
+	UPROPERTY(EditAnywhere, Category="Rails")
+	TArray<FRailModule> Modules;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
+		Units="cm", ToolTip="The width to use when building the rails"
+		))
+	float WidthAllowed = 1000;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
+		Units="cm", ToolTip="The length to use when building modules"
+		))
+	float LengthAllowed = 1500;
+	
+	// ----- Objects ----- \\
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TObjectPtr<USceneComponent> RailSplineContainer;
+	
+	// ---------- FUNCTIONS ---------- \\
+	
+	// ----- Built-in ----- \\
+	
+public:	
+	ARailSection();
+	virtual void OnConstruction(const FTransform& Transform) override;
+	
+	// ----- Editor ----- \\
+	
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	
+	// ----- Splines ----- \\
+
+public:
+	/**
+	 * Connect this module & the given module
+	 * This module will come after the given module
+	 */
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	void ConnectModules(ARailSection* RailSection);
+	
+protected:
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
+	void NormalizeModules();
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
+	void CreateSplines();
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
+	void BuildSplineMeshes();
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
+	USplineComponent* CreateSplineComponent(FName ComponentName);
+};

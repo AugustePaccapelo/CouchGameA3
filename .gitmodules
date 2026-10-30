@@ -1,0 +1,3 @@
+[submodule "Plugins/SplineTree"]
+	path = Plugins/SplineTree
+	url = https://github.com/AugustePaccapelo/SplineTree_UEPlugin
