@@ -2,8 +2,6 @@
 
 
 #include "RailSection.h"
-
-#include "SAnimNotifyShared.h"
 #include "SplineTreeComponent.h"
 
 // ---------- STRUCTS ----------- \\
