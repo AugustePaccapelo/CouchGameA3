@@ -5,6 +5,7 @@
 
 #include "SAnimNotifyShared.h"
 #include "SplineTreeComponent.h"
+#include "CouchGameA3/Data/RailSectionsDataAsset.h"
 
 // ---------- STRUCTS ----------- \\
 
@@ -102,6 +103,25 @@ void ARailSection::CreateSplines_Implementation()
 	// It's brutal but only work in editor : 
 	// We destroy & recreate all splines
 	
+	// Fetch section data
+	
+	if (!DataAsset)
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : Data not found."));
+		return;
+	}
+	
+	if (!DataAsset->Sections.Contains(NameOfSectionToUse))
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : Section name not found."));
+		return;
+	}
+	
+	Modules = DataAsset->Sections[NameOfSectionToUse].Modules;
+	
+	NumModules = DataAsset->Sections[NameOfSectionToUse].NumModules;
+	NumRails = DataAsset->Sections[NameOfSectionToUse].NumRails;
+	
 	if (NumRails <= 0 || NumModules <= 0)
 	{
 		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : NumRails or NumModules is 0."));
@@ -110,6 +130,31 @@ void ARailSection::CreateSplines_Implementation()
 	
 	// Set arrays sizes
 	
+	TArray<USceneComponent*> ChildComps;
+	RailSplineContainer->GetChildrenComponents(true, ChildComps);
+	
+	for (USceneComponent* ChildComp : ChildComps)
+	{
+		if (ChildComp)
+		{
+			ChildComp->DestroyComponent();
+		}
+	}
+	
+	Modules.SetNum(NumModules);
+	
+	for (FRailModule& Module : Modules)
+	{
+		Module.Points.SetNum(NumRails);
+		
+		for (FRailModulePoint& Point : Module.Points)
+		{
+			Point.Splines.Empty();
+			Point.Points.Empty();
+		}
+	}
+	
+	/*
 	Modules.SetNum(NumModules);
 	
 	for (FRailModule& Module : Modules)
@@ -132,6 +177,7 @@ void ARailSection::CreateSplines_Implementation()
 			Point.Points.Empty();
 		}
 	}
+	*/
 	
 	// Compute sizes & start positions
 	float RailsSpacing = NumRails == 1 ? 0.0f : WidthAllowed / (NumRails - 1);

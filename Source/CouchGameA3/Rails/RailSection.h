@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "RailSection.generated.h"
 
+class URailSectionsDataAsset;
 class USplineComponent;
 
 // ---------- STRUCTS ---------- \\
@@ -59,6 +60,29 @@ struct FRailSplineConnectionInfo
 	int32 Priority;
 };
 
+USTRUCT(Blueprintable)
+struct FRailSectionData
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	int32 NumRails = 4;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	int32 NumModules = 10;
+	
+	FRailSectionData()
+	{
+		Modules.SetNum(NumRails);
+		for (FRailModule& Module : Modules)
+		{
+			Module.Points.SetNum(NumModules);
+		}
+	}
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TArray<FRailModule> Modules;
+};
+
 // ---------- CLASS ---------- \\
 
 UCLASS()
@@ -69,16 +93,7 @@ class COUCHGAMEA3_API ARailSection : public AActor
 	// ---------- VARIABLES ---------- \\
 	
 protected:
-	/**
-	 * Only used in editor to update number of rail, no use in code
-	 */
-	UPROPERTY(EditAnywhere, Category="Rails", meta=(ToolTip="Base number of rails"))
 	int32 NumRails = 4;
-	
-	/**
-	 * Only used in editor to update number of rail, no use in code
-	 */
-	UPROPERTY(EditAnywhere, Category="Rails", meta=(ToolTip="Base number of modules"))
 	int32 NumModules = 10;
 	
 	TMap<ERailNodeConnection, FRailSplineConnectionInfo> RailsIndexChanges = {
@@ -87,8 +102,13 @@ protected:
 		{ERailNodeConnection::Right, {1, 0}}
 	}; 
 	
-	UPROPERTY(EditAnywhere, Category="Rails")
+	UPROPERTY(BlueprintReadOnly)
 	TArray<FRailModule> Modules;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TObjectPtr<URailSectionsDataAsset> DataAsset;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	FName NameOfSectionToUse;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
 		Units="cm", ToolTip="The width to use when building the rails"
