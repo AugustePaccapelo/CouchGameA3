@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "RailSection.generated.h"
 
+class USplineMeshComponent;
 class URailSectionsDataAsset;
 class USplineComponent;
 
@@ -110,6 +111,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	FName NameOfSectionToUse;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
+	TObjectPtr<UStaticMesh> RailMesh;
+	
 	/**
 	 * Width of the section in meters
 	 */
@@ -133,6 +137,15 @@ protected:
 	
 	UPROPERTY()
 	TObjectPtr<ARailSection> NextRailSection;
+	
+	UPROPERTY(Transient)
+	TArray<USplineMeshComponent*> SplinesMeshs;
+
+	/**
+	 * Keep trace of all splines in the modules
+	 */
+	UPROPERTY(Transient)
+	TArray<USplineComponent*> AllSplines;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -174,11 +187,24 @@ protected:
 	// ----- Others ----- \\
 	
 public:
+	/**
+	* Get the length of this section in cm.
+	*/ 
 	UFUNCTION(Blueprintable, Category="Rails")
 	float GetSectionLength() const;
-	
+
+	/**
+	 * Get the next connected rail section
+	 */
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* GetNextRailSection();
+
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	void GiveNextRailSection(ARailSection* RailSection);
 	
+	/**
+	 * Get an array of pointers to the module's points. 
+	 * @param ModuleIndex The index of the module in the list
+	 */
 	TArray<FRailModulePoint*> GetModulePoints(int ModuleIndex = 0);
 };

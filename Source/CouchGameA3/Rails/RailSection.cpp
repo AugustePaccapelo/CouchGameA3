@@ -5,6 +5,7 @@
 
 #include "SAnimNotifyShared.h"
 #include "SplineTreeComponent.h"
+#include "Components/SplineMeshComponent.h"
 #include "CouchGameA3/Data/RailSectionsDataAsset.h"
 
 // ---------- STRUCTS ----------- \\
@@ -154,6 +155,8 @@ void ARailSection::CreateSplines_Implementation()
 		}
 	}
 	
+	AllSplines.Empty();
+	
 	// Compute sizes & start positions
 	float WidthAllowedCm = WidthAllowed * 100;
 	float LengthAllowedCm = LengthAllowed * 100;
@@ -258,6 +261,8 @@ void ARailSection::CreateSplines_Implementation()
 				
 				ExposedPoint.Splines.Add(Connection, Spline);
 				ExposedPoint.Points.Add(Connection, NextPoint);
+				
+				AllSplines.Add(Spline);
 			}
 		}
 	}
@@ -265,7 +270,83 @@ void ARailSection::CreateSplines_Implementation()
 
 void ARailSection::BuildSplineMeshes_Implementation()
 {
-	
+	if (!RailMesh)
+    {
+        return;
+    }
+
+    // Start by cleaning all old mesh
+    for (USplineMeshComponent* SplineMesh : SplinesMeshs)
+    {
+        if (IsValid(SplineMesh))
+        {
+            SplineMesh->DestroyComponent();
+        }
+    }
+
+    SplinesMeshs.Empty();
+
+    // Create a mesh per segment
+    for (USplineComponent* SplineComp : AllSplines)
+    {
+        if (!IsValid(SplineComp))
+        {
+            continue;
+        }
+
+        const int32 NumPoints = SplineComp->GetNumberOfSplinePoints();
+
+        for (int32 PointIndex = 0; PointIndex < NumPoints - 1; ++PointIndex)
+        {
+            FVector StartPosition;
+            FVector StartTangent;
+            FVector EndPosition;
+            FVector EndTangent;
+
+            SplineComp->GetLocationAndTangentAtSplinePoint(
+                PointIndex,
+                StartPosition,
+                StartTangent,
+                ESplineCoordinateSpace::Local
+            );
+
+            SplineComp->GetLocationAndTangentAtSplinePoint(
+                PointIndex + 1,
+                EndPosition,
+                EndTangent,
+                ESplineCoordinateSpace::Local
+            );
+
+            USplineMeshComponent* NewMesh =
+                NewObject<USplineMeshComponent>(this);
+
+            if (!NewMesh)
+            {
+                continue;
+            }
+        	
+            NewMesh->SetupAttachment(RailSplineContainer);
+            NewMesh->SetMobility(EComponentMobility::Movable);
+            NewMesh->SetStaticMesh(RailMesh);
+
+        	// If the asset don't use the good forward axis
+            NewMesh->SetForwardAxis(ESplineMeshAxis::Z, false);
+
+            NewMesh->SetStartAndEnd(
+                StartPosition,
+                StartTangent,
+                EndPosition,
+                EndTangent,
+                false
+            );
+
+            AddInstanceComponent(NewMesh);
+            NewMesh->RegisterComponent();
+            NewMesh->UpdateMesh();
+
+            SplinesMeshs.Add(NewMesh);
+        }
+    }
 }
 
 USplineComponent* ARailSection::CreateSplineComponent_Implementation(FName ComponentName)
@@ -324,6 +405,11 @@ float ARailSection::GetSectionLength() const
 ARailSection* ARailSection::GetNextRailSection()
 {
 	return NextRailSection;
+}
+
+void ARailSection::GiveNextRailSection(ARailSection* RailSection)
+{
+	NextRailSection = RailSection;
 }
 
 TArray<FRailModulePoint*> ARailSection::GetModulePoints(int ModuleIndex)

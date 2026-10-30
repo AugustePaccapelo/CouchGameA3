@@ -21,6 +21,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	FRotator Rotation = LevelDirection.Rotation();
 	
 	ARailSection* FirstSection = nullptr;
+	ARailSection* LastSection = nullptr;
 	
 	for (int i = 0; i < NumSections; ++i)
 	{
@@ -39,12 +40,14 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			RailSections[i - 1]->ConnectModules(NewSection);
 			
 			Location = LastPosition + LevelDirection * (LastLength * 0.5f + CurrentLength * 0.5f);
+			LastSection->GiveNextRailSection(NewSection);
 		}
 		
 		RailSections.Add(NewSection);
 		
 		LastPosition = Location;
 		LastLength = CurrentLength;
+		LastSection = NewSection;
 		
 		NewSection->SetActorLocation(Location);
 		NewSection->SetActorRotation(Rotation);
