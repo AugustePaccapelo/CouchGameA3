@@ -4,7 +4,10 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "Camera/CameraComponent.h"
 #include "GameCameraPawn.generated.h"
+
+class UPlayerVariablesPrimaryDataAsset;
 
 UCLASS()
 class COUCHGAMEA3_API AGameCameraPawn : public APawn
@@ -12,6 +15,13 @@ class COUCHGAMEA3_API AGameCameraPawn : public APawn
 	GENERATED_BODY()
 
 public:
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TObjectPtr < UPlayerVariablesPrimaryDataAsset> PlayerData;
+
+	UPROPERTY(BlueprintReadOnly, EditAnywhere)
+	TObjectPtr<UCameraComponent> Camera;
+
 	// Sets default values for this pawn's properties
 	AGameCameraPawn();
 
