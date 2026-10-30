@@ -35,6 +35,8 @@ struct FRailModulePoint
 	
 	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> Splines;
 	TMap<ERailNodeConnection, FRailModulePoint*> Points; 
+	FRailModulePoint* LeftPoint;
+	FRailModulePoint* RightPoint;
 	
 	bool DoesConnectionsInclude(const ERailNodeConnection Connection);
 };
@@ -119,6 +121,14 @@ public:
 	
 	// ----- Splines ----- \\
 
+public:
+	/**
+	 * Connect this module & the given module
+	 * This module will come after the given module
+	 */
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	void ConnectModules(ARailSection* RailSection);
+	
 protected:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
 	void NormalizeModules();

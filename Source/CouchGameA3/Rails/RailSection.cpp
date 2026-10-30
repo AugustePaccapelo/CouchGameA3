@@ -59,6 +59,34 @@ void ARailSection::PostEditChangeProperty(struct FPropertyChangedEvent& Property
 
 // ----- Splines ----- \\
 
+void ARailSection::ConnectModules(ARailSection* RailSection)
+{
+	int32 LastModuleIndex = RailSection->Modules.Num() - 1;
+	if (LastModuleIndex < 0)
+	{
+		return;
+	}
+	FRailModule& LastModule = RailSection->Modules[LastModuleIndex];
+	
+	int32 NumPoints = LastModule.Points.Num();
+	
+	for (int RailIndex = 0; RailIndex < NumPoints; ++RailIndex)
+	{
+		FRailModulePoint& Point = LastModule.Points[RailIndex];
+		
+		for (TPair<ERailNodeConnection, FRailModulePoint*> PointPair : Point.Points)
+		{
+			int32 ConnectedRailIndex = RailIndex + RailsIndexChanges[PointPair.Key].RailIndexChange;
+			if (ConnectedRailIndex < 0 || ConnectedRailIndex >= NumRails)
+			{
+				continue;
+			}
+			
+			Point.Points[PointPair.Key] = &Modules[0].Points[ConnectedRailIndex];
+		}
+	}
+}
+
 void ARailSection::NormalizeModules_Implementation()
 {
 	Modules.SetNum(NumModules);
@@ -124,11 +152,15 @@ void ARailSection::CreateSplines_Implementation()
 			Directions.Empty();
 			FRailModulePoint& ExposedPoint = Modules[ModuleIndex].Points[RailIndex];
 			
-			FRailModulePoint* NextPoint = nullptr;
+			// Set adjacent points
 			
-			if (ModuleIndex < NumModules - 1)
+			if (RailIndex > 0)
 			{
-				NextPoint = &Modules[ModuleIndex+1].Points[RailIndex];
+				ExposedPoint.LeftPoint = &Modules[ModuleIndex].Points[RailIndex - 1];				
+			}
+			if (RailIndex < NumRails - 1)
+			{
+				ExposedPoint.RightPoint = &Modules[ModuleIndex].Points[RailIndex + 1];
 			}
 			
 			// Get rails directions
@@ -152,6 +184,12 @@ void ARailSection::CreateSplines_Implementation()
 			for (ERailNodeConnection Connection : Directions)
 			{
 				NewRailIndex = RailIndex + RailsIndexChanges[Connection].RailIndexChange;
+				
+				if (NewRailIndex < 0 || NewRailIndex >= NumRails)
+				{
+					continue;
+				}
+				
 				CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
 					ModuleIndex, RailIndex, RailsIndexChanges[Connection].RailIndexChange));
 				Spline = CreateSplineComponent(CompName);
@@ -187,6 +225,12 @@ void ARailSection::CreateSplines_Implementation()
 					1, EndArrivingTangent, EndLeavingTangent, 
 					ESplineCoordinateSpace::Local
 					);
+				
+				FRailModulePoint* NextPoint = nullptr;
+				if (ModuleIndex < NumModules - 1)
+				{
+					NextPoint = &Modules[ModuleIndex+1].Points[NewRailIndex];
+				}
 				
 				ExposedPoint.Splines.Add(Connection, Spline);
 				ExposedPoint.Points.Add(Connection, NextPoint);
