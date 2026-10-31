@@ -14,8 +14,8 @@
 	{
 		"MajorVersion": 5,
 		"MinorVersion": 8,
-		"PatchVersion": 3,
-		"Changelist": 58210709,
+		"PatchVersion": 4,
+		"Changelist": 58902052,
 		"CompatibleChangelist": 55116800,
 		"IsLicenseeVersion": 0,
 		"IsPromotedBuild": 0,
@@ -33,18 +33,6 @@
 		},
 		{
 			"Path": "$(ProjectDir)/Binaries/Win64/UnrealEditor.modules",
-			"Type": "RequiredResource"
-		},
-		{
-			"Path": "$(ProjectDir)/Plugins/SplineTree/Binaries/Win64/UnrealEditor-SplineTree.dll",
-			"Type": "DynamicLibrary"
-		},
-		{
-			"Path": "$(ProjectDir)/Plugins/SplineTree/Binaries/Win64/UnrealEditor-SplineTree.pdb",
-			"Type": "SymbolFile"
-		},
-		{
-			"Path": "$(ProjectDir)/Plugins/SplineTree/Binaries/Win64/UnrealEditor.modules",
 			"Type": "RequiredResource"
 		},
 		{
@@ -8711,10 +8699,6 @@
 	"RuntimeDependencies": [
 		{
 			"Path": "$(ProjectDir)/CouchGameA3.uproject",
-			"Type": "UFS"
-		},
-		{
-			"Path": "$(ProjectDir)/Plugins/SplineTree/SplineTree.uplugin",
 			"Type": "UFS"
 		},
 		{
@@ -33801,7 +33785,6 @@
 		"SkeletalReduction",
 		"SoundFields",
 		"SpeedTreeImporter",
-		"SplineTree",
 		"StateTree",
 		"StylusInput",
 		"SubversionSourceControl",

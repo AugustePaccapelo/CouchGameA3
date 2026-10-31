@@ -2,7 +2,6 @@
 
 
 #include "RailSectionSubsystem.h"
-
 #include "LevelSectionsSettings.h"
 #include "RailSection.h"
 

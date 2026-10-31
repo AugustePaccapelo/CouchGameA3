@@ -3,8 +3,7 @@
 
 #include "RailSection.h"
 
-#include "SAnimNotifyShared.h"
-#include "SplineTreeComponent.h"
+#include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "CouchGameA3/Data/RailSectionsDataAsset.h"
 
