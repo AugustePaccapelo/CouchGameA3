@@ -7,6 +7,7 @@
 #include "Math/Vector2D.h"
 #include "HUD_Game.generated.h"
 
+class USlotCrosshair;
 class UCrosshair;
 class UHUDPlayer;
 /**
@@ -22,7 +23,9 @@ public :
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UCrosshair> CrossHair;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
-	TObjectPtr<UHUDPlayer> HUDPlayer;
+	TObjectPtr<UHUDPlayer> HUDPlayer;	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<USlotCrosshair> SlotCrosshair;
 	
 	// ---------- DELEGATES ---------- \\
 	
