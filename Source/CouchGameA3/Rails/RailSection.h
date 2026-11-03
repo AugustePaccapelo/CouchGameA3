@@ -6,6 +6,8 @@
 #include "GameFramework/Actor.h"
 #include "RailSection.generated.h"
 
+class USplineMeshComponent;
+class URailSectionsDataAsset;
 class USplineComponent;
 
 // ---------- STRUCTS ---------- \\
@@ -59,6 +61,29 @@ struct FRailSplineConnectionInfo
 	int32 Priority;
 };
 
+USTRUCT(Blueprintable)
+struct FRailSectionData
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	int32 NumRails = 4;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	int32 NumModules = 10;
+	
+	FRailSectionData()
+	{
+		Modules.SetNum(NumRails);
+		for (FRailModule& Module : Modules)
+		{
+			Module.Points.SetNum(NumModules);
+		}
+	}
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TArray<FRailModule> Modules;
+};
+
 // ---------- CLASS ---------- \\
 
 UCLASS()
@@ -69,16 +94,7 @@ class COUCHGAMEA3_API ARailSection : public AActor
 	// ---------- VARIABLES ---------- \\
 	
 protected:
-	/**
-	 * Only used in editor to update number of rail, no use in code
-	 */
-	UPROPERTY(EditAnywhere, Category="Rails", meta=(ToolTip="Base number of rails"))
 	int32 NumRails = 4;
-	
-	/**
-	 * Only used in editor to update number of rail, no use in code
-	 */
-	UPROPERTY(EditAnywhere, Category="Rails", meta=(ToolTip="Base number of modules"))
 	int32 NumModules = 10;
 	
 	TMap<ERailNodeConnection, FRailSplineConnectionInfo> RailsIndexChanges = {
@@ -87,23 +103,49 @@ protected:
 		{ERailNodeConnection::Right, {1, 0}}
 	}; 
 	
-	UPROPERTY(EditAnywhere, Category="Rails")
+	UPROPERTY(BlueprintReadOnly)
 	TArray<FRailModule> Modules;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		Units="cm", ToolTip="The width to use when building the rails"
-		))
-	float WidthAllowed = 1000;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TObjectPtr<URailSectionsDataAsset> DataAsset;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	FName NameOfSectionToUse;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
+	TObjectPtr<UStaticMesh> RailMesh;
+	
+	/**
+	 * Width of the section in meters
+	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		Units="cm", ToolTip="The length to use when building modules"
+		ForceUnits="m", ToolTip="The width to use when building the rails"
 		))
-	float LengthAllowed = 1500;
+	float WidthAllowed = 10;
+
+	/**
+	 * Length of the section in meters
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
+		ForceUnits="m", ToolTip="The length to use when building modules"
+		))
+	float LengthAllowed = 15;
 	
 	// ----- Objects ----- \\
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	TObjectPtr<USceneComponent> RailSplineContainer;
+	
+	UPROPERTY()
+	TObjectPtr<ARailSection> NextRailSection;
+	
+	UPROPERTY(Transient)
+	TArray<USplineMeshComponent*> SplinesMeshs;
+
+	/**
+	 * Keep trace of all splines in the modules
+	 */
+	UPROPERTY(Transient)
+	TArray<USplineComponent*> AllSplines;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -141,4 +183,28 @@ protected:
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
 	USplineComponent* CreateSplineComponent(FName ComponentName);
+	
+	// ----- Others ----- \\
+	
+public:
+	/**
+	* Get the length of this section in cm.
+	*/ 
+	UFUNCTION(Blueprintable, Category="Rails")
+	float GetSectionLength() const;
+
+	/**
+	 * Get the next connected rail section
+	 */
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	ARailSection* GetNextRailSection();
+
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	void GiveNextRailSection(ARailSection* RailSection);
+	
+	/**
+	 * Get an array of pointers to the module's points. 
+	 * @param ModuleIndex The index of the module in the list
+	 */
+	TArray<FRailModulePoint*> GetModulePoints(int ModuleIndex = 0);
 };
