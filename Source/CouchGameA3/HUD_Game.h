@@ -26,7 +26,8 @@ public :
 	TObjectPtr<UHUDPlayer> HUDPlayer;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<USlotCrosshair> SlotCrosshair;
-	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float CursorSize;
 	// ---------- DELEGATES ---------- \\
 	
 	

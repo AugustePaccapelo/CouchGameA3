@@ -50,9 +50,12 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Handle")
 	FTimerHandle ShootDelayHandle;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="HUD")
-	AHUD_Game* HUDSootRail;
+	AHUD_Game* HUDShootRail;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Data")
 	UPlayerVariablesPrimaryDataAsset* PlayerVariables;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TEnumAsByte<ECollisionChannel> ChannelToShoot;
 	
 	// ---------- DELEGATES ---------- \\
 	
@@ -61,6 +64,8 @@ public :
 	
 	// ---------- FUNCTIONS ---------- \\
 	
+	UFUNCTION(BlueprintCallable)
+	FHitResult CalculateLineTrace(); 
 	
 	// ----- Built-in ----- \\
 	
