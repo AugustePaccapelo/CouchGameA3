@@ -69,7 +69,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Party|Lobby")
 	FOnPartyPlayerJoined OnPartyPlayerJoined;
 	
-	void ClaimPlayerIndex(int32 PartyPlayerIndex, EInputScheme Scheme, const FKey& Key, int32 DeviceId);
+	void ClaimPlayerIndex(int32 PartyPlayerIndex, EInputScheme Scheme, const FKey& Key, int32 DeviceId, bool bCreateLocalPlayer);
 	
 	APlayerController* GetPlayerControllerForScheme(EInputScheme Scheme) const;
 	

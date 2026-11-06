@@ -44,9 +44,6 @@ class COUCHGAMEA3_API ACouchGameMode : public AGameModeBase
 
 protected:
 	
-	/** Seeds editor-only direct-launch party players before local players log in. */
-	virtual void InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage) override;
-
 	//Better than post login, here we are sure the pawn is ready
 	virtual void FinishRestartPlayer(AController* NewPlayer, const FRotator& StartRotation) override;
 	

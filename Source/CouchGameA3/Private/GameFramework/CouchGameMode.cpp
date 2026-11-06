@@ -7,7 +7,6 @@
 #include "CouchGameA3/PC_ShootRail.h"
 #include "CouchGameA3/Backend/LobbySubsystem.h"
 #include "GameFramework/PlayerPawn.h"
-#include "Kismet/GameplayStatics.h"
 
 ACouchGameMode::ACouchGameMode()
 { 
@@ -15,23 +14,7 @@ ACouchGameMode::ACouchGameMode()
 	PlayerControllerClass = APC_ShootRail::StaticClass();
 	HUDClass = AHUD_Game::StaticClass();
 }
-void ACouchGameMode::InitGame(const FString& MapName, const FString& Options, FString& ErrorMessage)
-{
-	Super::InitGame(MapName, Options, ErrorMessage);
 
-#if WITH_EDITOR
-	if (UGameInstance* GameInstance = GetGameInstance())
-	{
-		if (ULobbySubsystem* LobbySubsystem = GameInstance->GetSubsystem<ULobbySubsystem>())
-		{
-			if (LobbySubsystem->GetJoinedPlayerCount() == 0)
-			{
-				LobbySubsystem->EnsurePIEPlayers();
-			}
-		}
-	}
-#endif
-}
 void ACouchGameMode::BeginPlay()
 {
 	Super::BeginPlay();
@@ -40,15 +23,6 @@ void ACouchGameMode::BeginPlay()
 		if (ULobbySubsystem* LobbySubsystem = GameInstance->GetSubsystem<ULobbySubsystem>())
 		{
 			const int32 ExtraPlayersToCreate = LobbySubsystem->GetJoinedPlayerCount() - 1;
-			for (int32 PlayerIndex = 0; PlayerIndex < ExtraPlayersToCreate; ++PlayerIndex)
-			{
-				GEngine->AddOnScreenDebugMessage(-1, 5.0f, FColor::Yellow,FString::Printf(TEXT("Create player")));
-				UE_LOG(LogTemp, Warning, TEXT("create player"))
-				// -1 lets the engine assign the next available controller id. Controller id and
-				// party player index are independent, the lobby ties a local player to a party
-				// slot, not this id, so it doesn't matter which id lands where.
-				UGameplayStatics::CreatePlayer(GetWorld(), -1, true);
-			}
 		}
 	}
 	//Disable the split screen for now, we will manage it later
@@ -69,6 +43,13 @@ void ACouchGameMode::FinishRestartPlayer(AController* NewPlayer, const FRotator&
 			ULobbySubsystem* LobbySubsystem = GameInstance
 				? GameInstance->GetSubsystem<ULobbySubsystem>()
 				: nullptr;
+#if WITH_EDITOR
+			if (LobbySubsystem->GetJoinedPlayerCount() == 0)
+			{
+				LobbySubsystem->EnsurePIEPlayers();
+			}
+#endif
+
 			if (!LobbySubsystem)
 			{
 				return;
@@ -107,8 +88,6 @@ void ACouchGameMode::OnPlayerDied(APlayerPawn* Character, AController* DamageIns
 			}
 			if (IsValid(PartyCharacter))
 			{
-				const float MinimumRagdollLifetime = bRespawnOnDeath ? RespawnDelay : 0.0f;
-				const float RagdollLifetime = FMath::Max(DeadPawnLifetime, MinimumRagdollLifetime);
 				//Ensure we'll not use this pointer anymore, we don't know when it'll be destroyed
 				PartyCharacter = nullptr;
 			}

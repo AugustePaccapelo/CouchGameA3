@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "HUD_Game.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/GameCameraPawn.h"
 #include "GameFramework/PlayerController.h"
 #include "PC_ShootRail.generated.h"
 
@@ -57,6 +59,10 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	TEnumAsByte<ECollisionChannel> ChannelToShoot;
 	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	AGameCameraPawn* MyCamera;
+	
+	
 	// ---------- DELEGATES ---------- \\
 	
 	UPROPERTY( BlueprintAssignable, BlueprintCallable)
@@ -69,5 +75,5 @@ public :
 	
 	// ----- Built-in ----- \\
 	
-	
+	virtual void BeginPlay() override;
 };

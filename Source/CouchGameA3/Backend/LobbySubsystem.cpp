@@ -5,6 +5,7 @@
 #include <ThirdParty/ShaderConductor/ShaderConductor/External/DirectXShaderCompiler/include/dxc/DXIL/DxilConstants.h>
 
 #include "EnhancedInputSubsystems.h"
+#include "Kismet/GameplayStatics.h"
 
 
 DEFINE_LOG_CATEGORY_STATIC(LogPartyLobby, Log, All);
@@ -30,7 +31,7 @@ bool ULobbySubsystem::TryClaimInputSource(EInputScheme Scheme, const FKey& Key, 
 		return false;
 	}
 
-	ClaimPlayerIndex(OutPartyPlayerIndex, Scheme, Key, DeviceId);
+	ClaimPlayerIndex(OutPartyPlayerIndex, Scheme, Key, DeviceId, true);
 
 	return true;
 }
@@ -78,7 +79,7 @@ int32 ULobbySubsystem::GetJoinedPlayerCount() const
 	return ClaimedPlayerIndices.Num();
 }
 
-void ULobbySubsystem::ClaimPlayerIndex(int32 PartyPlayerIndex, EInputScheme Scheme, const FKey& Key, int32 DeviceId)
+void ULobbySubsystem::ClaimPlayerIndex(int32 PartyPlayerIndex, EInputScheme Scheme, const FKey& Key, int32 DeviceId, bool bCreateLocalPlayer)
 {
 	ClaimedPlayerIndices.Add(PartyPlayerIndex);
 
@@ -96,6 +97,14 @@ void ULobbySubsystem::ClaimPlayerIndex(int32 PartyPlayerIndex, EInputScheme Sche
 	UE_LOG(LogPartyLobby, Log, TEXT("Player joined - PartyPlayerIndex=%d, Scheme=%d, Key=%s, DeviceId=%d"), PartyPlayerIndex, static_cast<int32>(Scheme), *Key.ToString(), DeviceId);
 
 	OnPartyPlayerJoined.Broadcast(PartyPlayerIndex, Scheme, SchemeMapping, Key, DeviceId);
+	if (bCreateLocalPlayer)
+	{
+		if (!UGameplayStatics::GetPlayerController(GetWorld(), PartyPlayerIndex))
+		{
+			UGameplayStatics::CreatePlayer(GetWorld(), PartyPlayerIndex, true);
+		}
+	}
+
 }
 
 bool ULobbySubsystem::NotifyGamepadInput(const FKey& Key, FInputDeviceId Device)
@@ -146,6 +155,15 @@ bool ULobbySubsystem::ClaimNextUnassignedLocalPlayer(ULocalPlayer* LocalPlayer, 
 	if (!LocalPlayer)
 	{
 		return false;
+	}
+	for (const TPair<int32, TWeakObjectPtr<ULocalPlayer>>& Pair : PlayerIndexLocalPlayers)
+	{
+		if (Pair.Value.Get() == LocalPlayer)
+		{
+			ApplyInputMappingForPlayerIndex(Pair.Key, LocalPlayer);
+			OutPartyPlayerIndex = Pair.Key;
+			return true;
+		}
 	}
 
 	for (int32 PartyPlayerIndex = 0; PartyPlayerIndex < MaximumPartyPlayers; ++PartyPlayerIndex)
@@ -203,12 +221,22 @@ bool ULobbySubsystem::EnsurePIEPlayers()
 
 	UE_LOG(LogPartyLobby, Warning, TEXT("[PIE DIRECT START] Creating fake inputs for editor testing: synthetic KeyboardA -> Player1 and KeyboardB -> Player2 joins will be created. No physical input was received."));
 
-	ClaimedKeyboardSchemes.Add(EInputScheme::KeyboardA);
-	ClaimPlayerIndex(0, EInputScheme::KeyboardA, FKey(), INDEX_NONE);
+	GamepadDeviceToPlayerIndex.Add(1,0);
+	ClaimPlayerIndex(0, EInputScheme::Gamepad_Xbox, FKey(), 1, /*bCreateLocalPlayer=*/false);
 
-	GamepadDeviceToPlayerIndex.Add(1, 1);
-	ClaimPlayerIndex(1, EInputScheme::Gamepad_Xbox, FKey(), 1);
+	GamepadDeviceToPlayerIndex.Add(2,1);
+	ClaimPlayerIndex(1, EInputScheme::Gamepad_Xbox, FKey(), 2, /*bCreateLocalPlayer=*/true);
+
+	// Both party records must exist before either local player's controller starts spawning.
+	for (int32 PlayerIndex = 0; PlayerIndex < 2; ++PlayerIndex)
+	{
+		if (!UGameplayStatics::GetPlayerController(GetWorld(), PlayerIndex))
+		{
+			UGameplayStatics::CreatePlayer(GetWorld(), PlayerIndex, true);
+		}
+	}
 
 	return GetJoinedPlayerCount() >= 2;
 }
+
 #endif
