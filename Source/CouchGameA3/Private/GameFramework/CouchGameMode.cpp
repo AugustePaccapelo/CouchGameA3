@@ -25,8 +25,8 @@ void ACouchGameMode::BeginPlay()
 			const int32 ExtraPlayersToCreate = LobbySubsystem->GetJoinedPlayerCount() - 1;
 		}
 	}
+	
 	//Disable the split screen for now, we will manage it later
-	GetGameInstance()->GetGameViewportClient()->SetForceDisableSplitscreen(true);
 }
 
 void ACouchGameMode::FinishRestartPlayer(AController* NewPlayer, const FRotator& StartRotation)
@@ -108,4 +108,19 @@ void ACouchGameMode::CreateNewPlayer(AController* PlayerController)
 	}
 
 	RestartPlayer(PlayerController);
+}
+
+
+void ACouchGameMode::UpdateMaxPlayerScreen_Implementation(int32 NbScreen)
+{
+	if (NbScreen == 1)
+	{
+		GetGameInstance()->GetGameViewportClient()->SetForceDisableSplitscreen(true);
+	}
+	else
+	{
+		GetGameInstance()->GetGameViewportClient()->SetForceDisableSplitscreen(false);
+		GetGameInstance()->GetGameViewportClient()->MaxSplitscreenPlayers=NbScreen;
+		GetGameInstance()->GetGameViewportClient()->UpdateActiveSplitscreenType();
+	}
 }

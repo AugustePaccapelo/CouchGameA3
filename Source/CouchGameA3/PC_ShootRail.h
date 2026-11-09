@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "HUD_Game.h"
-#include "Camera/CameraComponent.h"
 #include "GameFramework/GameCameraPawn.h"
 #include "GameFramework/PlayerController.h"
 #include "PC_ShootRail.generated.h"

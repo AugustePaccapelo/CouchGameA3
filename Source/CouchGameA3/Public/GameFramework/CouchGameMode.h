@@ -41,6 +41,9 @@ class COUCHGAMEA3_API ACouchGameMode : public AGameModeBase
 	//We use UPROPERTY here to protect from the GC, Transient is used to prevent the array from being saved to the save game.
 	UPROPERTY(Transient)
 	TArray<TObjectPtr<APlayerPawn>> ActivePlayerPawns;
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void UpdateMaxPlayerScreen(int32 NbScreen);
 
 protected:
 	

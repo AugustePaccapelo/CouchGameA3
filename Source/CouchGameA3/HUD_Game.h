@@ -28,6 +28,8 @@ public :
 	TObjectPtr<USlotCrosshair> SlotCrosshair;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float CursorSize;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<USlotCrosshair> SplitSlot;
 	// ---------- DELEGATES ---------- \\
 	
 	

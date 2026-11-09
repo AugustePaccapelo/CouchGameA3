@@ -3,7 +3,7 @@
 
 #include "SlotCrosshair.h"
 
-void USlotCrosshair::UpdateSlotSizeAndTranslation_Implementation(FVector2D NewSize, FVector2D NewTranslation)
+void USlotCrosshair::UpdateSlotSizeAndTranslation_Implementation(USizeBox* SlotToChange, FVector2D NewSize, FVector2D NewTranslation)
 {
 	
 }

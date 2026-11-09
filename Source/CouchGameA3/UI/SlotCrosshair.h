@@ -6,6 +6,7 @@
 #include "Blueprint/UserWidget.h"
 #include "SlotCrosshair.generated.h"
 
+class USizeBox;
 /**
  * 
  */
@@ -16,6 +17,9 @@ class COUCHGAMEA3_API USlotCrosshair : public UUserWidget
 	
 public :
 	// ---------- VARIABLES ---------- \\
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TArray<USizeBox*> Slots;
 		
 	// ---------- DELEGATES ---------- \\
 	
@@ -25,7 +29,7 @@ public :
 	void GetSlotGeometryAndTranslation(FVector2D& SlotGeometry, FVector2D& Translation);
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	void UpdateSlotSizeAndTranslation(FVector2D NewSize, FVector2D NewTranslation);
+	void UpdateSlotSizeAndTranslation(USizeBox* SlotToChange, FVector2D NewSize, FVector2D NewTranslation);
 	
 	// ----- Built-in ----- \\
 

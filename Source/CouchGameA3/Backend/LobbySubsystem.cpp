@@ -226,6 +226,9 @@ bool ULobbySubsystem::EnsurePIEPlayers()
 
 	GamepadDeviceToPlayerIndex.Add(2,1);
 	ClaimPlayerIndex(1, EInputScheme::Gamepad_Xbox, FKey(), 2, /*bCreateLocalPlayer=*/true);
+	
+	ClaimedKeyboardSchemes.Add(EInputScheme::KeyboardA);
+	ClaimPlayerIndex(2, EInputScheme::KeyboardA, FKey(), INDEX_NONE, false);
 
 	// Both party records must exist before either local player's controller starts spawning.
 	for (int32 PlayerIndex = 0; PlayerIndex < 2; ++PlayerIndex)
