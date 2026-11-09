@@ -18,6 +18,4 @@ class COUCHGAMEA3_API ULevelSectionsSettings : public UDeveloperSettings
 public:
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailSection> RailSection;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	float SectionsLength = 1500;
 };

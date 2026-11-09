@@ -4,6 +4,8 @@
 
 #include "CoreMinimal.h"
 #include "HUD_Game.h"
+#include "Camera/CameraComponent.h"
+#include "GameFramework/GameCameraPawn.h"
 #include "GameFramework/PlayerController.h"
 #include "PC_ShootRail.generated.h"
 
@@ -50,9 +52,16 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Handle")
 	FTimerHandle ShootDelayHandle;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="HUD")
-	AHUD_Game* HUDSootRail;
+	AHUD_Game* HUDShootRail;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Data")
 	UPlayerVariablesPrimaryDataAsset* PlayerVariables;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TEnumAsByte<ECollisionChannel> ChannelToShoot;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	AGameCameraPawn* MyCamera;
+	
 	
 	// ---------- DELEGATES ---------- \\
 	
@@ -61,7 +70,10 @@ public :
 	
 	// ---------- FUNCTIONS ---------- \\
 	
+	UFUNCTION(BlueprintCallable)
+	FHitResult CalculateLineTrace(); 
 	
 	// ----- Built-in ----- \\
 	
+	virtual void BeginPlay() override;
 };

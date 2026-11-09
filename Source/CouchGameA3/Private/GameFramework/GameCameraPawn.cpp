@@ -3,6 +3,8 @@
 
 #include "GameFramework/GameCameraPawn.h"
 
+#include "CouchGameA3/Backend/Subsystem/CameraSubsystem.h"
+
 // Sets default values
 AGameCameraPawn::AGameCameraPawn()
 {
@@ -16,6 +18,7 @@ AGameCameraPawn::AGameCameraPawn()
 void AGameCameraPawn::BeginPlay()
 {
 	Super::BeginPlay();
+	GetGameInstance()->GetSubsystem<UCameraSubsystem>()->RegisterNewCamera(this);
 	
 }
 
