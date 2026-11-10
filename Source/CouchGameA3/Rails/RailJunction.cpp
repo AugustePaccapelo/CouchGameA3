@@ -25,8 +25,6 @@ void ARailJunction::SetPointsPositions()
 
 void ARailJunction::PrepareArrays()
 {
-	// TODO: Break base connections & remake them ourselve later
-	
 	Super::PrepareArrays();
 	
 	LeftPoints.Empty();
@@ -146,6 +144,8 @@ void ARailJunction::CreateJunctionsSplines()
 	{
 		// Remove connection to make it by hand later so it's well aligned
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Front);
+		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Right);
+		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Left);
 		
 		if (RailsIndexSplitting.Contains(i))
 		{

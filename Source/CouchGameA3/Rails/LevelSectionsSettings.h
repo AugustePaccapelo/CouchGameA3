@@ -6,6 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "LevelSectionsSettings.generated.h"
 
+class ARailJunction;
 class ARailSection;
 /**
  * 
@@ -18,4 +19,8 @@ class COUCHGAMEA3_API ULevelSectionsSettings : public UDeveloperSettings
 public:
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailSection> RailSection;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSubclassOf<ARailSection> RailSectionBis;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSubclassOf<ARailJunction> RailJunction;
 };

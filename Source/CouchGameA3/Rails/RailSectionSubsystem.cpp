@@ -3,6 +3,7 @@
 
 #include "RailSectionSubsystem.h"
 #include "LevelSectionsSettings.h"
+#include "RailJunction.h"
 #include "RailSection.h"
 
 // TODO:
@@ -13,6 +14,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 {
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	TSubclassOf<ARailSection> Class = Settings->RailSection;
+	TSubclassOf<ARailJunction> ClassJunc = Settings->RailJunction;
 	
 	float CurrentLength = 0;
 	float LastLength = 0;
@@ -28,7 +30,17 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	
 	for (int i = 0; i < NumSections; ++i)
 	{
-		ARailSection* NewSection = GetWorld()->SpawnActor<ARailSection>(Class);
+		ARailSection* NewSection = nullptr;
+		if (i == 10)
+		{
+			NewSection = GetWorld()->SpawnActor<ARailJunction>(ClassJunc);
+			Class = Settings->RailSectionBis;
+		}
+		else
+		{
+			NewSection = GetWorld()->SpawnActor<ARailSection>(Class);
+		}
+		
 		CurrentLength = NewSection->GetSectionLength();
 		
 		FVector Location = FVector::ZeroVector;
