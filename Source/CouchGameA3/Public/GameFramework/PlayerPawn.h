@@ -4,9 +4,13 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
+#include "..\Data\PlayerVariablesPrimaryDataAsset.h"
+#include "Components/SplineComponent.h"
 #include "PlayerPawn.generated.h"
 
 class UPlayerVariablesPrimaryDataAsset;
+struct FRailModulePoint;
+enum MyEnum;
 
 UCLASS()
 class COUCHGAMEA3_API APlayerPawn : public APawn
@@ -15,11 +19,24 @@ class COUCHGAMEA3_API APlayerPawn : public APawn
 
 public:
 
-	UPROPERTY(BlueprintReadWrite, EditAnywhere)
-	UPlayerVariablesPrimaryDataAsset* PlayerData;
+	UPROPERTY(BlueprintReadOnly)
+	TObjectPtr<USplineComponent> CurrentRailSpline;
+
+	TObjectPtr<FRailModulePoint> CurrentRailStartPoint;
+	TObjectPtr<FRailModulePoint> CurrentRailEndPoint;
+
+	UPROPERTY()
+	TObjectPtr<UPlayerVariablesPrimaryDataAsset> PlayerSettings;
+
+	FVector2D InputDirection;
+	float SplineAdvencementThisTick;
+	bool IsSideJumping;
+	int currentGamePhase;
 
 	// Sets default values for this pawn's properties
 	APlayerPawn();
+
+	void InputDirectionUpdate(float horizontalInput, float verticalInput);
 
 protected:
 	// Called when the game starts or when spawned
