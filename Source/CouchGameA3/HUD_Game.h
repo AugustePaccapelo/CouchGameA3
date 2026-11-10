@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Data/MultiData.h"
 #include "GameFramework/HUD.h"
 #include "Math/Vector2D.h"
 #include "HUD_Game.generated.h"
@@ -30,6 +31,11 @@ public :
 	float CursorSize;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<USlotCrosshair> SplitSlot;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Data")
+	FMultiParameter MultiParameter;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="Data")
+	UMultiData* MultiData;
 	// ---------- DELEGATES ---------- \\
 	
 	
@@ -38,6 +44,8 @@ public :
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void MoveCrossHair(FVector2D position);
 	
+	UFUNCTION(BlueprintCallable)
+	int32 GetPlayerId();
 	// ----- Built-in ----- \\
 
 	

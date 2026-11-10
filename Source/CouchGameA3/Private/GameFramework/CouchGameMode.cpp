@@ -27,6 +27,7 @@ void ACouchGameMode::BeginPlay()
 	}
 	
 	//Disable the split screen for now, we will manage it later
+	GetGameInstance()->GetGameViewportClient()->SetForceDisableSplitscreen(true);
 }
 
 void ACouchGameMode::FinishRestartPlayer(AController* NewPlayer, const FRotator& StartRotation)
