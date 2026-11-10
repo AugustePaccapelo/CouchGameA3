@@ -22,7 +22,8 @@ enum class ERailNodeConnection : uint8
 	HalfForward = 1 << 3,
 	SmallForward = 1 << 4,
 	WallRight = 1 << 5,
-	WallLeft = 1 << 6
+	WallLeft = 1 << 6,
+	Splitting = 1 << 7 UMETA(Hidden)
 };
 ENUM_CLASS_FLAGS(ERailNodeConnection)
 
@@ -35,12 +36,19 @@ struct FRailModulePoint
 		meta=(Bitmask, BitmaskEnum="/Script/CouchGameA3.ERailNodeConnection"))
 	int32 Connections = static_cast<int32>(ERailNodeConnection::Front);
 	
+	int32 NumEnumValues = 8;
+	
 	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> Splines;
 	TMap<ERailNodeConnection, FRailModulePoint*> Points; 
-	FRailModulePoint* LeftPoint;
-	FRailModulePoint* RightPoint;
 	
-	bool DoesConnectionsInclude(const ERailNodeConnection Connection);
+	TObjectPtr<FRailModulePoint> LeftPoint;
+	TObjectPtr<FRailModulePoint> RightPoint;
+	
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
+	FVector PointPosition;
+	
+	bool DoesConnectionsInclude(const ERailNodeConnection Connection) const;
+	TArray<ERailNodeConnection> GetConnectionsAsArray(TArray<ERailNodeConnection> Filter, bool bFilterAsWhiteList = true) const;
 };
 
 USTRUCT(Blueprintable)
@@ -73,10 +81,10 @@ struct FRailSectionData
 	
 	FRailSectionData()
 	{
-		Modules.SetNum(NumRails);
+		Modules.SetNum(NumModules);
 		for (FRailModule& Module : Modules)
 		{
-			Module.Points.SetNum(NumModules);
+			Module.Points.SetNum(NumRails);
 		}
 	}
 	
@@ -103,32 +111,51 @@ protected:
 		{ERailNodeConnection::Right, {1, 0}}
 	}; 
 	
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FRailModule> Modules;
 	
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
+	TArray<FVector> LastPointsPos;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
-	TObjectPtr<URailSectionsDataAsset> DataAsset;
+	TSoftObjectPtr<URailSectionsDataAsset> DataAsset;
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
+	TObjectPtr<URailSectionsDataAsset> DataLoaded;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	FName NameOfSectionToUse;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails")
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TObjectPtr<UStaticMesh> RailMesh;
 	
 	/**
-	 * Width of the section in meters
+	 * The width of the section in meters
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		ForceUnits="m", ToolTip="The width to use when building the rails"
+		ForceUnits="m", ToolTip="The width of a section"
 		))
-	float WidthAllowed = 10;
+	float SectionWidth = 50;
 
+	/**
+	 * Spacing of rails in meters
+	 */
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
+		ForceUnits="m", ToolTip="The width between the rails", ClampMin=0.01f
+		))
+	float RailsSpacingDistance = 3;
+	
 	/**
 	 * Length of the section in meters
 	 */
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		ForceUnits="m", ToolTip="The length to use when building modules"
+		ForceUnits="m", ToolTip="The length to use when building modules", ClampMin=0.01f
 		))
-	float LengthAllowed = 15;
+	float LengthAllowed = 100;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
+		ToolTip="Adjust the tangent for the curving of the splines"
+		))
+	FVector SplineTangent = {1000, 0, 0};
 	
 	// ----- Objects ----- \\
 	
@@ -172,17 +199,21 @@ public:
 	void ConnectModules(ARailSection* RailSection);
 	
 protected:
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
 	void NormalizeModules();
 	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
-	void CreateSplines();
+	virtual bool TryFetchData();
+	virtual void PrepareArrays();
 	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
-	void BuildSplineMeshes();
+	virtual void SetSplinePointValues(const FVector StartPos, const FVector EndPos, USplineComponent* Spline);
+	virtual void CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
 	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Rails")
-	USplineComponent* CreateSplineComponent(FName ComponentName);
+	virtual void CreateSplines();
+	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
+	
+	virtual void SetPointsPositions();
+	virtual void ClearOldSplineMesh();
+	virtual void BuildMeshForSpline(USplineComponent* Spline);
+	virtual void BuildSplineMeshes();
 	
 	// ----- Others ----- \\
 	
@@ -190,7 +221,7 @@ public:
 	/**
 	* Get the length of this section in cm.
 	*/ 
-	UFUNCTION(Blueprintable, Category="Rails")
+	UFUNCTION(BlueprintCallable, Category="Rails")
 	float GetSectionLength() const;
 
 	/**

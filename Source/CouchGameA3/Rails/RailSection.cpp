@@ -11,14 +11,41 @@
 
 // ----- FRailNodeInfos ----- \\
 
-bool FRailModulePoint::DoesConnectionsInclude(const ERailNodeConnection Connection)
+bool FRailModulePoint::DoesConnectionsInclude(const ERailNodeConnection Connection) const
 {
 	return (Connections & static_cast<int32>(Connection)) != 0;
 }
 
-// ----- FRailModulePoint ----- \\
-
-
+TArray<ERailNodeConnection> FRailModulePoint::GetConnectionsAsArray(TArray<ERailNodeConnection> Filter, bool bFilterAsWhiteList) const
+{
+	TArray<ERailNodeConnection> Result;
+	
+	if (bFilterAsWhiteList)
+	{
+		// Only accept elements in the filter
+		for (ERailNodeConnection FilterConnection : Filter)
+		{
+			if (DoesConnectionsInclude(FilterConnection))
+			{
+				Result.Add(FilterConnection);
+			}
+		}
+	}
+	else
+	{
+		// Only accept elements that aren't in the filter
+		for (int i = 0; i < NumEnumValues; ++i)
+		{
+			ERailNodeConnection Connection = static_cast<ERailNodeConnection>(1 << i);
+			if (!Filter.Contains(Connection))
+			{
+				Result.Add(Connection);
+			}
+		}
+	}
+	
+	return Result;
+}
 
 // ---------- CLASS ---------- \\
 
@@ -28,6 +55,8 @@ bool FRailModulePoint::DoesConnectionsInclude(const ERailNodeConnection Connecti
 // Constructor is called when compiling the blueprint, so we can build everything here
 // Just need to compile to see the changes
 // Don't forget to use CreateDefaultSubobject only during Constructing phase
+// /!\ The data asset can't load properly during the constructor phase, it's too early. 
+// Need to create all splines and then in OnConstruction hide / destroy unused splines. /!\
 
 ARailSection::ARailSection()
 {
@@ -45,6 +74,7 @@ void ARailSection::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 	
+	// We should probably recreate the splines at the demand of the user with a button in the editor
 	CreateSplines();
 	BuildSplineMeshes();
 }
@@ -88,7 +118,7 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 	}
 }
 
-void ARailSection::NormalizeModules_Implementation()
+void ARailSection::NormalizeModules()
 {
 	Modules.SetNum(NumModules);
 	
@@ -98,46 +128,46 @@ void ARailSection::NormalizeModules_Implementation()
 	}
 }
 
-void ARailSection::CreateSplines_Implementation()
+bool ARailSection::TryFetchData()
 {
-	// It's brutal but only work in editor : 
-	// We destroy & recreate all splines
-	
-	// Fetch section data
-	
-	if (!DataAsset)
+	if (!DataLoaded)
 	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : Data not found."));
-		return;
+		DataLoaded = DataAsset.LoadSynchronous();
 	}
 	
-	if (!DataAsset->Sections.Contains(NameOfSectionToUse))
+	if (!DataLoaded)
 	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : Section name not found."));
-		return;
+		UE_LOG(LogTemp, Error, TEXT("RailSection : TryFetchData : Data not found."));
+		return false;
 	}
 	
-	Modules = DataAsset->Sections[NameOfSectionToUse].Modules;
+	if (!DataLoaded->Sections.Contains(NameOfSectionToUse))
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : TryFetchData : Section name not found."));
+		return false;
+	}
 	
-	NumModules = DataAsset->Sections[NameOfSectionToUse].NumModules;
-	NumRails = DataAsset->Sections[NameOfSectionToUse].NumRails;
+	Modules = DataLoaded->Sections[NameOfSectionToUse].Modules;
+	
+	NumModules = DataLoaded->Sections[NameOfSectionToUse].NumModules;
+	NumRails = DataLoaded->Sections[NameOfSectionToUse].NumRails;
 	
 	if (NumRails <= 0 || NumModules <= 0)
 	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : NumRails or NumModules is 0."));
-		return;
+		UE_LOG(LogTemp, Error, TEXT("RailSection : TryFetchData : NumRails or NumModules is 0."));
+		return false;
 	}
 	
-	// Set arrays sizes
-	
-	TArray<USceneComponent*> ChildComps;
-	RailSplineContainer->GetChildrenComponents(true, ChildComps);
-	
-	for (USceneComponent* ChildComp : ChildComps)
+	return true;
+}
+
+void ARailSection::PrepareArrays()
+{
+	for (USplineComponent* Spline : AllSplines)
 	{
-		if (ChildComp)
+		if (Spline)
 		{
-			ChildComp->DestroyComponent();
+			Spline->DestroyComponent();
 		}
 	}
 	
@@ -155,136 +185,231 @@ void ARailSection::CreateSplines_Implementation()
 	}
 	
 	AllSplines.Empty();
-	
-	// Compute sizes & start positions
-	float WidthAllowedCm = WidthAllowed * 100;
+}
+
+void ARailSection::SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline)
+{
+	if (Spline->GetNumberOfSplinePoints() <= 0)
+	{
+		Spline->AddSplinePoint(StartPos, ESplineCoordinateSpace::Local);
+	}
+	else
+	{
+		Spline->SetLocationAtSplinePoint(0, StartPos, ESplineCoordinateSpace::Local);
+	}
+	Spline->SetTangentsAtSplinePoint(
+		0, SplineTangent, SplineTangent, 
+		ESplineCoordinateSpace::Local
+		);
+
+	if (Spline->GetNumberOfSplinePoints() <= 1)
+	{
+		Spline->AddSplinePoint(EndPos, ESplineCoordinateSpace::Local);
+	}
+	else
+	{
+		Spline->SetLocationAtSplinePoint(Spline->GetNumberOfSplinePoints()-1, EndPos, ESplineCoordinateSpace::Local);
+	}
+	Spline->SetTangentsAtSplinePoint(
+		1, SplineTangent, SplineTangent, 
+		ESplineCoordinateSpace::Local
+		);
+}
+
+void ARailSection::SetPointsPositions()
+{
+	float RailsSpacing = RailsSpacingDistance * 100;
 	float LengthAllowedCm = LengthAllowed * 100;
-	
-	float RailsSpacing = NumRails == 1 ? 0.0f : WidthAllowedCm / (NumRails - 1);
-	float RailsStart = -WidthAllowedCm / 2.0f;
-	float ModuleLength = LengthAllowedCm / NumModules;
+	float ModuleLength = LengthAllowedCm / Modules.Num();
 	float ModuleStart = -LengthAllowedCm / 2.0f;
 	
-	// Create splines
+	for (int ModuleIndex = 0; ModuleIndex < Modules.Num(); ++ModuleIndex)
+	{
+		for (int RailIndex = 0; RailIndex < Modules[ModuleIndex].Points.Num(); ++RailIndex)
+		{
+			float RailsStart = ((Modules[ModuleIndex].Points.Num() - 1) / 2.0f) * -RailsSpacing;
+			
+			FRailModulePoint& Point = Modules[ModuleIndex].Points[RailIndex];
+			Point.PointPosition = {
+				ModuleStart + ModuleLength * ModuleIndex,
+				  RailsStart + RailsSpacing * RailIndex,
+				0
+			};
+		}
+	}
 	
-	TArray<ERailNodeConnection> Directions;
-	FName CompName = "";
-	USplineComponent* Spline = nullptr;
+	LastPointsPos.Empty();
+	
+	int NumRail = Modules[Modules.Num() - 1].Points.Num();
+	float RailsStart = ((NumRail - 1) / 2.0f) * -RailsSpacing;
+	for (int RailIndex = 0; RailIndex < NumRail; ++RailIndex)
+	{
+		LastPointsPos.Add({
+			ModuleStart + ModuleLength * Modules.Num(),
+			RailsStart + RailsSpacing * RailIndex,
+			0
+		});
+	}
+}
+
+void ARailSection::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex)
+{
+	for (ERailNodeConnection Connection : Directions)
+	{
+		int32 NewRailIndex = RailIndex + RailsIndexChanges[Connection].RailIndexChange;
+				
+		if (NewRailIndex < 0 || NewRailIndex >= NumRails)
+		{
+			continue;
+		}
+		if (ModuleIndex+1 < NumModules && NewRailIndex >= Modules[ModuleIndex+1].Points.Num())
+		{
+			continue;
+		}		
+		
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			ModuleIndex, RailIndex, RailsIndexChanges[Connection].RailIndexChange));
+		USplineComponent* Spline = CreateSplineComponent(CompName);
+		
+		FRailModulePoint* NextPoint = nullptr;
+		if (ModuleIndex < NumModules - 1)
+		{
+			NextPoint = &Modules[ModuleIndex+1].Points[NewRailIndex];
+		}
+
+		FVector EndPos = NextPoint ? NextPoint->PointPosition : LastPointsPos[NewRailIndex];
+		
+		SetSplinePointValues(Point.PointPosition, EndPos, Spline);
+		
+		Point.Splines.Add(Connection, Spline);
+		Point.Points.Add(Connection, NextPoint);
+
+		AllSplines.Add(Spline);
+	}
+}
+
+void ARailSection::CreateSplines()
+{
+	// It's brutal but only called in editor : 
+	// We destroy & recreate all splines
+	
+	if (!TryFetchData())
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : Failed to fetch data."));
+		return;
+	}
+	
+	PrepareArrays();
+	
+	SetPointsPositions();
 	
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
 	{
-		for (int RailIndex = 0; RailIndex < NumRails; ++RailIndex)
+		for (int RailIndex = 0; RailIndex < Modules[ModuleIndex].Points.Num(); ++RailIndex)
 		{
-			Directions.Empty();
 			FRailModulePoint& ExposedPoint = Modules[ModuleIndex].Points[RailIndex];
 			
 			// Set adjacent points
-			
 			if (RailIndex > 0)
 			{
 				ExposedPoint.LeftPoint = &Modules[ModuleIndex].Points[RailIndex - 1];				
 			}
-			if (RailIndex < NumRails - 1)
+			if (RailIndex < Modules[ModuleIndex].Points.Num() - 1)
 			{
 				ExposedPoint.RightPoint = &Modules[ModuleIndex].Points[RailIndex + 1];
 			}
 			
 			// Get rails directions
 			
-			if (ExposedPoint.DoesConnectionsInclude(ERailNodeConnection::Front))
-			{
-				Directions.Add(ERailNodeConnection::Front);
-			}
-			if (ExposedPoint.DoesConnectionsInclude(ERailNodeConnection::Right))
-			{
-				Directions.Add(ERailNodeConnection::Right);
-			}
-			if (ExposedPoint.DoesConnectionsInclude(ERailNodeConnection::Left))
-			{
-				Directions.Add(ERailNodeConnection::Left);
-			}
+			TArray<ERailNodeConnection> Directions = ExposedPoint.GetConnectionsAsArray({
+				ERailNodeConnection::Front,
+				ERailNodeConnection::Left,
+				ERailNodeConnection::Right
+			}, true);
 			
-			int32 NewModule = ModuleIndex + 1;
-			int32 NewRailIndex = -1;
-			
-			for (ERailNodeConnection Connection : Directions)
-			{
-				NewRailIndex = RailIndex + RailsIndexChanges[Connection].RailIndexChange;
-				
-				if (NewRailIndex < 0 || NewRailIndex >= NumRails)
-				{
-					continue;
-				}
-				
-				CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
-					ModuleIndex, RailIndex, RailsIndexChanges[Connection].RailIndexChange));
-				Spline = CreateSplineComponent(CompName);
-				
-				FVector StartPos = {
-					ModuleStart + ModuleIndex * ModuleLength,
-					RailsStart + RailsSpacing * RailIndex,
-					0.0f
-				};
-				FVector EndPos = {
-					ModuleStart + (ModuleIndex+1) * ModuleLength,
-					RailsStart + RailsSpacing * NewRailIndex,
-					0.0f
-				};
-				
-				const FVector StartArrivingTangent = {ModuleLength, 0.0f, 0.0f};
-				
-				const FVector Direction = EndPos - StartPos;
-				const float Length = Direction.Length();
-				const FVector StartLeavingTangent = StartArrivingTangent;
-				
-				Spline->AddSplinePoint(StartPos, ESplineCoordinateSpace::Local);
-				Spline->SetTangentsAtSplinePoint(
-					0, StartArrivingTangent, StartLeavingTangent, 
-					ESplineCoordinateSpace::Local
-					);
-				
-				const FVector EndArrivingTangent = StartArrivingTangent;
-				const FVector EndLeavingTangent = StartArrivingTangent;
-				
-				Spline->AddSplinePoint(EndPos, ESplineCoordinateSpace::Local);
-				Spline->SetTangentsAtSplinePoint(
-					1, EndArrivingTangent, EndLeavingTangent, 
-					ESplineCoordinateSpace::Local
-					);
-				
-				FRailModulePoint* NextPoint = nullptr;
-				if (ModuleIndex < NumModules - 1)
-				{
-					NextPoint = &Modules[ModuleIndex+1].Points[NewRailIndex];
-				}
-				
-				ExposedPoint.Splines.Add(Connection, Spline);
-				ExposedPoint.Points.Add(Connection, NextPoint);
-				
-				AllSplines.Add(Spline);
-			}
+			CreateSplinePerConnection(ExposedPoint, Directions, ModuleIndex, RailIndex);
 		}
 	}
 }
 
-void ARailSection::BuildSplineMeshes_Implementation()
+void ARailSection::ClearOldSplineMesh()
+{
+	for (USplineMeshComponent* SplineMesh : SplinesMeshs)
+	{
+		if (IsValid(SplineMesh))
+		{
+			SplineMesh->DestroyComponent();
+		}
+	}
+
+	SplinesMeshs.Empty();
+}
+
+void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
+{
+	const int32 NumPoints = Spline->GetNumberOfSplinePoints();
+
+	for (int32 PointIndex = 0; PointIndex < NumPoints - 1; ++PointIndex)
+	{
+		FVector StartPosition;
+		FVector StartTangent;
+		FVector EndPosition;
+		FVector EndTangent;
+
+		Spline->GetLocationAndTangentAtSplinePoint(
+			PointIndex,
+			StartPosition,
+			StartTangent,
+			ESplineCoordinateSpace::Local
+		);
+
+		Spline->GetLocationAndTangentAtSplinePoint(
+			PointIndex + 1,
+			EndPosition,
+			EndTangent,
+			ESplineCoordinateSpace::Local
+		);
+
+		USplineMeshComponent* NewMesh =
+			NewObject<USplineMeshComponent>(this);
+
+		if (!NewMesh)
+		{
+			continue;
+		}
+        	
+		NewMesh->SetupAttachment(RailSplineContainer);
+		NewMesh->SetMobility(EComponentMobility::Movable);
+		NewMesh->SetStaticMesh(RailMesh);
+
+		// If the asset don't use the good forward axis
+		NewMesh->SetForwardAxis(ESplineMeshAxis::Z, false);
+
+		NewMesh->SetStartAndEnd(
+			StartPosition,
+			StartTangent,
+			EndPosition,
+			EndTangent,
+			false
+		);
+
+		AddInstanceComponent(NewMesh);
+		NewMesh->RegisterComponent();
+		NewMesh->UpdateMesh();
+
+		SplinesMeshs.Add(NewMesh);
+	}
+}
+
+void ARailSection::BuildSplineMeshes()
 {
 	if (!RailMesh)
     {
         return;
     }
 
-    // Start by cleaning all old mesh
-    for (USplineMeshComponent* SplineMesh : SplinesMeshs)
-    {
-        if (IsValid(SplineMesh))
-        {
-            SplineMesh->DestroyComponent();
-        }
-    }
-
-    SplinesMeshs.Empty();
-
+    ClearOldSplineMesh();
+    
     // Create a mesh per segment
     for (USplineComponent* SplineComp : AllSplines)
     {
@@ -293,62 +418,11 @@ void ARailSection::BuildSplineMeshes_Implementation()
             continue;
         }
 
-        const int32 NumPoints = SplineComp->GetNumberOfSplinePoints();
-
-        for (int32 PointIndex = 0; PointIndex < NumPoints - 1; ++PointIndex)
-        {
-            FVector StartPosition;
-            FVector StartTangent;
-            FVector EndPosition;
-            FVector EndTangent;
-
-            SplineComp->GetLocationAndTangentAtSplinePoint(
-                PointIndex,
-                StartPosition,
-                StartTangent,
-                ESplineCoordinateSpace::Local
-            );
-
-            SplineComp->GetLocationAndTangentAtSplinePoint(
-                PointIndex + 1,
-                EndPosition,
-                EndTangent,
-                ESplineCoordinateSpace::Local
-            );
-
-            USplineMeshComponent* NewMesh =
-                NewObject<USplineMeshComponent>(this);
-
-            if (!NewMesh)
-            {
-                continue;
-            }
-        	
-            NewMesh->SetupAttachment(RailSplineContainer);
-            NewMesh->SetMobility(EComponentMobility::Movable);
-            NewMesh->SetStaticMesh(RailMesh);
-
-        	// If the asset don't use the good forward axis
-            NewMesh->SetForwardAxis(ESplineMeshAxis::Z, false);
-
-            NewMesh->SetStartAndEnd(
-                StartPosition,
-                StartTangent,
-                EndPosition,
-                EndTangent,
-                false
-            );
-
-            AddInstanceComponent(NewMesh);
-            NewMesh->RegisterComponent();
-            NewMesh->UpdateMesh();
-
-            SplinesMeshs.Add(NewMesh);
-        }
+        BuildMeshForSpline(SplineComp);
     }
 }
 
-USplineComponent* ARailSection::CreateSplineComponent_Implementation(FName ComponentName)
+USplineComponent* ARailSection::CreateSplineComponent(FName ComponentName)
 {
 	if (HasAnyFlags(RF_ClassDefaultObject))
 	{
@@ -378,6 +452,10 @@ USplineComponent* ARailSection::CreateSplineComponent_Implementation(FName Compo
 			ComponentName,
 			RF_Transactional
 		);
+	
+	//Spline->SetOverrideConstructionScript(true);
+	
+	//USplineComponent* Spline = CreateDefaultSubobject<USplineComponent>(ComponentName);
 	
 	if (!IsValid(Spline))
 	{

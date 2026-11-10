@@ -5,6 +5,10 @@
 #include "LevelSectionsSettings.h"
 #include "RailSection.h"
 
+// TODO:
+// TRUC POUR DONNER LES SPLITS A SARAH
+// LISTE DE NOMBRE DE RAIL DE GAUCHE -> DROITE
+
 ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 {
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
