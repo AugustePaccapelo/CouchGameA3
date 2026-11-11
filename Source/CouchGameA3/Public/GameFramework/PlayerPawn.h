@@ -53,4 +53,10 @@ public:
 	virtual float GetScore_Implementation() override;
 	
 	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
+	
+	UFUNCTION(BlueprintCallable)
+	void TimerIntangible();
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool bIsIntangible;
 };

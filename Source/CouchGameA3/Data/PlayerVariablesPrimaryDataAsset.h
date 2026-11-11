@@ -49,6 +49,8 @@ public :
 	FAimParameter AimParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FMovementParameter MovementParameters;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "How much score the player loose"))
-	float ScoreToLoose;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "How much score the player loose"), Category="Shooted")
+	float ScoreToLoose;	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Time during which the player is intangible"), Category="Shooted")
+	float IntangibleTimer;
 };

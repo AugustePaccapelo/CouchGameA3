@@ -66,6 +66,8 @@ public :
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	float ScoreToLoose;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	float IntangibleTimer;
 	
 	
 	// ---------- DELEGATES ---------- \\
