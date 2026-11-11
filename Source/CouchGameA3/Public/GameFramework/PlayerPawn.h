@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Shootable.h"
 #include "GameFramework/Pawn.h"
 #include "..\Data\PlayerVariablesPrimaryDataAsset.h"
 #include "Components/SplineComponent.h"
@@ -13,7 +14,7 @@ struct FRailModulePoint;
 enum MyEnum;
 
 UCLASS()
-class COUCHGAMEA3_API APlayerPawn : public APawn
+class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 {
 	GENERATED_BODY()
 
@@ -49,4 +50,7 @@ public:
 	// Called to bind functionality to input
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
+	virtual float GetScore_Implementation() override;
+	
+	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
 };

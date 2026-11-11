@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerPawn.h"
 #include "../Rails/RailSection.h"
 #include "Components/SplineComponent.h"
+#include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
 
 // Sets default values
@@ -34,7 +35,7 @@ void APlayerPawn::BeginPlay()
 void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
+	/*
 	if (!IsSideJumping)
 	{
 		FTransform newTransform;
@@ -67,11 +68,25 @@ void APlayerPawn::Tick(float DeltaTime)
 
 		//TODO: clamp newTrasform according to the bounds then re-adjust transform to be on the spline
 	}
+	*/
 }
 
 // Called to bind functionality to input
 void APlayerPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
 {
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
+}
 
+float APlayerPawn::GetScore_Implementation()
+{
+	return dynamic_cast<APC_ShootRail*>(GetController())->ScoreToLoose;
+}
+
+void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive)
+{
+	GiveScore = false;
+	ScoreToGive = 0;
+	
+	APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
+	PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore -= GetScore_Implementation());
 }

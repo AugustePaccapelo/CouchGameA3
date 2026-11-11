@@ -61,6 +61,12 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	AGameCameraPawn* MyCamera;
 	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	float PlayerScore;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	float ScoreToLoose;
+	
 	
 	// ---------- DELEGATES ---------- \\
 	

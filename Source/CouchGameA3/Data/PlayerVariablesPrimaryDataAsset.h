@@ -49,4 +49,6 @@ public :
 	FAimParameter AimParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FMovementParameter MovementParameters;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "How much score the player loose"))
+	float ScoreToLoose;
 };
