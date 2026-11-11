@@ -24,6 +24,8 @@ struct FMultiParameter
 	TSoftObjectPtr<USkeletalMesh> SkeletalMesh;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Cursor displayed when using this avatar."))
 	TSoftObjectPtr<UTexture2D> CursorImg;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Color displayed on the score when using this avatar."))
+	FLinearColor Color;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Position for score UI (Don't Touch)"))
 	FVector2D ScorePos;
 };
