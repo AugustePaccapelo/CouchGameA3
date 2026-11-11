@@ -2,6 +2,9 @@
 
 
 #include "GameFramework/PlayerPawn.h"
+#include "../Rails/RailSection.h"
+#include "Components/SplineComponent.h"
+#include "Kismet/KismetMathLibrary.h"
 
 // Sets default values
 APlayerPawn::APlayerPawn()
@@ -11,11 +14,20 @@ APlayerPawn::APlayerPawn()
 
 }
 
+void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInput)
+{
+	if (abs(horizontalInput) >= PlayerSettings->MovementParameters.MinInputSide) InputDirection.X = horizontalInput;
+	else InputDirection.X = 0;
+	
+	if (abs(verticalInput) >= PlayerSettings->MovementParameters.MinInputUpDown) InputDirection.Y = verticalInput;
+	else InputDirection.Y = 0;
+}
+
 // Called when the game starts or when spawned
 void APlayerPawn::BeginPlay()
 {
 	Super::BeginPlay();
-	
+
 }
 
 // Called every frame
@@ -23,6 +35,38 @@ void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	if (!IsSideJumping)
+	{
+		FTransform newTransform;
+
+		float currentDistance = CurrentRailSpline->GetDistanceAlongSplineAtLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
+
+		SplineAdvencementThisTick += PlayerSettings->MovementParameters.PhaseSpeeds[UKismetMathLibrary::Min(currentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
+		
+		//TODO: adapt this to work mid air for normal jump
+		if (InputDirection.Y > 0)
+		{
+			SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed;
+		}
+		else if (InputDirection.Y < 0)
+		{
+			SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed;
+		}
+
+		SplineAdvencementThisTick *= DeltaTime;
+
+		//Handle case where distance goes beyond the current spline lengh, so it changes to the next spline according to the input direction
+		if ((currentDistance + SplineAdvencementThisTick) > CurrentRailSpline->GetSplineLength()) 
+		{
+			SplineAdvencementThisTick = currentDistance + SplineAdvencementThisTick - CurrentRailSpline->GetSplineLength();
+
+			//TODO: big switch with all input direction options, and then which new spline is here
+		}
+
+		//TODO: Make newTransform be it's new position using currentDistance + SplineAdvencementThisTick
+
+		//TODO: clamp newTrasform according to the bounds then re-adjust transform to be on the spline
+	}
 }
 
 // Called to bind functionality to input
@@ -31,4 +75,3 @@ void APlayerPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponen
 	Super::SetupPlayerInputComponent(PlayerInputComponent);
 
 }
-

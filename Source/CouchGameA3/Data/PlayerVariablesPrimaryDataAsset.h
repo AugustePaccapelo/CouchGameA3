@@ -12,22 +12,26 @@ struct FMovementParameter
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in 1st phase"))
-	float PhaseSpeed1;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in 2nd phase"))
-	float PhaseSpeed2;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in 3rd phase"))
-	float PhaseSpeed3;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in each phase"))
+	TArray<float> PhaseSpeeds;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing forward"))
 	float ForwardSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing backward"))
 	float BackwardSpeed;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
 	float AirSpeedMod;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the basic jump"))
+	float JumpDuration;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump"))
+	float SideJumpDuration;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "minimum distance from cam"))
 	float BoundMin;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "maximum distance from cam"))
 	float BoundMax;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "side input minimum to get registered"))
+	float MinInputSide;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
+	float MinInputUpDown;
 };
 
 
