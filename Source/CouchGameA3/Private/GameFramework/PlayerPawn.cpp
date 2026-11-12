@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerPawn.h"
 #include "../Rails/RailSection.h"
 #include "Components/SplineComponent.h"
+#include "CouchGameA3/UI/Crosshair.h"
 #include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
 
@@ -93,6 +94,7 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 		bIsIntangible = true;
 		FTimerHandle ResetTimerHandle;
 		PC->bCanShoot = false;
+		PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
 
 	}
@@ -102,5 +104,6 @@ void APlayerPawn::TimerIntangible()
 {	
 	bIsIntangible = false;
 	APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
+	PC->HUDShootRail->CrossHair->SetCursorAlpha(1);
 	PC->bCanShoot = true;
 }

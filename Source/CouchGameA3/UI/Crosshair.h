@@ -24,6 +24,8 @@ public :
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	FVector2D GetCursorTranslation();
 	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void SetCursorAlpha(const float Alpha);
 	// ----- Built-in ----- \\
 
 	
