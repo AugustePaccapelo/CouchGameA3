@@ -72,6 +72,9 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bCanShoot;
 	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<UMaterialInstanceDynamic> PlayerMaterial;
+	
 	
 	// ---------- DELEGATES ---------- \\
 	

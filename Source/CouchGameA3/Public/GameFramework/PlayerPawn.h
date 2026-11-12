@@ -60,6 +60,4 @@ public:
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
 
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	void SetSkeletalMesh(USkeletalMesh* SkeletalMeshComponent);
 };

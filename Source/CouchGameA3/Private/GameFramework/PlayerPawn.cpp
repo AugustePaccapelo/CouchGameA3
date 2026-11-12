@@ -94,6 +94,7 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 		bIsIntangible = true;
 		FTimerHandle ResetTimerHandle;
 		PC->bCanShoot = false;
+		PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
 		PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
 
@@ -104,11 +105,7 @@ void APlayerPawn::TimerIntangible()
 {	
 	bIsIntangible = false;
 	APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
+	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 1);
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(1);
 	PC->bCanShoot = true;
-}
-
-void APlayerPawn::SetSkeletalMesh_Implementation(USkeletalMesh* SkeletalMeshComponent)
-{
-	
 }
