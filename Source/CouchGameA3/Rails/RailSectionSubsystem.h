@@ -36,7 +36,11 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<TObjectPtr<ARailSection>> RailSections;
 	
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FRailPath> RailPaths;
+	
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
+	TObjectPtr<ARailSection> FirstSection;
 	
 	// ---------- FUNCTIONS ---------- \\
 	

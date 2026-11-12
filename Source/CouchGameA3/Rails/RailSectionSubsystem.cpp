@@ -18,7 +18,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	FVector LevelDirection = FVector::ForwardVector;
 	FRotator Rotation = LevelDirection.Rotation();
 	
-	ARailSection* FirstSection = nullptr;
+	FirstSection = nullptr;
 	
 	FirstSection = GetWorld()->SpawnActor<ARailSection>(Settings->RailSection);
 	float SectionLength = FirstSection->GetSectionLength();
