@@ -132,14 +132,11 @@ void ARailSection::NormalizeModules()
 
 bool ARailSection::TryFetchData()
 {
-	/*
-	if (!DataLoaded)
+
+	if (!DataLoaded || !DataAsset || DataAsset->GetName() != DataLoaded.GetName())
 	{
 		DataLoaded = DataAsset.LoadSynchronous();
-	} 
-	*/
-	
-	DataLoaded = DataAsset.LoadSynchronous();
+	}
 	
 	if (!DataLoaded)
 	{
