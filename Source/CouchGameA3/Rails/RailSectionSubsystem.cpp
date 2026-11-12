@@ -40,15 +40,18 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 		for (FRailPath& Path : RailPaths)
 		{
 			// TODO: Fix position of junctions & connected sections
-			if (i == -1 && Path.bIsMainPath)
+			if (i == 5 && Path.bIsMainPath)
 			{
 				ARailJunction* NewJunction = GetWorld()->SpawnActor<ARailJunction>(Settings->RailJunction);
 				
-				NewSection->SetActorRotation(Rotation);
-				NewSection->SetActorLocation(Path.LastSection->GetActorLocation() + LevelDirection * SectionLength);
+				NewJunction->SetActorRotation(Rotation);
+				NewJunction->SetActorLocation(Path.LastSection->GetActorLocation() + LevelDirection * SectionLength);
 				
 				TArray<int32> NumRails = NewJunction->GetRailsSeperation();
 				Path.NumRails = NumRails[1];
+				Path.LastSection = NewJunction;
+				Path.Direction = ERailJunctionDirection::Front;
+				
 				if (NumRails[0] != 0)
 				{
 					TempPaths.Add({

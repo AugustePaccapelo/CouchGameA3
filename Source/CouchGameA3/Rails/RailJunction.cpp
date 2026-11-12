@@ -59,7 +59,9 @@ void ARailJunction::CreateSplines()
 	{
 		// Do first the left rails, when finished do the right rails
 		int PointIndex = i < NumLeft ? i : i - NumLeft;
-		USplineComponent* Spline = JunctionsSplines[PointIndex];
+		
+		int SplineIndex = i < NumLeft ? i : NumRails - NumRight + i - NumLeft;
+		USplineComponent* Spline = JunctionsSplines[SplineIndex];
 		
 		if (!IsValid(Spline))
 		{
