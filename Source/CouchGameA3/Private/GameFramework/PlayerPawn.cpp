@@ -107,3 +107,8 @@ void APlayerPawn::TimerIntangible()
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(1);
 	PC->bCanShoot = true;
 }
+
+void APlayerPawn::SetSkeletalMesh_Implementation(USkeletalMesh* SkeletalMeshComponent)
+{
+	
+}
