@@ -13,19 +13,22 @@ APlayerPawn::APlayerPawn()
 	PrimaryActorTick.bCanEverTick = true;
 
 	//TODO: Add priority for split (as the first priority) for all 3 arrays
-	LeftPriority = { ERailNodeConnection::Left,
+	LeftPriority = { ERailNodeConnection::Splitting,
+					ERailNodeConnection::Left,
 					ERailNodeConnection::Front,
 					ERailNodeConnection::HalfForward,
 					ERailNodeConnection::SmallForward,
 					ERailNodeConnection::Right};
 
-	RightPriority = { ERailNodeConnection::Right,
+	RightPriority = { ERailNodeConnection::Splitting,
+					ERailNodeConnection::Right,
 					ERailNodeConnection::Front,
 					ERailNodeConnection::HalfForward,
 					ERailNodeConnection::SmallForward,
 					ERailNodeConnection::Left };
 
-	MiddlePriority = { ERailNodeConnection::Front,
+	MiddlePriority = { ERailNodeConnection::Splitting,
+					ERailNodeConnection::Front,
 					ERailNodeConnection::HalfForward,
 					ERailNodeConnection::SmallForward,
 					ERailNodeConnection::Right,
@@ -88,8 +91,9 @@ void APlayerPawn::Tick(float DeltaTime)
 			SetupRailPoints(CurrentRailEndPoint, ChoosenDirection);
 		}
 
-		//TODO: Make newTransform be it's new position using currentDistance + SplineAdvencementThisTick
+		newTransform = CurrentRailSpline->GetTransformAtDistanceAlongSpline(currentDistance + SplineAdvencementThisTick, ESplineCoordinateSpace::World);
 
+		this->SetActorTransform(newTransform);
 	}
 
 }
