@@ -7,11 +7,11 @@
 #include "GameFramework/Pawn.h"
 #include "..\Data\PlayerVariablesPrimaryDataAsset.h"
 #include "Components/SplineComponent.h"
+#include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
-enum MyEnum;
 
 UCLASS()
 class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
@@ -27,9 +27,17 @@ public:
 	TObjectPtr<FRailModulePoint> CurrentRailEndPoint;
 
 	UPROPERTY()
+	TArray<ERailNodeConnection> LeftPriority;
+	UPROPERTY()
+	TArray<ERailNodeConnection> RightPriority;
+	UPROPERTY()
+	TArray<ERailNodeConnection> MiddlePriority;
+
+	UPROPERTY()
 	TObjectPtr<UPlayerVariablesPrimaryDataAsset> PlayerSettings;
 
 	FVector2D InputDirection;
+	ERailNodeConnection ChoosenDirection;
 	float SplineAdvencementThisTick;
 	bool IsSideJumping;
 	int currentGamePhase;
@@ -37,7 +45,7 @@ public:
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
-	void InputDirectionUpdate(float horizontalInput, float verticalInput);
+	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 
 protected:
 	// Called when the game starts or when spawned
@@ -53,6 +61,8 @@ public:
 	virtual float GetScore_Implementation() override;
 	
 	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
+
+	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
 	
 	UFUNCTION(BlueprintCallable)
 	void TimerIntangible();

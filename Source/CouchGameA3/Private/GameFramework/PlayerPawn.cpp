@@ -2,7 +2,6 @@
 
 
 #include "GameFramework/PlayerPawn.h"
-#include "../Rails/RailSection.h"
 #include "Components/SplineComponent.h"
 #include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
@@ -12,6 +11,25 @@ APlayerPawn::APlayerPawn()
 {
  	// Set this pawn to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
+
+	//TODO: Add priority for split (as the first priority) for all 3 arrays
+	LeftPriority = { ERailNodeConnection::Left,
+					ERailNodeConnection::Front,
+					ERailNodeConnection::HalfForward,
+					ERailNodeConnection::SmallForward,
+					ERailNodeConnection::Right};
+
+	RightPriority = { ERailNodeConnection::Right,
+					ERailNodeConnection::Front,
+					ERailNodeConnection::HalfForward,
+					ERailNodeConnection::SmallForward,
+					ERailNodeConnection::Left };
+
+	MiddlePriority = { ERailNodeConnection::Front,
+					ERailNodeConnection::HalfForward,
+					ERailNodeConnection::SmallForward,
+					ERailNodeConnection::Right,
+					ERailNodeConnection::Left };
 }
 
 void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInput)
@@ -19,6 +37,11 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	if (abs(horizontalInput) >= PlayerSettings->MovementParameters.MinInputSide) InputDirection.X = horizontalInput;
 	else InputDirection.X = 0;
 	
+	//ChoosenDirection can only be Front, Left or Right
+	if (InputDirection.X > PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection = ERailNodeConnection::Right;
+	else if (InputDirection.X < -PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection = ERailNodeConnection::Left;
+	else ERailNodeConnection::Front;
+
 	if (abs(verticalInput) >= PlayerSettings->MovementParameters.MinInputUpDown) InputDirection.Y = verticalInput;
 	else InputDirection.Y = 0;
 }
@@ -34,8 +57,8 @@ void APlayerPawn::BeginPlay()
 void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	/*
-	if (!IsSideJumping)
+
+	if (!IsSideJumping && CurrentRailStartPoint)
 	{
 		FTransform newTransform;
 
@@ -43,12 +66,13 @@ void APlayerPawn::Tick(float DeltaTime)
 
 		SplineAdvencementThisTick += PlayerSettings->MovementParameters.PhaseSpeeds[UKismetMathLibrary::Min(currentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
 		
+		//TODO: only do the movement if you are in the playing bounds
 		//TODO: adapt this to work mid air for normal jump
-		if (InputDirection.Y > 0)
+		if (InputDirection.Y > PlayerSettings->MovementParameters.MinInputUpDown)
 		{
 			SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed;
 		}
-		else if (InputDirection.Y < 0)
+		else if (InputDirection.Y < -PlayerSettings->MovementParameters.MinInputUpDown)
 		{
 			SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed;
 		}
@@ -59,15 +83,72 @@ void APlayerPawn::Tick(float DeltaTime)
 		if ((currentDistance + SplineAdvencementThisTick) > CurrentRailSpline->GetSplineLength()) 
 		{
 			SplineAdvencementThisTick = currentDistance + SplineAdvencementThisTick - CurrentRailSpline->GetSplineLength();
+			currentDistance = 0;
 
-			//TODO: big switch with all input direction options, and then which new spline is here
+			SetupRailPoints(CurrentRailEndPoint, ChoosenDirection);
 		}
 
 		//TODO: Make newTransform be it's new position using currentDistance + SplineAdvencementThisTick
 
-		//TODO: clamp newTrasform according to the bounds then re-adjust transform to be on the spline
 	}
-	*/
+
+}
+
+void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction)
+{
+	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> splines = RailPoint->Splines;
+	TMap<ERailNodeConnection, FRailModulePoint*> points = RailPoint->Points;
+
+	int i = 0;
+
+	switch (Direction)
+	{
+	case ERailNodeConnection::Left:
+		while (i < LeftPriority.Num())
+		{
+			if (points.Contains(LeftPriority[i]) && splines.Contains(LeftPriority[i]))
+			{
+				CurrentRailSpline = splines[LeftPriority[i]];
+				CurrentRailStartPoint = RailPoint;
+				CurrentRailEndPoint = points[LeftPriority[i]];
+
+				i = LeftPriority.Num();
+			}
+			i++;
+		}
+
+		break;
+	case ERailNodeConnection::Right:
+		while (i < RightPriority.Num())
+		{
+			if (points.Contains(RightPriority[i]) && splines.Contains(RightPriority[i]))
+			{
+				CurrentRailSpline = splines[RightPriority[i]];
+				CurrentRailStartPoint = RailPoint;
+				CurrentRailEndPoint = points[RightPriority[i]];
+
+				i = RightPriority.Num();
+			}
+			i++;
+		}
+
+		break;
+	default:
+		while (i < MiddlePriority.Num())
+		{
+			if (points.Contains(MiddlePriority[i]) && splines.Contains(MiddlePriority[i]))
+			{
+				CurrentRailSpline = splines[MiddlePriority[i]];
+				CurrentRailStartPoint = RailPoint;
+				CurrentRailEndPoint = points[MiddlePriority[i]];
+
+				i = MiddlePriority.Num();
+			}
+			i++;
+		}
+
+		break;
+	}
 }
 
 // Called to bind functionality to input
