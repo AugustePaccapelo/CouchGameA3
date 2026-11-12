@@ -6,6 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "LevelSectionsSettings.generated.h"
 
+class URailSectionsDataAsset;
 class ARailJunction;
 class ARailSection;
 /**
@@ -27,4 +28,10 @@ public:
 	TSubclassOf<ARailJunction> MonoRail;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailJunction> DoubleRail;
+	
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSoftObjectPtr<URailSectionsDataAsset> RailsData;
+	
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TArray<TSubclassOf<ARailSection>> RailsSections;
 };

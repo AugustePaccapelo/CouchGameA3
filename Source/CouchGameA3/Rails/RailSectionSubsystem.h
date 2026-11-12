@@ -51,4 +51,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* CreateSections(int NumSections = 50);
+	
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	ARailSection* CreateSectionsLinear(int NumSections = 50);
 };

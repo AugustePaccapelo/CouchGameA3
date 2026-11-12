@@ -131,3 +131,43 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	
 	return FirstSection;
 }
+
+ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
+{
+	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
+	
+	FVector StartPosition = FVector::ZeroVector;
+	FVector LevelDirection = FVector::ForwardVector;
+	FRotator Rotation = LevelDirection.Rotation();
+	
+	FirstSection = nullptr;
+	
+	FirstSection = GetWorld()->SpawnActor<ARailSection>(Settings->RailSection);
+	float SectionLength = FirstSection->GetSectionLength();
+	float SectionWidth = FirstSection->GetSectionWidth();
+	
+	FirstSection->SetActorLocation(StartPosition);
+	FirstSection->SetActorRotation(Rotation);
+	
+	RailSections.Add(FirstSection);
+	
+	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
+	
+	ARailSection* NewSection = nullptr;
+	TSubclassOf<ARailSection> SectionClass;
+	ARailSection* LastSection = FirstSection;
+	for (int i = 1; i < NumSections; ++i)
+	{
+		SectionClass = Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)];
+		NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass);
+		NewSection->SetActorRotation(Rotation);
+					
+		NewSection->SetActorLocation(LastSection->GetActorLocation() + LevelDirection * SectionLength);
+		NewSection->ConnectModules(LastSection);
+
+		LastSection = NewSection;
+		RailSections.Add(NewSection);
+	}
+	
+	return FirstSection;
+}
