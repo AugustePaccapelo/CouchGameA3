@@ -109,7 +109,7 @@ protected:
 		{ERailNodeConnection::Left, {-1, 2}},
 		{ERailNodeConnection::Front, {0, 1}},
 		{ERailNodeConnection::Right, {1, 0}}
-	}; 
+	};
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FRailModule> Modules;
@@ -224,6 +224,9 @@ public:
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	float GetSectionLength() const;
 
+	UFUNCTION()
+	float GetSectionWidth() const;
+	
 	/**
 	 * Get the next connected rail section
 	 */

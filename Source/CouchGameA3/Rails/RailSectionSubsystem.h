@@ -3,10 +3,25 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RailJunction.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "RailSectionSubsystem.generated.h"
 
 class ARailSection;
+
+USTRUCT(Blueprintable)
+struct FRailPath
+{
+	GENERATED_BODY()
+	
+	int32 NumRails = 0;
+	int32 NumSections = 0;
+	UPROPERTY()
+	TObjectPtr<ARailSection> LastSection = nullptr;
+	bool bIsMainPath = false;
+	ERailJunctionDirection Direction = ERailJunctionDirection::Front;
+};
+
 /**
  * 
  */
@@ -20,6 +35,8 @@ class COUCHGAMEA3_API URailSectionSubsystem : public UWorldSubsystem
 public:
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<TObjectPtr<ARailSection>> RailSections;
+	
+	TArray<FRailPath> RailPaths;
 	
 	// ---------- FUNCTIONS ---------- \\
 	

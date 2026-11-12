@@ -61,4 +61,8 @@ protected:
 protected:
 	virtual void CreateJunctionsSplines();
 	virtual void FixFirstModuleRails();
+	
+public:
+	virtual TArray<int32> GetRailsSeperation();
+	virtual void ConnectNextSubModule(ARailSection* RailSection, ERailJunctionDirection Direction);
 };

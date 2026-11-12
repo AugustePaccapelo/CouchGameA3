@@ -1,6 +1,10 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "RailJunction.h"
+
+#include <ThirdParty/ShaderConductor/ShaderConductor/External/DirectXShaderCompiler/include/dxc/DXIL/DxilConstants.h>
+
+#include "ScreenPass.h"
 #include "Components/SplineComponent.h"
 
 // ----- Built-It ----- \\
@@ -209,4 +213,34 @@ void ARailJunction::FixFirstModuleRails()
 
 		AllSplines.Add(Spline);
 	}
+}
+
+TArray<int32> ARailJunction::GetRailsSeperation()
+{
+	return {NumLeftSplit, Modules[Modules.Num() - 1].Points.Num(), NumRightSplit};
+}
+
+void ARailJunction::ConnectNextSubModule(ARailSection* RailSection, ERailJunctionDirection Direction)
+{
+	TArray<FRailModulePoint*> FirstModulePoints = RailSection->GetModulePoints();
+	FRailModule& ModuleToConnect = Direction == ERailJunctionDirection::Left ? LastLeftModule : LastRightModule;
+	
+	int32 NumPoints = ModuleToConnect.Points.Num();
+	
+	for (int RailIndex = 0; RailIndex < NumPoints; ++RailIndex)
+	{
+		for (TPair<ERailNodeConnection, FRailModulePoint*> PointPair : ModuleToConnect.Points[RailIndex].Points)
+		{
+			int32 ConnectedRailIndex = RailIndex + RailsIndexChanges[PointPair.Key].RailIndexChange;
+			
+			if (ConnectedRailIndex < 0 || ConnectedRailIndex >= FirstModulePoints.Num())
+			{
+				continue;
+			}
+			
+			ModuleToConnect.Points[RailIndex].Points[PointPair.Key] = FirstModulePoints[ConnectedRailIndex];
+		}
+	}
+	
+	GiveNextRailSection(RailSection);
 }

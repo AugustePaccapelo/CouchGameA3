@@ -116,6 +116,8 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 			Point.Points[PointPair.Key] = &Modules[0].Points[ConnectedRailIndex];
 		}
 	}
+	
+	GiveNextRailSection(RailSection);
 }
 
 void ARailSection::NormalizeModules()
@@ -477,6 +479,11 @@ USplineComponent* ARailSection::CreateSplineComponent(FName ComponentName)
 float ARailSection::GetSectionLength() const
 {
 	return LengthAllowed * 100.0f;
+}
+
+float ARailSection::GetSectionWidth() const
+{
+	return SectionWidth * 100.0f;
 }
 
 ARailSection* ARailSection::GetNextRailSection()

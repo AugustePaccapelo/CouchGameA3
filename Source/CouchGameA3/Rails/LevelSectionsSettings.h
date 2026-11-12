@@ -23,4 +23,8 @@ public:
 	TSubclassOf<ARailSection> RailSectionBis;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailJunction> RailJunction;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSubclassOf<ARailJunction> MonoRail;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSubclassOf<ARailJunction> DoubleRail;
 };
