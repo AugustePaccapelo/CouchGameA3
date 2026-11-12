@@ -92,6 +92,7 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 		PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore -= GetScore_Implementation());
 		bIsIntangible = true;
 		FTimerHandle ResetTimerHandle;
+		PC->bCanShoot = false;
 		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
 
 	}
@@ -100,4 +101,6 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 void APlayerPawn::TimerIntangible()
 {	
 	bIsIntangible = false;
+	APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
+	PC->bCanShoot = true;
 }

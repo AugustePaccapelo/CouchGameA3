@@ -69,6 +69,9 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	float IntangibleTimer;
 	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool bCanShoot;
+	
 	
 	// ---------- DELEGATES ---------- \\
 	
