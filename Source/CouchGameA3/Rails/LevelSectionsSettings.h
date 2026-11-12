@@ -25,9 +25,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailJunction> RailJunction;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TSubclassOf<ARailJunction> MonoRail;
+	TSubclassOf<ARailSection> MonoRail;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TSubclassOf<ARailJunction> DoubleRail;
+	TSubclassOf<ARailSection> DoubleRail;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSoftObjectPtr<URailSectionsDataAsset> RailsData;
