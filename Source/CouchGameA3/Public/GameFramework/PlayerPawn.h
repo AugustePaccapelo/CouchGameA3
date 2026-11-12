@@ -70,4 +70,5 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
+
 };

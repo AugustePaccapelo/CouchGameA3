@@ -69,6 +69,12 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	float IntangibleTimer;
 	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool bCanShoot;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<UMaterialInstanceDynamic> PlayerMaterial;
+	
 	
 	// ---------- DELEGATES ---------- \\
 	
