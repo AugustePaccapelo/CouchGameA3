@@ -3,10 +3,25 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "RailJunction.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "RailSectionSubsystem.generated.h"
 
 class ARailSection;
+
+USTRUCT(Blueprintable)
+struct FRailPath
+{
+	GENERATED_BODY()
+	
+	int32 NumRails = 0;
+	int32 NumSections = 0;
+	UPROPERTY()
+	TObjectPtr<ARailSection> LastSection = nullptr;
+	bool bIsMainPath = false;
+	ERailJunctionDirection Direction = ERailJunctionDirection::Front;
+};
+
 /**
  * 
  */
@@ -21,6 +36,12 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<TObjectPtr<ARailSection>> RailSections;
 	
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
+	TArray<FRailPath> RailPaths;
+	
+	UPROPERTY(BlueprintReadOnly, Category="Rails")
+	TObjectPtr<ARailSection> FirstSection;
+	
 	// ---------- FUNCTIONS ---------- \\
 	
 	/**
@@ -30,4 +51,7 @@ public:
 	 */
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* CreateSections(int NumSections = 50);
+	
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	ARailSection* CreateSectionsLinear(int NumSections = 50);
 };

@@ -37,8 +37,10 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 	UGameplayStatics::DeprojectScreenToWorld(UGameplayStatics::GetPlayerController(GetWorld(),0), CursorScreenPos, Start, End);
 	
 	End = Start + (End * 10000);
+	FCollisionQueryParams ColisionIgnoreParam; 
+	ColisionIgnoreParam.AddIgnoredActor(GetPawn());
 	
-		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToShoot);
+		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToShoot, ColisionIgnoreParam);
 		DrawDebugLine(GetWorld(), Start, End, FColor::Yellow, true, 50);
 	return Hit;
 

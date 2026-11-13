@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "HUD_Game.h"
-#include "Camera/CameraComponent.h"
 #include "GameFramework/GameCameraPawn.h"
 #include "GameFramework/PlayerController.h"
 #include "PC_ShootRail.generated.h"
@@ -61,6 +60,20 @@ public :
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	AGameCameraPawn* MyCamera;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	float PlayerScore;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	float ScoreToLoose;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	float IntangibleTimer;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool bCanShoot;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<UMaterialInstanceDynamic> PlayerMaterial;
 	
 	
 	// ---------- DELEGATES ---------- \\

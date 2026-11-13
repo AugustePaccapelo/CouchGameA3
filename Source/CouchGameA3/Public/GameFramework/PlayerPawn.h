@@ -3,20 +3,44 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Shootable.h"
 #include "GameFramework/Pawn.h"
+#include "..\Data\PlayerVariablesPrimaryDataAsset.h"
+#include "Components/SplineComponent.h"
+#include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
 class UPlayerVariablesPrimaryDataAsset;
+struct FRailModulePoint;
 
 UCLASS()
-class COUCHGAMEA3_API APlayerPawn : public APawn
+class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 {
 	GENERATED_BODY()
 
 public:
 
-	UPROPERTY(BlueprintReadWrite, EditAnywhere)
-	UPlayerVariablesPrimaryDataAsset* PlayerData;
+	UPROPERTY(BlueprintReadOnly)
+	TObjectPtr<USplineComponent> CurrentRailSpline;
+
+	TObjectPtr<FRailModulePoint> CurrentRailStartPoint;
+	TObjectPtr<FRailModulePoint> CurrentRailEndPoint;
+
+	UPROPERTY()
+	TArray<ERailNodeConnection> LeftPriority;
+	UPROPERTY()
+	TArray<ERailNodeConnection> RightPriority;
+	UPROPERTY()
+	TArray<ERailNodeConnection> MiddlePriority;
+
+	UPROPERTY(EditAnywhere)
+	TObjectPtr<UPlayerVariablesPrimaryDataAsset> PlayerSettings;
+
+	FVector2D InputDirection;
+	ERailNodeConnection ChoosenDirection;
+	float SplineAdvencementThisTick;
+	bool IsSideJumping;
+	int currentGamePhase;
 
 	// Sets default values for this pawn's properties
 	APlayerPawn();
@@ -32,4 +56,18 @@ public:
 	// Called to bind functionality to input
 	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
 
+	UFUNCTION(BlueprintCallable)
+	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
+
+	virtual float GetScore_Implementation() override;
+	
+	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
+
+	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
+	
+	UFUNCTION(BlueprintCallable)
+	void TimerIntangible();
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool bIsIntangible;
 };
