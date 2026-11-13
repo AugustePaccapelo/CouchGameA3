@@ -116,7 +116,7 @@ void ARailMerge::CreateSplines()
 		Spline->UpdateSpline();
 		
 		FirstPointPtr->Connections |= static_cast<int32>(ERailNodeConnection::Splitting);
-		FirstPointPtr->Points.Add(ERailNodeConnection::Splitting, FirstPointPtr);
+		FirstPointPtr->Points.Add(ERailNodeConnection::Splitting, LastPointPtr);
 		FirstPointPtr->Splines.Add(ERailNodeConnection::Splitting, Spline);
 	}
 	
@@ -159,12 +159,43 @@ void ARailMerge::CreateJunctionsSplines()
 
 void ARailMerge::FixModule()
 {
+	int LastModuleIndex = Modules.Num() - 1;
 	
+	for (int i = 0; i < Modules[LastModuleIndex-1].Points.Num(); ++i)
+	{
+		int RailIndex = i + NumLeftSplit;
+	
+		Modules[LastModuleIndex-1].Points[i].Connections |= static_cast<int32>(ERailNodeConnection::Front);
+		
+		if (RailIndex + NumRightSplit >= Modules[LastModuleIndex].Points.Num())
+		{
+			break;
+		}
+		
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			LastModuleIndex-1, i, 0));
+		USplineComponent* Spline = CreateSplineComponent(CompName);
+
+		FRailModulePoint& Point = Modules[LastModuleIndex-1].Points[i];
+		FRailModulePoint* NextPoint = nullptr;
+		NextPoint = &Modules[LastModuleIndex].Points[RailIndex];
+		
+		SetSplinePointValues(Point.PointPosition, 
+			NextPoint->PointPosition,
+			Spline
+		);
+		
+		Point.Splines.Add(ERailNodeConnection::Front, Spline);
+		Point.Points.Add(ERailNodeConnection::Front, NextPoint);
+
+		AllSplines.Add(Spline);
+	}
 }
 
 void ARailMerge::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirection Direction)
 {
 	TArray<FRailModulePoint*> LastModulePoints = RailSection->GetModulePoints(NumModules-1);
+	
 	FRailModule& ModuleToConnect = Direction == ERailJunctionDirection::Left ? LeftModule : RightModule;
 	int32 NumPoints = LastModulePoints.Num();
 	
@@ -179,31 +210,9 @@ void ARailMerge::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirect
 				continue;
 			}
 			
-			LastModulePoints[RailIndex]->Points[PointPair.Key] = LastModulePoints[ConnectedRailIndex];
+			LastModulePoints[RailIndex]->Points[PointPair.Key] = &ModuleToConnect.Points[RailIndex];
 		}
 	}
-	
-	//TArray<FRailModulePoint*> FirstModulePoints = RailSection->GetModulePoints();
-	//FRailModule& ModuleToConnect = Direction == ERailJunctionDirection::Left ? LeftModule : RightModule;
-	
-	//int32 NumPoints = ModuleToConnect.Points.Num();
-	
-	/*
-	for (int RailIndex = 0; RailIndex < NumPoints; ++RailIndex)
-	{
-		for (TPair<ERailNodeConnection, FRailModulePoint*> PointPair : ModuleToConnect.Points[RailIndex].Points)
-		{
-			int32 ConnectedRailIndex = RailIndex + RailsIndexChanges[PointPair.Key].RailIndexChange;
-			
-			if (ConnectedRailIndex < 0 || ConnectedRailIndex >= FirstModulePoints.Num())
-			{
-				continue;
-			}
-			
-			ModuleToConnect.Points[RailIndex].Points[PointPair.Key] = FirstModulePoints[ConnectedRailIndex];
-		}
-	}
-	*/
 	
 	RailSection->GiveNextRailSection(this);
 }

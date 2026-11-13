@@ -231,18 +231,6 @@ void ARailJunction::ConnectSubModule(ARailSection* RailSection, ERailJunctionDir
 	
 	for (int RailIndex = 0; RailIndex < NumPoints; ++RailIndex)
 	{
-		for (TPair<ERailNodeConnection, FRailModulePoint*> PointPair : ModuleToConnect.Points[RailIndex].Points)
-		{
-			int32 ConnectedRailIndex = RailIndex + RailsIndexChanges[PointPair.Key].RailIndexChange;
-			
-			if (ConnectedRailIndex < 0 || ConnectedRailIndex >= FirstModulePoints.Num())
-			{
-				continue;
-			}
-			
-			ModuleToConnect.Points[RailIndex].Points[PointPair.Key] = FirstModulePoints[ConnectedRailIndex];
-		}
+		ModuleToConnect.Points[RailIndex] = *FirstModulePoints[RailIndex];
 	}
-	
-	//GiveNextRailSection(RailSection);
 }

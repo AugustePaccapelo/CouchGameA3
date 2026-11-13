@@ -101,12 +101,12 @@ void ARailSection::PostEditChangeProperty(struct FPropertyChangedEvent& Property
 
 void ARailSection::ConnectModules(ARailSection* RailSection)
 {
-	int32 LastModuleIndex = RailSection->Modules.Num() - 1;
+	int32 LastModuleIndex = Modules.Num() - 1;
 	if (LastModuleIndex < 0)
 	{
 		return;
 	}
-	FRailModule& LastModule = RailSection->Modules[LastModuleIndex];
+	FRailModule& LastModule = Modules[LastModuleIndex];
 	
 	int32 NumPoints = LastModule.Points.Num();
 	
@@ -117,16 +117,16 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 		for (TPair<ERailNodeConnection, FRailModulePoint*> PointPair : Point.Points)
 		{
 			int32 ConnectedRailIndex = RailIndex + RailsIndexChanges[PointPair.Key].RailIndexChange;
-			if (ConnectedRailIndex < 0 || ConnectedRailIndex >= NumRails)
+			if (ConnectedRailIndex < 0 || ConnectedRailIndex >= RailSection->Modules[0].Points.Num())
 			{
 				continue;
 			}
 			
-			Point.Points[PointPair.Key] = &Modules[0].Points[ConnectedRailIndex];
+			Point.Points[PointPair.Key] = &RailSection->Modules[0].Points[ConnectedRailIndex];
 		}
 	}
 	
-	RailSection->GiveNextRailSection(this);
+	GiveNextRailSection(RailSection);
 }
 
 void ARailSection::NormalizeModules()
