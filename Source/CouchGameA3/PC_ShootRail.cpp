@@ -41,7 +41,7 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 	ColisionIgnoreParam.AddIgnoredActor(GetPawn());
 	
 		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToShoot, ColisionIgnoreParam);
-		DrawDebugLine(GetWorld(), Start, End, FColor::Yellow, true, 50);
+		//DrawDebugLine(GetWorld(), Start, End, FColor::Yellow, true, 50);
 	return Hit;
 
 }
