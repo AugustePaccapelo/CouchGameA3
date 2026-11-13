@@ -125,7 +125,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	FName NameOfSectionToUse;
 	
-	UPROPERTY(BlueprintReadOnly, Category="Rails")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	TObjectPtr<UStaticMesh> RailMesh;
 	
 	/**
