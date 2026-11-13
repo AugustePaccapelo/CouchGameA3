@@ -57,7 +57,7 @@ void APlayerPawn::BeginPlay()
 	Super::BeginPlay();
 
 	URailSectionSubsystem* RailSubSys = GetWorld()->GetSubsystem<URailSectionSubsystem>();
-	int32 PlayerID = static_cast<APC_ShootRail*>(GetController())->HUDShootRail->GetPlayerId();
+	int32 PlayerID = static_cast<APC_ShootRail*>(GetController())->GetLocalPlayer()->GetControllerId();
 	SetupRailPoints(RailSubSys->FirstSection->GetModulePoints(0)[PlayerID], ERailNodeConnection::Front);
 }
 
