@@ -6,6 +6,7 @@
 #include "CouchGameA3/UI/Crosshair.h"
 #include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
+#include "Rails/RailSectionSubsystem.h"
 
 // Sets default values
 APlayerPawn::APlayerPawn()
@@ -55,6 +56,9 @@ void APlayerPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
+	URailSectionSubsystem* RailSubSys = GetWorld()->GetSubsystem<URailSectionSubsystem>();
+	int32 PlayerID = static_cast<APC_ShootRail*>(GetController())->HUDShootRail->GetPlayerId();
+	SetupRailPoints(RailSubSys->FirstSection->GetModulePoints(0)[PlayerID], ERailNodeConnection::Front);
 }
 
 // Called every frame

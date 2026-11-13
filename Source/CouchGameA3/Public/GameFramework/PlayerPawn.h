@@ -33,7 +33,7 @@ public:
 	UPROPERTY()
 	TArray<ERailNodeConnection> MiddlePriority;
 
-	UPROPERTY()
+	UPROPERTY(EditAnywhere)
 	TObjectPtr<UPlayerVariablesPrimaryDataAsset> PlayerSettings;
 
 	FVector2D InputDirection;
@@ -70,5 +70,4 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
-
 };
