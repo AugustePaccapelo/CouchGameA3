@@ -3,6 +3,7 @@
 
 #include "RailSection.h"
 
+#include "Chaos/ChaosPerfTest.h"
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "CouchGameA3/Data/RailSectionsDataAsset.h"
@@ -360,29 +361,41 @@ void ARailSection::ClearOldSplineMesh()
 
 void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 {
-	const int32 NumPoints = Spline->GetNumberOfSplinePoints();
-
-	for (int32 PointIndex = 0; PointIndex < NumPoints - 1; ++PointIndex)
+	if (!IsValid(Spline) || !IsValid(RailMesh))
 	{
-		FVector StartPosition;
-		FVector StartTangent;
-		FVector EndPosition;
-		FVector EndTangent;
-
-		Spline->GetLocationAndTangentAtSplinePoint(
-			PointIndex,
-			StartPosition,
-			StartTangent,
-			ESplineCoordinateSpace::Local
-		);
-
-		Spline->GetLocationAndTangentAtSplinePoint(
-			PointIndex + 1,
-			EndPosition,
-			EndTangent,
-			ESplineCoordinateSpace::Local
-		);
-
+		return;
+	}
+	
+	constexpr float MeshLength = 200;
+	const float SplineLength = Spline->GetSplineLength();
+	
+	if (SplineLength <= KINDA_SMALL_NUMBER)
+	{
+		return;
+	}
+	
+	const int NumberOfMesh = FMath::CeilToInt(SplineLength / MeshLength);
+	
+	const float SplineMeshLength = SplineLength / NumberOfMesh; 
+	
+	for (int MeshIndex = 0; MeshIndex < NumberOfMesh; ++MeshIndex)
+	{
+		float StartDistance = SplineMeshLength * MeshIndex;
+		float EndDistance = FMath::Min(SplineMeshLength * (MeshIndex + 1), SplineLength);
+		
+		FVector StartPosition = Spline->GetLocationAtDistanceAlongSpline(StartDistance,
+			ESplineCoordinateSpace::Local);
+		FVector StartTangent = Spline->GetTangentAtDistanceAlongSpline(StartDistance,
+			ESplineCoordinateSpace::Local);
+		
+		FVector EndPosition = Spline->GetLocationAtDistanceAlongSpline(EndDistance,
+			ESplineCoordinateSpace::Local);
+		FVector EndTangent = Spline->GetTangentAtDistanceAlongSpline(EndDistance,
+			ESplineCoordinateSpace::Local);
+		
+		StartTangent = StartTangent.GetSafeNormal() * SplineMeshLength;
+		EndTangent = EndTangent.GetSafeNormal() * SplineMeshLength;
+		
 		USplineMeshComponent* NewMesh =
 			NewObject<USplineMeshComponent>(this);
 
@@ -390,7 +403,7 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 		{
 			continue;
 		}
-        	
+		
 		NewMesh->SetupAttachment(RailSplineContainer);
 		NewMesh->SetMobility(EComponentMobility::Movable);
 		NewMesh->SetStaticMesh(RailMesh);
