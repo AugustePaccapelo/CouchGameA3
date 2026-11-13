@@ -44,7 +44,8 @@ public:
 
 	UPROPERTY(BlueprintReadWrite)
 	TObjectPtr<AGameCameraPawn> Camera;
-	
+	UPROPERTY(EditAnywhere)
+	FVector PosOffset = FVector::ZeroVector;
 	bool bIsRespawning = false;
 	
 	// Sets default values for this pawn's properties

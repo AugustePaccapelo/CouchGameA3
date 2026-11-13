@@ -119,7 +119,9 @@ void APlayerPawn::Tick(float DeltaTime)
 		
 		PlayerSettings->MovementParameters.BoundMin;
 		PlayerSettings->MovementParameters.BoundMax;
-		
+		FVector Location = newTransform.GetLocation();
+		Location += PosOffset;
+		newTransform.SetLocation(Location);
 		this->SetActorTransform(newTransform);
 	}
 }
