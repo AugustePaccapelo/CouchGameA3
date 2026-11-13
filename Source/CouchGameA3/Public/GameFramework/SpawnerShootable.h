@@ -38,4 +38,7 @@ public:
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	int32 GetShootableAssetByWeight();
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void CreateShootable();
 };

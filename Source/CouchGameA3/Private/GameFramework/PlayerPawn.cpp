@@ -61,11 +61,23 @@ void APlayerPawn::BeginPlay()
 	SetupRailPoints(RailSubSys->FirstSection->GetModulePoints(0)[PlayerID], ERailNodeConnection::Front);
 }
 
+void APlayerPawn::HandleRespawn()
+{
+	//CurrentRailStartPoint->SectionOwner->GetNextRailSection()->
+	bIsRespawning = false;
+}
+
 // Called every frame
 void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 
+	if (bIsRespawning)
+	{
+		HandleRespawn();
+		return;
+	}
+	
 	if (!IsSideJumping && CurrentRailStartPoint)
 	{
 		FTransform newTransform;
@@ -76,11 +88,16 @@ void APlayerPawn::Tick(float DeltaTime)
 		
 		//TODO: only do the movement if you are in the playing bounds
 		//TODO: adapt this to work mid air for normal jump
-		if (InputDirection.Y > PlayerSettings->MovementParameters.MinInputUpDown)
+		
+		FVector Offset = GetActorLocation() - Camera->GetActorLocation();
+		float BoundMin = PlayerSettings->MovementParameters.BoundMin;
+		float BoundMax = PlayerSettings->MovementParameters.BoundMax;
+		
+		if (InputDirection.Y > PlayerSettings->MovementParameters.MinInputUpDown && Offset.X < BoundMax)
 		{
 			SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed;
 		}
-		else if (InputDirection.Y < -PlayerSettings->MovementParameters.MinInputUpDown)
+		else if (InputDirection.Y < -PlayerSettings->MovementParameters.MinInputUpDown && Offset.X > BoundMin)
 		{
 			SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed;
 		}
@@ -98,9 +115,21 @@ void APlayerPawn::Tick(float DeltaTime)
 
 		newTransform = CurrentRailSpline->GetTransformAtDistanceAlongSpline(currentDistance + SplineAdvencementThisTick, ESplineCoordinateSpace::World);
 
+		//TODO: Current game zone is not adapted with the direction
+		
+		PlayerSettings->MovementParameters.BoundMin;
+		PlayerSettings->MovementParameters.BoundMax;
+		
 		this->SetActorTransform(newTransform);
 	}
+}
 
+bool APlayerPawn::IsInBounds()
+{
+	FVector Offset = GetActorLocation() - Camera->GetActorLocation();
+	float BoundMin = PlayerSettings->MovementParameters.BoundMin;
+	float BoundMax = PlayerSettings->MovementParameters.BoundMax;
+	return (Offset.X < BoundMin) && (Offset.X > BoundMax);
 }
 
 void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction)
@@ -109,7 +138,9 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 	TMap<ERailNodeConnection, FRailModulePoint*> points = RailPoint->Points;
 
 	int i = 0;
-
+	
+	bIsRespawning = true;
+	
 	switch (Direction)
 	{
 	case ERailNodeConnection::Left:
@@ -120,7 +151,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 				CurrentRailSpline = splines[LeftPriority[i]];
 				CurrentRailStartPoint = RailPoint;
 				CurrentRailEndPoint = points[LeftPriority[i]];
-
+				bIsRespawning = false;
 				i = LeftPriority.Num();
 			}
 			i++;
@@ -135,7 +166,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 				CurrentRailSpline = splines[RightPriority[i]];
 				CurrentRailStartPoint = RailPoint;
 				CurrentRailEndPoint = points[RightPriority[i]];
-
+				bIsRespawning = false;
 				i = RightPriority.Num();
 			}
 			i++;
@@ -150,7 +181,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 				CurrentRailSpline = splines[MiddlePriority[i]];
 				CurrentRailStartPoint = RailPoint;
 				CurrentRailEndPoint = points[MiddlePriority[i]];
-
+				bIsRespawning = false;
 				i = MiddlePriority.Num();
 			}
 			i++;

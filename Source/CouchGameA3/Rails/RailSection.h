@@ -6,6 +6,7 @@
 #include "GameFramework/Actor.h"
 #include "RailSection.generated.h"
 
+class ARailSection;
 class USplineMeshComponent;
 class URailSectionsDataAsset;
 class USplineComponent;
@@ -46,6 +47,8 @@ struct FRailModulePoint
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	FVector PointPosition;
+	UPROPERTY()
+	TObjectPtr<ARailSection> SectionOwner;
 	
 	bool DoesConnectionsInclude(const ERailNodeConnection Connection) const;
 	TArray<ERailNodeConnection> GetConnectionsAsArray(TArray<ERailNodeConnection> Filter, bool bFilterAsWhiteList = true) const;
@@ -110,6 +113,9 @@ protected:
 		{ERailNodeConnection::Front, {0, 1}},
 		{ERailNodeConnection::Right, {1, 0}}
 	};
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TObjectPtr<USceneComponent> RootSceneComp;
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FRailModule> Modules;

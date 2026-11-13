@@ -42,13 +42,18 @@ public:
 	bool IsSideJumping;
 	int currentGamePhase;
 
+	UPROPERTY(BlueprintReadWrite)
+	TObjectPtr<AGameCameraPawn> Camera;
+	
+	bool bIsRespawning = false;
+	
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
 protected:
 	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
-
+	
 public:	
 	// Called every frame
 	virtual void Tick(float DeltaTime) override;
@@ -70,4 +75,7 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
+	
+	virtual void HandleRespawn();
+	virtual bool IsInBounds();
 };

@@ -62,7 +62,8 @@ ARailSection::ARailSection()
 {
 	PrimaryActorTick.bCanEverTick = false;
 	
-	RootComponent = CreateDefaultSubobject<USceneComponent>("RootComponent");
+	RootSceneComp = CreateDefaultSubobject<USceneComponent>("RootComponent");
+	SetRootComponent(RootSceneComp);
 	
 	RailSplineContainer = CreateDefaultSubobject<USceneComponent>("RailSplineTreeContainer");
 	RailSplineContainer->SetupAttachment(RootComponent);
@@ -117,7 +118,7 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 		}
 	}
 	
-	GiveNextRailSection(RailSection);
+	RailSection->GiveNextRailSection(this);
 }
 
 void ARailSection::NormalizeModules()
@@ -184,6 +185,7 @@ void ARailSection::PrepareArrays()
 		{
 			Point.Splines.Empty();
 			Point.Points.Empty();
+			Point.SectionOwner = this;
 		}
 	}
 	

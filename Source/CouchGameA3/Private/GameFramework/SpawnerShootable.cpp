@@ -22,11 +22,16 @@ USpawnerShootable::USpawnerShootable()
 void USpawnerShootable::BeginPlay()
 {
 	Super::BeginPlay();
-	
+	CreateShootable();
+	UE_LOG(LogTemp, Warning, TEXT("USpawnerShootable::BeginPlay()"));
 	// ...
 	
 }
 
+void USpawnerShootable::CreateShootable_Implementation()
+{
+	
+}
 
 // Called every frame
 void USpawnerShootable::TickComponent(float DeltaTime, ELevelTick TickType, FActorComponentTickFunction* ThisTickFunction)
