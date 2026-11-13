@@ -5,6 +5,7 @@
 #include "LevelSectionsSettings.h"
 #include "RailJunction.h"
 #include "RailSection.h"
+#include "RailMerge.h"
 
 // TODO:
 // TRUC POUR DONNER LES SPLITS A SARAH
@@ -37,9 +38,15 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 		TMap<FRailPath*, int32> PathToAdd;
 		TArray<FRailPath> TempPaths;
 		
-		for (FRailPath& Path : RailPaths)
+		int NumPaths = RailPaths.Num();
+		for (int PathIndex = 0; PathIndex < NumPaths; ++PathIndex)
 		{
-			// TODO: Fix position of junctions & connected sections
+			FRailPath& Path = RailPaths[PathIndex];
+			if (Path.bIsPathFinished)
+			{
+				continue;
+			}
+			
 			if (i == 5 && Path.bIsMainPath)
 			{
 				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength;
@@ -63,6 +70,47 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					NumRails[2], 1, NewJunction, false, ERailJunctionDirection::Right
 					});
 					PathToAdd.Add(&TempPaths.Last(), 1);
+				}
+			}
+			else if (i == 10)
+			{
+				if (Path.bIsMainPath)
+				{
+					FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength;
+					ARailMerge* NewJunction = GetWorld()->SpawnActor<ARailMerge>(Settings->RailMerge, Location, Rotation);
+				
+					TArray<int32> NumRails = NewJunction->GetRailsSeperation();
+					//Path.NumRails = NumRails[1];
+					Path.LastSection = NewJunction;
+					Path.Direction = ERailJunctionDirection::Front;
+				
+					if (NumRails[0] != 0)
+					{
+						/*
+						TempPaths.Add({
+						NumRails[0], 1, NewJunction, false, ERailJunctionDirection::Left
+						});
+						PathToAdd.Add(&TempPaths.Last(), -1);
+						*/
+						FRailPath& LeftPath = RailPaths[PathIndex-1]; 
+						Path.NumRails += LeftPath.NumRails;
+						LeftPath.bIsPathFinished = true;
+						NewJunction->ConnectSubModule(LeftPath.LastSection, ERailJunctionDirection::Left);
+					}
+					if (NumRails[2] != 0)
+					{
+						/*
+						TempPaths.Add({
+						NumRails[2], 1, NewJunction, false, ERailJunctionDirection::Right
+						});
+						PathToAdd.Add(&TempPaths.Last(), 1);
+						*/
+						
+						FRailPath& RightPath = RailPaths[PathIndex+1]; 
+						Path.NumRails += RightPath.NumRails;
+						RightPath.bIsPathFinished = true;
+						NewJunction->ConnectSubModule(RightPath.LastSection, ERailJunctionDirection::Right);
+					}
 				}
 			}
 			else
@@ -106,7 +154,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					
 					if (bIsBranche)
 					{
-						static_cast<ARailJunction*>(Path.LastSection)->ConnectNextSubModule(NewSection, Path.Direction);
+						static_cast<ARailJunction*>(Path.LastSection)->ConnectSubModule(NewSection, Path.Direction);
 					}
 					else
 					{

@@ -6,6 +6,7 @@
 #include "Engine/DeveloperSettings.h"
 #include "LevelSectionsSettings.generated.h"
 
+class ARailMerge;
 class URailSectionsDataAsset;
 class ARailJunction;
 class ARailSection;
@@ -28,6 +29,8 @@ public:
 	TSubclassOf<ARailSection> MonoRail;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailSection> DoubleRail;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSubclassOf<ARailMerge> RailMerge;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSoftObjectPtr<URailSectionsDataAsset> RailsData;

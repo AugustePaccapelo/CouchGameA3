@@ -78,7 +78,7 @@ void ARailSection::OnConstruction(const FTransform& Transform)
 {
 	Super::OnConstruction(Transform);
 	
-	// We should probably recreate the splines at the demand of the user with a button in the editor
+	//TODO: We should probably recreate the splines at the demand of the user with a button in the editor
 	CreateSplines();
 	BuildSplineMeshes();
 }

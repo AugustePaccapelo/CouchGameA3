@@ -45,7 +45,7 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	//ChoosenDirection can only be Front, Left or Right
 	if (InputDirection.X > PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection = ERailNodeConnection::Right;
 	else if (InputDirection.X < -PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection = ERailNodeConnection::Left;
-	else ERailNodeConnection::Front;
+	else ChoosenDirection = ERailNodeConnection::Front;
 
 	if (abs(verticalInput) >= PlayerSettings->MovementParameters.MinInputUpDown) InputDirection.Y = verticalInput;
 	else InputDirection.Y = 0;

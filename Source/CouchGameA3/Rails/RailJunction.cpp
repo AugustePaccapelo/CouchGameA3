@@ -83,8 +83,8 @@ void ARailJunction::CreateSplines()
 		}
 		
 		FRailModulePoint* LastPoint = i < NumLeft ?
-			&LastLeftModule.Points[PointIndex] : 
-			&LastRightModule.Points[PointIndex];
+			&LeftModule.Points[PointIndex] : 
+			&RightModule.Points[PointIndex];
 		
 		float RailsSpacing = RailsSpacingDistance * 100;
 		
@@ -117,7 +117,7 @@ void ARailJunction::CreateSplines()
 		PointPtr->Points.Add(ERailNodeConnection::Splitting, LastPoint);
 	}
 	
-	FixFirstModuleRails();
+	FixModule();
 }
 
 void ARailJunction::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex)
@@ -180,11 +180,11 @@ void ARailJunction::CreateJunctionsSplines()
 		Module.Points.SetNum(NumRails - NumTotalSplit);
 	}
 	
-	LastLeftModule.Points.SetNum(NumLeftSplit);
-	LastRightModule.Points.SetNum(NumRightSplit);
+	LeftModule.Points.SetNum(NumLeftSplit);
+	RightModule.Points.SetNum(NumRightSplit);
 }
 
-void ARailJunction::FixFirstModuleRails()
+void ARailJunction::FixModule()
 {
 	for (int i = 0; i < Modules[1].Points.Num(); ++i)
 	{
@@ -222,10 +222,10 @@ TArray<int32> ARailJunction::GetRailsSeperation()
 	return {NumLeftSplit, Modules[Modules.Num() - 1].Points.Num(), NumRightSplit};
 }
 
-void ARailJunction::ConnectNextSubModule(ARailSection* RailSection, ERailJunctionDirection Direction)
+void ARailJunction::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirection Direction)
 {
 	TArray<FRailModulePoint*> FirstModulePoints = RailSection->GetModulePoints();
-	FRailModule& ModuleToConnect = Direction == ERailJunctionDirection::Left ? LastLeftModule : LastRightModule;
+	FRailModule& ModuleToConnect = Direction == ERailJunctionDirection::Left ? LeftModule : RightModule;
 	
 	int32 NumPoints = ModuleToConnect.Points.Num();
 	
@@ -244,5 +244,5 @@ void ARailJunction::ConnectNextSubModule(ARailSection* RailSection, ERailJunctio
 		}
 	}
 	
-	GiveNextRailSection(RailSection);
+	//GiveNextRailSection(RailSection);
 }
