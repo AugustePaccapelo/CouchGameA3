@@ -22,8 +22,6 @@ USpawnerShootable::USpawnerShootable()
 void USpawnerShootable::BeginPlay()
 {
 	Super::BeginPlay();
-	CreateShootable();
-	UE_LOG(LogTemp, Warning, TEXT("USpawnerShootable::BeginPlay()"));
 	// ...
 	
 }

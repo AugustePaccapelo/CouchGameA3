@@ -187,6 +187,7 @@ protected:
 public:	
 	ARailSection();
 	virtual void OnConstruction(const FTransform& Transform) override;
+	virtual void BeginPlay() override;
 	
 	// ----- Editor ----- \\
 	
@@ -247,4 +248,6 @@ public:
 	 * @param ModuleIndex The index of the module in the list
 	 */
 	TArray<FRailModulePoint*> GetModulePoints(int ModuleIndex = 0);
+	
+	virtual void SetupSection();
 };

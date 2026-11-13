@@ -42,10 +42,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			// TODO: Fix position of junctions & connected sections
 			if (i == 5 && Path.bIsMainPath)
 			{
-				ARailJunction* NewJunction = GetWorld()->SpawnActor<ARailJunction>(Settings->RailJunction);
-				
-				NewJunction->SetActorRotation(Rotation);
-				NewJunction->SetActorLocation(Path.LastSection->GetActorLocation() + LevelDirection * SectionLength);
+				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength;
+				ARailJunction* NewJunction = GetWorld()->SpawnActor<ARailJunction>(Settings->RailJunction, Location, Rotation);
 				
 				TArray<int32> NumRails = NewJunction->GetRailsSeperation();
 				Path.NumRails = NumRails[1];
@@ -89,9 +87,6 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 				}
 				if (IsValid(SectionClass))
 				{
-					NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass);
-					NewSection->SetActorRotation(Rotation);
-					
 					FVector Offset = FVector::ZeroVector;
 					
 					bool bIsBranche = false;
@@ -106,7 +101,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 						bIsBranche = true;
 					}
 					
-					NewSection->SetActorLocation(Path.LastSection->GetActorLocation() + LevelDirection * SectionLength + Offset);
+					FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength + Offset;
+					NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass, Location, Rotation);
 					
 					if (bIsBranche)
 					{
@@ -145,27 +141,28 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	
 	FirstSection = nullptr;
 	
-	FirstSection = GetWorld()->SpawnActor<ARailSection>(Settings->RailSection);
+	FirstSection = GetWorld()->SpawnActor<ARailSection>(
+		Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)],
+		StartPosition, Rotation);
+	FirstSection->SetupSection();
+	
 	float SectionLength = FirstSection->GetSectionLength();
 	float SectionWidth = FirstSection->GetSectionWidth();
-	
-	FirstSection->SetActorLocation(StartPosition);
-	FirstSection->SetActorRotation(Rotation);
 	
 	RailSections.Add(FirstSection);
 	
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
 	
 	ARailSection* NewSection = nullptr;
-	TSubclassOf<ARailSection> SectionClass;
+	TSubclassOf<ARailSection> SectionClass = nullptr;
 	ARailSection* LastSection = FirstSection;
 	for (int i = 1; i < NumSections; ++i)
 	{
 		SectionClass = Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)];
-		NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass);
-		NewSection->SetActorRotation(Rotation);
-					
-		NewSection->SetActorLocation(LastSection->GetActorLocation() + LevelDirection * SectionLength);
+		FVector Location = LastSection->GetActorLocation() + LevelDirection * SectionLength;
+		NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass, Location, Rotation);
+		NewSection->SetupSection();
+
 		NewSection->ConnectModules(LastSection);
 
 		LastSection = NewSection;

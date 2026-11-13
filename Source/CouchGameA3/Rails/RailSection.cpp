@@ -6,6 +6,7 @@
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "CouchGameA3/Data/RailSectionsDataAsset.h"
+#include "GameFramework/SpawnerShootable.h"
 
 // ---------- STRUCTS ----------- \\
 
@@ -51,6 +52,8 @@ TArray<ERailNodeConnection> FRailModulePoint::GetConnectionsAsArray(TArray<ERail
 
 // ----- ARailSection ----- \\
 
+// ----- Built-In ----- \\
+
 // If need to update the spline in editor: 
 // Constructor is called when compiling the blueprint, so we can build everything here
 // Just need to compile to see the changes
@@ -78,6 +81,11 @@ void ARailSection::OnConstruction(const FTransform& Transform)
 	// We should probably recreate the splines at the demand of the user with a button in the editor
 	CreateSplines();
 	BuildSplineMeshes();
+}
+
+void ARailSection::BeginPlay()
+{
+	Super::BeginPlay();
 }
 
 // ----- Editor ----- \\
@@ -516,4 +524,15 @@ TArray<FRailModulePoint*> ARailSection::GetModulePoints(int ModuleIndex)
 	}
 	
 	return ResultPoints;
+}
+
+void ARailSection::SetupSection()
+{
+	TArray<USpawnerShootable*> Spawners;
+	GetComponents<USpawnerShootable>(Spawners);
+	
+	for (USpawnerShootable* Spawner : Spawners)
+	{
+		Spawner->CreateShootable();
+	}
 }
