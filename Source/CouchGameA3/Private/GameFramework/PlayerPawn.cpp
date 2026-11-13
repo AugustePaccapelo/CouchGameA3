@@ -211,7 +211,12 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 	if (!bIsIntangible)
 	{
 		APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
-		PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore -= GetScore_Implementation());
+		PC->PlayerScore -= GetScore_Implementation();
+		if (PC->PlayerScore<0)
+		{
+			PC->PlayerScore = 0;
+		}
+		PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore);
 		bIsIntangible = true;
 		FTimerHandle ResetTimerHandle;
 		PC->bCanShoot = false;
