@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "Engine/DeveloperSettings.h"
+#include "Components/SplineMeshComponent.h"
 #include "LevelSectionsSettings.generated.h"
 
 class ARailMerge;
@@ -19,6 +20,24 @@ class COUCHGAMEA3_API ULevelSectionsSettings : public UDeveloperSettings
 	GENERATED_BODY()
 	
 public:
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
+	float SectionLength;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
+	float MaxSectionWidth;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
+	float BaseRailSpacing;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
+	int MaxNumberOfRails = 4;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
+	int MaxNumberOfModules = 15;
+	
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Assset")
+	TSoftObjectPtr<UStaticMesh> RailMesh;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
+	float RailMeshLength;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
+	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
+	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailSection> RailSection;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")

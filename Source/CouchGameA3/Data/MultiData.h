@@ -25,9 +25,9 @@ struct FMultiParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Cursor displayed when using this avatar."))
 	TSoftObjectPtr<UTexture2D> CursorImg;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Color displayed on the score when using this avatar."))
-	FLinearColor Color;
+	FLinearColor Color = FLinearColor::White;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Position for score UI (Don't Touch)"))
-	FVector2D ScorePos;
+	FVector2D ScorePos = FVector2D::ZeroVector;
 };
 UCLASS()
 class COUCHGAMEA3_API UMultiData : public UPrimaryDataAsset

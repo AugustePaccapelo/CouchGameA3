@@ -46,7 +46,7 @@ struct FRailModulePoint
 	TObjectPtr<FRailModulePoint> RightPoint;
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
-	FVector PointPosition;
+	FVector PointPosition = FVector::ZeroVector;
 	UPROPERTY()
 	TObjectPtr<ARailSection> SectionOwner;
 	
@@ -91,7 +91,7 @@ struct FRailSectionData
 		}
 	}
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", Meta = (IgnoreForMemberInitializationTest))
 	TArray<FRailModule> Modules;
 };
 
