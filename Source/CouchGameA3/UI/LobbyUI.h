@@ -21,4 +21,7 @@ public :
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void EnableStart();
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void AddPlayer();
 };

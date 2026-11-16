@@ -7,3 +7,7 @@ void ULobbyUI::EnableStart_Implementation()
 {
 	
 }
+void ULobbyUI::AddPlayer_Implementation()
+{
+	
+}
