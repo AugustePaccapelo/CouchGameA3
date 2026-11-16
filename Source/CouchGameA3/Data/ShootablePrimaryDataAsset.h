@@ -18,7 +18,7 @@ struct FShootableAsset
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Blueprint of the shootable"))
 	TSubclassOf<AActor> ShootableBlueprint;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Amount of points to give to the player who destroy the shootable"))
-	float Score;
+	float Score = 10.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Probability for the player to receive a malus (BETWEEN 0 AND 1)"))
 	float ChestMalusProbability;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="How many times the player has to shoot the chest to open it"))

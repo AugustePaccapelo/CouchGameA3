@@ -15,23 +15,23 @@ struct FMovementParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in each phase"))
 	TArray<float> PhaseSpeeds;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing forward"))
-	float ForwardSpeed;
+	float ForwardSpeed = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing backward"))
-	float BackwardSpeed;
+	float BackwardSpeed = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
-	float AirSpeedMod;
+	float AirSpeedMod = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the basic jump"))
-	float JumpDuration;
+	float JumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump"))
-	float SideJumpDuration;
+	float SideJumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "minimum distance from cam"))
-	float BoundMin;
+	float BoundMin = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "maximum distance from cam"))
-	float BoundMax;
+	float BoundMax = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "side input minimum to get registered"))
-	float MinInputSide;
+	float MinInputSide = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
-	float MinInputUpDown;
+	float MinInputUpDown = 1.0f;
 };
 
 

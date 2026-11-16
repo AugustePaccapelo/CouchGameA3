@@ -16,7 +16,7 @@ struct FShootParameter
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Delay between two shots"))
-	float FireRate;
+	float FireRate = 1.0f;
 };
 USTRUCT(BlueprintType)
 struct FAimParameter
@@ -24,10 +24,10 @@ struct FAimParameter
 	GENERATED_BODY()
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Pixels per second"))
-	float XSpeed;
+	float XSpeed = 1.0f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Pixels per second"))
-	float YSpeed;
+	float YSpeed = 1.0f;
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnShoot, FShootParameter, ShootParam);

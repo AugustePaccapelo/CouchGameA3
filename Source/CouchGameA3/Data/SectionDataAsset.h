@@ -1,0 +1,50 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Engine/DataAsset.h"
+#include "SectionDataAsset.generated.h"
+
+enum class ERailNodeConnection : uint8;
+
+USTRUCT(Blueprintable)
+struct FPoint
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails", 
+		meta=(Bitmask, BitmaskEnum="/Script/CouchGameA3.ERailNodeConnection"))
+	int32 Connections = 1 << 1;
+};
+
+USTRUCT(Blueprintable)
+struct FModule
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FPoint> Points;
+};
+
+USTRUCT(Blueprintable)
+struct FSection
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FModule> Modules;
+};
+
+/**
+ * 
+ */
+UCLASS()
+class COUCHGAMEA3_API USectionDataAsset : public UPrimaryDataAsset
+{
+	GENERATED_BODY()
+	
+public:
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TMap<FName, FSection> Sections;
+};
