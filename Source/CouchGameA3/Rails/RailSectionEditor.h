@@ -41,6 +41,8 @@ protected:
 	TArray<URailModulePointComponent*> Points;
 	
 	UPROPERTY(EditAnywhere, Transient)
+	bool bRefreshSettings;
+	UPROPERTY(EditAnywhere, Transient)
 	bool bResetSection;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USectionDataAsset> DataAsset;

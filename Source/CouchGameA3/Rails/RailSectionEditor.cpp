@@ -104,9 +104,11 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 {
 	Super::PostEditChangeProperty(PropertyChangedEvent);
 	
-	if (!HasAnyFlags(RF_ClassDefaultObject) || PropertyChangedEvent.ChangeType == EPropertyChangeType::Unspecified)
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bRefreshSettings) && bRefreshSettings)
 	{
-		return;
+		bRefreshSettings = false;
+		
+		RefreshSettings();
 	}
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bResetSection) && bResetSection)
@@ -114,6 +116,11 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		bResetSection = false;
 		
 		ResetConnections();
+	}
+	
+	if (!HasAnyFlags(RF_ClassDefaultObject) || PropertyChangedEvent.ChangeType == EPropertyChangeType::Unspecified)
+	{
+		return;
 	}
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bSaveSection) && bSaveSection)
@@ -307,6 +314,12 @@ void ARailSectionEditor::CreateSplineBetweenPoint(int StartModuleIndex, int Star
 	FName CompName = FName(*FString::Printf(TEXT("Spline_%d"), Splines.Num()));
 	USplineComponent* Spline = CreateSplineComponent(CompName);
 	
+	if (!Spline)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Spline created is null."))
+		return;
+	}
+	
 	FVector StartPos = GetLocalPositionForIndex(StartModuleIndex, StartRailIndex);
 	FVector EndPos = GetLocalPositionForIndex(EndModuleIndex, EndRailIndex);
 	
@@ -463,8 +476,6 @@ void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 
 void ARailSectionEditor::ResetConnections()
 {
-	Modify();
-	
 	NumModules = 10;
 	NumRails = 4;
 	
@@ -473,7 +484,8 @@ void ARailSectionEditor::ResetConnections()
 		Point->Infos.Connections = static_cast<int>(ERailNodeConnection::Front);
 	}
 	
-	MarkPackageDirty();
+	ClearSplines();
+	ClearSplinesMesh();
 }
 
 void ARailSectionEditor::SaveToData()
