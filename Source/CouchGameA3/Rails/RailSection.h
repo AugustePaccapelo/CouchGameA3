@@ -200,7 +200,7 @@ public:
 public:
 	/**
 	 * Connect this module & the given module
-	 * This module will come after the given module
+	 * The given section will come after this section
 	 */
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	void ConnectModules(ARailSection* RailSection);

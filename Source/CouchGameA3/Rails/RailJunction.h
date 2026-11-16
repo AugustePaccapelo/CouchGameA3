@@ -34,8 +34,8 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	TMap<int32, ERailJunctionDirection> RailsIndexSplitting;
 	
-	FRailModule LastLeftModule;
-	FRailModule LastRightModule;
+	FRailModule LeftModule;
+	FRailModule RightModule;
 	
 	int NumLeftSplit = 0;
 	int NumRightSplit = 0;
@@ -60,9 +60,9 @@ protected:
 	
 protected:
 	virtual void CreateJunctionsSplines();
-	virtual void FixFirstModuleRails();
+	virtual void FixModule();
 	
 public:
 	virtual TArray<int32> GetRailsSeperation();
-	virtual void ConnectNextSubModule(ARailSection* RailSection, ERailJunctionDirection Direction);
+	virtual void ConnectSubModule(ARailSection* RailSection, ERailJunctionDirection Direction);
 };

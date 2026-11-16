@@ -20,6 +20,7 @@ struct FRailPath
 	TObjectPtr<ARailSection> LastSection = nullptr;
 	bool bIsMainPath = false;
 	ERailJunctionDirection Direction = ERailJunctionDirection::Front;
+	bool bIsPathFinished = false;
 };
 
 /**
