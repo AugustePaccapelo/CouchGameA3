@@ -31,7 +31,7 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
 	int MaxNumberOfModules = 15;
 	
-	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Assset")
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TSoftObjectPtr<UStaticMesh> RailMesh;
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	float RailMeshLength;

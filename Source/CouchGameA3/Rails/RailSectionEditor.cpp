@@ -67,6 +67,7 @@ const FDetailsObjectSet& InRootObjectSet
 
 #undef LOCTEXT_NAMESPACE
 */
+
 // ----- Built-In ----- \\
 
 ARailSectionEditor::ARailSectionEditor()
@@ -132,6 +133,11 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 int ARailSectionEditor::GetPointIndex(int32 ModuleIndex, int32 RailIndex)
 {
 	return ModuleIndex * MaxNumRails + RailIndex;
+}
+
+void ARailSectionEditor::BuildSection()
+{
+	
 }
 
 // ----- Constructor ----- \\
@@ -466,6 +472,8 @@ void ARailSectionEditor::ResetConnections()
 	{
 		Point->Infos.Connections = static_cast<int>(ERailNodeConnection::Front);
 	}
+	
+	MarkPackageDirty();
 }
 
 void ARailSectionEditor::SaveToData()

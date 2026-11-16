@@ -37,7 +37,7 @@ class COUCHGAMEA3_API ARailSectionEditor : public AEditorUtilityActor
 protected:
 	UPROPERTY(BlueprintReadOnly)
 	const ULevelSectionsSettings* LoadedSettings;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	TArray<URailModulePointComponent*> Points;
 	
 	UPROPERTY(EditAnywhere, Transient)
@@ -107,6 +107,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual FVector GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex);
 	virtual int GetPointIndex(int32 ModuleIndex, int32 RailIndex);
+	virtual void BuildSection();
 	
 protected:
 	// Constructor
