@@ -13,6 +13,15 @@
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
 
+enum class EPlayerState
+{
+	None,
+	NormalJumping,
+	SideJumping,
+	Dead,
+	Respawning
+};
+
 UCLASS()
 class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 {
@@ -38,15 +47,17 @@ public:
 
 	FVector2D InputDirection;
 	ERailNodeConnection ChoosenDirection;
+	ERailNodeConnection CurrentJumpDirection;
+
+	EPlayerState PlayerState;
+
 	float SplineAdvencementThisTick;
-	bool IsSideJumping;
 	int currentGamePhase;
 
 	UPROPERTY(BlueprintReadWrite)
 	TObjectPtr<AGameCameraPawn> Camera;
 	UPROPERTY(EditAnywhere)
 	FVector PosOffset = FVector::ZeroVector;
-	bool bIsRespawning = false;
 	
 	// Sets default values for this pawn's properties
 	APlayerPawn();
@@ -65,6 +76,13 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 
+	UFUNCTION(BlueprintCallable)
+	virtual void TryJump();
+
+	virtual void NormalJump();
+
+	virtual void SideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
+
 	virtual float GetScore_Implementation() override;
 	
 	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
@@ -76,7 +94,4 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
-	
-	virtual void HandleRespawn();
-	virtual bool IsInBounds();
 };
