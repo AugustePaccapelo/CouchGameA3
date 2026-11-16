@@ -212,7 +212,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 		NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass, Location, Rotation);
 		NewSection->SetupSection();
 
-		NewSection->ConnectModules(LastSection);
+		LastSection->ConnectModules(NewSection);
 
 		LastSection = NewSection;
 		RailSections.Add(NewSection);
