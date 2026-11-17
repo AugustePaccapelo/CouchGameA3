@@ -15,18 +15,23 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 {
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
+	USectionDataAsset* LoadedSection = Settings->SectionsData.LoadSynchronous();
+	SectionsMap = LoadedSection->Sections;
+	TArray<FSection> TempSections;
+	SectionsMap.GenerateValueArray(TempSections);
+	
 	FVector StartPosition = FVector::ZeroVector;
 	FVector LevelDirection = FVector::ForwardVector;
 	FRotator Rotation = LevelDirection.Rotation();
 	
 	FirstSection = nullptr;
 	
-	FirstSection = GetWorld()->SpawnActor<ARailSection>(Settings->RailSection);
+	FirstSection = GetWorld()->SpawnActor<ARailSection>(StartPosition, Rotation);
+	FirstSection->GiveSectionData(TempSections[0]);
+	FirstSection->SetupSection();
+	
 	float SectionLength = FirstSection->GetSectionLength();
 	float SectionWidth = FirstSection->GetSectionWidth();
-	
-	FirstSection->SetActorLocation(StartPosition);
-	FirstSection->SetActorRotation(Rotation);
 	
 	RailSections.Add(FirstSection);
 	
@@ -52,6 +57,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength;
 				ARailJunction* NewJunction = GetWorld()->SpawnActor<ARailJunction>(Settings->RailJunction, Location, Rotation);
 				
+				UE_LOG(LogTemp, Warning, TEXT("Conencting section to Junction"))
 				Path.LastSection->ConnectModules(NewJunction);
 				
 				TArray<int32> NumRails = NewJunction->GetRailsSeperation();
@@ -82,6 +88,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 				{
 					FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength;
 					ARailMerge* NewMerge = GetWorld()->SpawnActor<ARailMerge>(Settings->RailMerge, Location, Rotation);
+					
+					UE_LOG(LogTemp, Warning, TEXT("Connecting main section to merge"))
 					Path.LastSection->ConnectModules(NewMerge);
 					
 					TArray<int32> NumRails = NewMerge->GetRailsSeperation();
@@ -94,6 +102,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 						FRailPath& LeftPath = RailPaths[PathIndex-1]; 
 						Path.NumRails += LeftPath.NumRails;
 						LeftPath.bIsPathFinished = true;
+						
+						UE_LOG(LogTemp, Warning, TEXT("Conencting sub module to merge"))
 						NewMerge->ConnectSubModule(LeftPath.LastSection, ERailJunctionDirection::Left);
 					}
 					if (NumRails[2] != 0)
@@ -101,6 +111,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 						FRailPath& RightPath = RailPaths[PathIndex+1]; 
 						Path.NumRails += RightPath.NumRails;
 						RightPath.bIsPathFinished = true;
+						
+						UE_LOG(LogTemp, Warning, TEXT("Conencting sub module to merge"))
 						NewMerge->ConnectSubModule(RightPath.LastSection, ERailJunctionDirection::Right);
 					}
 				}
@@ -142,14 +154,18 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					}
 					
 					FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength + Offset;
-					NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass, Location, Rotation);
+					NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
+					NewSection->GiveSectionData(TempSections[1]);
+					NewSection->SetupSection();
 					
 					if (bIsBranche)
 					{
+						UE_LOG(LogTemp, Warning, TEXT("Conencting section to branch"))
 						static_cast<ARailJunction*>(Path.LastSection)->ConnectSubModule(NewSection, Path.Direction);
 					}
 					else
 					{
+						UE_LOG(LogTemp, Warning, TEXT("Conencting section to main"))
 						Path.LastSection->ConnectModules(NewSection);
 					}
 					
@@ -184,6 +200,11 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 {
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
+	USectionDataAsset* LoadedSection = Settings->SectionsData.LoadSynchronous();
+	SectionsMap = LoadedSection->Sections;
+	TArray<FSection> TempSections;
+	SectionsMap.GenerateValueArray(TempSections);
+	
 	FVector StartPosition = FVector::ZeroVector;
 	FVector LevelDirection = FVector::ForwardVector;
 	FRotator Rotation = LevelDirection.Rotation();
@@ -191,8 +212,9 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	FirstSection = nullptr;
 	
 	FirstSection = GetWorld()->SpawnActor<ARailSection>(
-		Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)],
+		//Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)],
 		StartPosition, Rotation);
+	FirstSection->GiveSectionData(TempSections[0]);
 	FirstSection->SetupSection();
 	
 	float SectionLength = FirstSection->GetSectionLength();
@@ -209,7 +231,8 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	{
 		SectionClass = Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)];
 		FVector Location = LastSection->GetActorLocation() + LevelDirection * SectionLength;
-		NewSection = GetWorld()->SpawnActor<ARailSection>(SectionClass, Location, Rotation);
+		NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
+		NewSection->GiveSectionData(TempSections[1]);
 		NewSection->SetupSection();
 
 		LastSection->ConnectModules(NewSection);

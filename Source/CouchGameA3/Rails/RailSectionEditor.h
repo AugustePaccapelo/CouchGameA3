@@ -9,6 +9,11 @@
 #include "RailSectionEditor.generated.h"
 
 
+namespace ESplineMeshAxis
+{
+	enum Type : int;
+}
+
 struct FSectionObject;
 class USectionDataAsset;
 class USplineComponent;
@@ -71,6 +76,8 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> RailMesh;
 	float MeshLength;
+	UPROPERTY()
+	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;

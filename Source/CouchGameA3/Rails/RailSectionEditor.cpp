@@ -4,7 +4,6 @@
 #include "Rails/RailSectionEditor.h"
 #include "RailModulePointComponent.h"
 #include "LevelSectionsSettings.h"
-#include "SectionSpawnerComponent.h"
 #include "Components/SplineComponent.h"
 #include "Data/SectionDataAsset.h"
 #include "Framework/Notifications/NotificationManager.h"
