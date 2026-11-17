@@ -16,6 +16,7 @@ struct FRailModulePoint;
 enum class EPlayerState
 {
 	None,
+	Normal,
 	NormalJumping,
 	SideJumping,
 	Dead,
@@ -49,7 +50,11 @@ public:
 	ERailNodeConnection ChoosenDirection;
 	ERailNodeConnection CurrentJumpDirection;
 
-	EPlayerState PlayerState;
+	EPlayerState PlayerState = EPlayerState::Normal;
+
+	FVector SideJumpStart;
+	FVector SideJumpEnd;
+	float SideJumpAlpha;
 
 	float SplineAdvencementThisTick;
 	int currentGamePhase;

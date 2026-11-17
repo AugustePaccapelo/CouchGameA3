@@ -6,7 +6,7 @@
 #include "CouchGameA3/UI/Crosshair.h"
 #include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
-#include "Rails/RailSectionSubsystem.h"
+#include "..\Rails/RailSectionSubsystem.h"
 
 // Sets default values
 APlayerPawn::APlayerPawn()
@@ -53,7 +53,9 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 void APlayerPawn::TryJump()
 {
-	if (PlayerState == EPlayerState::None)
+	if (!CurrentRailStartPoint->Splines[ERailNodeConnection::Front]) return;
+
+	if (PlayerState == EPlayerState::Normal && CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
 	{
 		switch (ChoosenDirection)
 		{
@@ -75,7 +77,51 @@ void APlayerPawn::NormalJump()
 
 void APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
 {
-	//TODO: state change and setting a target with a speed (maybe a TTuple), probly do math using the sideJumpDuration and the target distance to calc the speed
+	//TODO: forcedMovement
+
+	switch (jumpDirection)
+	{
+	case ERailNodeConnection::Left:
+		if (CurrentRailStartPoint->LeftPoint &&	CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Front))
+		{
+			SideJumpStart = this->GetActorLocation();
+			SideJumpEnd = CurrentRailStartPoint->LeftPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
+			SideJumpAlpha = 0;
+
+			//Start Jump Anim
+			PlayerState = EPlayerState::SideJumping;
+
+			CurrentRailSpline = CurrentRailStartPoint->LeftPoint->Splines[ERailNodeConnection::Front];
+			CurrentRailEndPoint = CurrentRailStartPoint->LeftPoint->Points[ERailNodeConnection::Front];
+			CurrentRailStartPoint = CurrentRailStartPoint->LeftPoint;
+		}
+		else if (forcedMovement)
+		{
+			//send the player flying in the direction of the input (only will happen when someone lands on you)
+		}
+		break;
+	case ERailNodeConnection::Right:
+		if (CurrentRailStartPoint->RightPoint && CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::Front))
+		{
+			SideJumpStart = this->GetActorLocation();
+			SideJumpEnd = CurrentRailStartPoint->RightPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
+			SideJumpAlpha = 0;
+
+			//Start Jump Anim
+			PlayerState = EPlayerState::SideJumping;
+
+			CurrentRailSpline = CurrentRailStartPoint->RightPoint->Splines[ERailNodeConnection::Front];
+			CurrentRailEndPoint = CurrentRailStartPoint->RightPoint->Points[ERailNodeConnection::Front];
+			CurrentRailStartPoint = CurrentRailStartPoint->RightPoint;
+		}
+		else if (forcedMovement)
+		{
+			//send the player flying in the direction of the input (only will happen when someone lands on you)
+		}
+		break;
+	default:
+		break;
+	}
 }
 
 // Called when the game starts or when spawned
@@ -98,8 +144,18 @@ void APlayerPawn::Tick(float DeltaTime)
 	case EPlayerState::Dead:
 		break;
 	case EPlayerState::SideJumping:
+
+
+		SideJumpAlpha += DeltaTime / PlayerSettings->MovementParameters.SideJumpDuration;
+		FVector newLocation = FMath::Lerp(FMath::Min(1, SideJumpAlpha), SideJumpStart, SideJumpEnd);
+
+		if (SideJumpAlpha >= 1) 
+		{
+			PlayerState = EPlayerState::Normal;
+		}
+
 		break;
-	default:
+	case EPlayerState::Normal:
 
 		if (CurrentRailStartPoint)
 		{
@@ -112,11 +168,11 @@ void APlayerPawn::Tick(float DeltaTime)
 			//TODO: only do the movement if you are in the playing bounds
 			//TODO: adapt this to work mid air for normal jump
 
-			if (InputDirection.Y > PlayerSettings->MovementParameters.MinInputUpDown)
+			if (InputDirection.Y > 0)
 			{
 				SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed;
 			}
-			else if (InputDirection.Y < -PlayerSettings->MovementParameters.MinInputUpDown)
+			else if (InputDirection.Y < 0)
 			{
 				SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed;
 			}
@@ -144,6 +200,8 @@ void APlayerPawn::Tick(float DeltaTime)
 			this->SetActorTransform(newTransform);
 		}
 
+		break;
+	default:
 		break;
 	}
 }
