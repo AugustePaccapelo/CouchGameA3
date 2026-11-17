@@ -33,6 +33,11 @@ struct FSection
 	GENERATED_BODY()
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 NumModules = 10;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 NumRails = 4;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<FModule> Modules;
 };
 

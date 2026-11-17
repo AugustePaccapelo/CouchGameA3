@@ -6,7 +6,8 @@
 #include "LevelSectionsSettings.h"
 #include "Components/SplineComponent.h"
 #include "Data/SectionDataAsset.h"
-#include "Data/RailSectionsDataAsset.h"
+#include "Framework/Notifications/NotificationManager.h"
+#include "Widgets/Notifications/SNotificationList.h"
 
 /*
 #define LOCTEXT_NAMESPACE "RailBlueprintDetails"
@@ -118,6 +119,13 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		ResetConnections();
 	}
 	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bLoadSection) && bLoadSection)
+    {
+    	bLoadSection = false;
+    	
+    	LoadSectionData();
+    }
+	
 	if (!HasAnyFlags(RF_ClassDefaultObject) || PropertyChangedEvent.ChangeType == EPropertyChangeType::Unspecified)
 	{
 		return;
@@ -128,11 +136,6 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		bSaveSection = false;
 		
 		SaveToData();
-	}
-	
-	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bLoadSection) && bLoadSection)
-	{
-		bLoadSection = false;
 	}
 }
 #endif
@@ -474,6 +477,34 @@ void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 
 // Utilities
 
+void ARailSectionEditor::ShowNotification(
+	const FText& Message,
+	bool bSuccess)
+{
+#if WITH_EDITOR
+
+	FNotificationInfo Info(Message);
+
+	Info.ExpireDuration = 3.0f;
+	Info.FadeOutDuration = 1.0f;
+	Info.bFireAndForget = true;
+	Info.bUseSuccessFailIcons = true;
+
+	TSharedPtr<SNotificationItem> Notification =
+		FSlateNotificationManager::Get().AddNotification(Info);
+
+	if (Notification.IsValid())
+	{
+		Notification->SetCompletionState(
+			bSuccess
+			? SNotificationItem::CS_Success
+			: SNotificationItem::CS_Fail
+		);
+	}
+
+#endif
+}
+
 void ARailSectionEditor::ResetConnections()
 {
 	NumModules = 10;
@@ -486,12 +517,15 @@ void ARailSectionEditor::ResetConnections()
 	
 	ClearSplines();
 	ClearSplinesMesh();
+	
+	ShowNotification(FText::FromString("Section reset."), true);
 }
 
 void ARailSectionEditor::SaveToData()
 {
 	if (!DataAsset)
 	{
+		ShowNotification(FText::FromString("Failed to save, data given is null."), false);
 		return;
 	}
 	
@@ -501,12 +535,16 @@ void ARailSectionEditor::SaveToData()
 	
 	if (!Asset)
 	{
+		ShowNotification(FText::FromString("Failed to save, data could not been loaded."), false);
 		return;
 	}
 	
 	Asset->Modify();
 	
 	FSection Section;
+	Section.NumModules = NumModules;
+	Section.NumRails = NumRails;
+	
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
 	{
 		FModule Module;
@@ -530,4 +568,30 @@ void ARailSectionEditor::SaveToData()
 	}
 	
 	Asset->MarkPackageDirty();
+	
+	ShowNotification(FText::FromString("Section saved."), true);
+}
+
+void ARailSectionEditor::LoadSectionData()
+{
+	if (!DataAsset || !DataAsset->Sections.Contains(SectionName))
+	{
+		ShowNotification(FText::FromString("Load failed. Data is null or does not contain SectionName."), false);
+		return;	
+	}
+	
+	FSection SectionToLoad = DataAsset->Sections[SectionName];
+	NumModules = SectionToLoad.NumModules;
+	NumRails = SectionToLoad.NumRails;
+	
+	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
+	{
+		for (int RailIndex = 0; RailIndex < NumRails; ++RailIndex)
+		{
+			int PointIndex = GetPointIndex(ModuleIndex, RailIndex);
+			Points[PointIndex]->Infos.Connections = SectionToLoad.Modules[ModuleIndex].Points[RailIndex].Connections;
+		}
+	}
+	
+	ShowNotification(FText::FromString("Section loaded."), true);
 }

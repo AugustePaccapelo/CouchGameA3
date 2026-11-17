@@ -130,6 +130,8 @@ protected:
 	void BuildMeshForSpline(const USplineComponent* Spline);
 	
 	// Utilities
+	static void ShowNotification(const FText& Message, bool bSuccess);
 	virtual void ResetConnections();
 	virtual void SaveToData();
+	virtual void LoadSectionData();
 };
