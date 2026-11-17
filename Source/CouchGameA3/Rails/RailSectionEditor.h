@@ -57,7 +57,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 NumRails = 4;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	int32 NumModules = 10;
+	int32 NumModules = 5;
 
 	int32 MaxNumRails = 4;
 	int32 MaxNumModules = 10;

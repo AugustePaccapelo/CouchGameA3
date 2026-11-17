@@ -115,6 +115,8 @@ void ARailJunction::CreateSplines()
 		
 		PointPtr->Splines.Add(ERailNodeConnection::Splitting, Spline);
 		PointPtr->Points.Add(ERailNodeConnection::Splitting, LastPoint);
+		
+		PointPtr->NextPoint = LastPoint;
 	}
 	
 	FixModule();
@@ -212,7 +214,8 @@ void ARailJunction::FixModule()
 		
 		Point.Splines.Add(ERailNodeConnection::Front, Spline);
 		Point.Points.Add(ERailNodeConnection::Front, NextPoint);
-
+		Point.NextPoint = NextPoint;
+		
 		AllSplines.Add(Spline);
 	}
 }

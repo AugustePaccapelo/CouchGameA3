@@ -42,6 +42,7 @@ struct FRailModulePoint
 	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> Splines;
 	TMap<ERailNodeConnection, FRailModulePoint*> Points; 
 	
+	TObjectPtr<FRailModulePoint> NextPoint;
 	TObjectPtr<FRailModulePoint> LeftPoint;
 	TObjectPtr<FRailModulePoint> RightPoint;
 	

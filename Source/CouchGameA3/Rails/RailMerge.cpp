@@ -38,6 +38,10 @@ void ARailMerge::CreateSplines()
 			{
 				ExposedPoint.RightPoint = &Modules[ModuleIndex].Points[RailIndex + 1];
 			}
+			if (ModuleIndex < NumModules - 2)
+			{
+				ExposedPoint.NextPoint = &Modules[ModuleIndex + 1].Points[RailIndex];
+			}
 			
 			// Get rails directions
 			
@@ -118,6 +122,7 @@ void ARailMerge::CreateSplines()
 		FirstPointPtr->Connections |= static_cast<int32>(ERailNodeConnection::Splitting);
 		FirstPointPtr->Points.Add(ERailNodeConnection::Splitting, LastPointPtr);
 		FirstPointPtr->Splines.Add(ERailNodeConnection::Splitting, Spline);
+		FirstPointPtr->NextPoint = LastPointPtr;
 	}
 	
 	FixModule();
@@ -187,7 +192,8 @@ void ARailMerge::FixModule()
 		
 		Point.Splines.Add(ERailNodeConnection::Front, Spline);
 		Point.Points.Add(ERailNodeConnection::Front, NextPoint);
-
+		Point.NextPoint = NextPoint;
+		
 		AllSplines.Add(Spline);
 	}
 }
@@ -211,6 +217,7 @@ void ARailMerge::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirect
 			}
 			
 			LastModulePoints[RailIndex]->Points[PointPair.Key] = &ModuleToConnect.Points[RailIndex];
+			LastModulePoints[RailIndex]->NextPoint = &ModuleToConnect.Points[RailIndex];
 		}
 	}
 	

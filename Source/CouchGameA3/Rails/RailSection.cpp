@@ -125,6 +125,8 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 			
 			Point.Points[PointPair.Key] = &RailSection->Modules[0].Points[ConnectedRailIndex];
 		}
+		
+		Point.NextPoint = &RailSection->Modules[0].Points[RailIndex];
 	}
 	
 	GiveNextRailSection(RailSection);
@@ -331,6 +333,10 @@ void ARailSection::CreateSplines()
 			if (RailIndex < Modules[ModuleIndex].Points.Num() - 1)
 			{
 				ExposedPoint.RightPoint = &Modules[ModuleIndex].Points[RailIndex + 1];
+			}
+			if (Modules.IsValidIndex(ModuleIndex + 1) && Modules[ModuleIndex + 1].Points.IsValidIndex(RailIndex))
+			{
+				ExposedPoint.NextPoint = &Modules[ModuleIndex + 1].Points[RailIndex];
 			}
 			
 			// Get rails directions

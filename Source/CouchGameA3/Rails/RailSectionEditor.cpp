@@ -53,6 +53,8 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		bRefreshSettings = false;
 		
 		RefreshSettings();
+		
+		ShowNotification(FText::FromString("Data Refreshed"), true);
 	}
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bResetSection) && bResetSection)
