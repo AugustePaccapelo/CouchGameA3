@@ -4,70 +4,11 @@
 #include "Rails/RailSectionEditor.h"
 #include "RailModulePointComponent.h"
 #include "LevelSectionsSettings.h"
+#include "SectionSpawnerComponent.h"
 #include "Components/SplineComponent.h"
 #include "Data/SectionDataAsset.h"
 #include "Framework/Notifications/NotificationManager.h"
 #include "Widgets/Notifications/SNotificationList.h"
-
-/*
-#define LOCTEXT_NAMESPACE "RailBlueprintDetails"
-
-TSharedPtr<SWidget>
-FRailBlueprintDetailsCustomization::CustomizeObjectHeader(
-const FDetailsObjectSet& InRootObjectSet
-)
-{
-	const UObject* InRootObject = InRootObjectSet.RootObjects[0];
-	
-	// On ne veut afficher le bouton que sur
-	// le Class Default Object d'un RailSection.
-
-	if (!InRootObject)
-	{
-		return nullptr;
-	}
-
-	if (!InRootObject->IsA(ARailSection::StaticClass()))
-	{
-		return nullptr;
-	}
-
-	if (!InRootObject->HasAnyFlags(RF_ClassDefaultObject))
-	{
-		return nullptr;
-	}
-
-	TWeakObjectPtr<UObject> WeakObject(
-		const_cast<UObject*>(InRootObject)
-	);
-
-	return SNew(SButton)
-		.Text(LOCTEXT(
-			"ExportRailData",
-			"Export Rail Data"
-		))
-		.ToolTipText(LOCTEXT(
-			"ExportRailDataTooltip",
-			"Export the configuration of this Rail Blueprint"
-		))
-		.OnClicked_Lambda([WeakObject]()
-		{
-			if (UObject* Object = WeakObject.Get())
-			{
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("Export button clicked for: %s"),
-					*Object->GetName()
-				);
-			}
-
-			return FReply::Handled();
-		});
-}
-
-#undef LOCTEXT_NAMESPACE
-*/
 
 // ----- Built-In ----- \\
 
@@ -98,6 +39,8 @@ void ARailSectionEditor::OnConstruction(const FTransform& Transform)
 			BuildMeshForSpline(Spline);
 		}
 	}
+	
+	ShowGameplayObjects();
 }
 
 #if WITH_EDITOR
@@ -203,6 +146,9 @@ void ARailSectionEditor::CreateDefaultObjects()
 	
 	SplinesMeshContainer = CreateDefaultSubobject<USceneComponent>("SplinesMeshContainer");
 	SplinesMeshContainer->SetupAttachment(RootComponent);
+	
+	ObjectsContainer = CreateDefaultSubobject<USceneComponent>("ObjectsContainer");
+	ObjectsContainer->SetupAttachment(RootComponent);
 	
 	CreateDefaultPoints();
 }
@@ -475,6 +421,22 @@ void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 	}
 }
 
+void ARailSectionEditor::ShowGameplayObjects()
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+	
+	FlushPersistentDebugLines(GetWorld());
+	
+	for (FSectionObject Obj : GameplayObjects)
+	{
+		DrawDebugSphere(GetWorld(), Obj.Transform.GetLocation(), 50.0f,
+			8, FColor::Black, true, 0.0f, 0, 5.0f);
+	}
+}
+
 // Utilities
 
 void ARailSectionEditor::ShowNotification(
@@ -518,6 +480,8 @@ void ARailSectionEditor::ResetConnections()
 	ClearSplines();
 	ClearSplinesMesh();
 	
+	GameplayObjects.Empty();
+	
 	ShowNotification(FText::FromString("Section reset."), true);
 }
 
@@ -554,9 +518,42 @@ void ARailSectionEditor::SaveToData()
 			FPoint Point;
 			Point.Connections = Points[GetPointIndex(ModuleIndex, RailIndex)]->Infos.Connections;
 			Module.Points.Add(Point);
+			
+			if (Point.Connections != 0)
+			{
+				if (ModuleIndex == 0)
+				{
+					Section.IndexOfStartRails.Add(RailIndex);
+				}
+				else if (ModuleIndex == NumModules - 1)
+				{
+					TArray<ERailNodeConnection> Filter = {
+						ERailNodeConnection::Front,
+						ERailNodeConnection::Left,
+						ERailNodeConnection::Right
+					};
+					TArray<ERailNodeConnection> ConnectionResult = Point.GetConnectionsAsArray(Filter, true);
+					
+					for (ERailNodeConnection Connection : ConnectionResult)
+					{
+						int NewRailIndex = RailsIndexChanges[Connection] + RailIndex;
+						if (NewRailIndex < 0 || NewRailIndex >= NumRails || Section.IndexOfEndRails.Contains(NewRailIndex))
+						{
+							continue;
+						}
+						
+						Section.IndexOfEndRails.Add(NewRailIndex);
+					}
+				}
+			}
 		}
+		
 		Section.Modules.Add(Module);
 	}
+	
+	Section.RandomWeight = RandomWeight;
+	
+	Section.Objects = GameplayObjects;
 	
 	if (Asset->Sections.Contains(SectionName))
 	{
@@ -592,6 +589,10 @@ void ARailSectionEditor::LoadSectionData()
 			Points[PointIndex]->Infos.Connections = SectionToLoad.Modules[ModuleIndex].Points[RailIndex].Connections;
 		}
 	}
+	
+	RandomWeight = SectionToLoad.RandomWeight;
+	
+	GameplayObjects = SectionToLoad.Objects;
 	
 	ShowNotification(FText::FromString("Section loaded."), true);
 }
