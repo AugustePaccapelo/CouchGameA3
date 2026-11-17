@@ -9,18 +9,8 @@
 #include "RailSectionEditor.generated.h"
 
 
+struct FSectionObject;
 class USectionDataAsset;
-/*
-class FRailBlueprintDetailsCustomization
-	: public IDetailRootObjectCustomization
-{
-public:
-
-	virtual TSharedPtr<SWidget> CustomizeObjectHeader(
-		const FDetailsObjectSet& InRootObjectSet
-	) override;
-};
-*/
 class USplineComponent;
 class URailModulePointComponent;
 class ULevelSectionsSettings;
@@ -61,6 +51,8 @@ protected:
 	TObjectPtr<USceneComponent> SplinesContainer;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> SplinesMeshContainer;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> ObjectsContainer;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 NumRails = 4;
@@ -69,6 +61,9 @@ protected:
 
 	int32 MaxNumRails = 4;
 	int32 MaxNumModules = 10;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FSectionObject> GameplayObjects;
 	
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> RailMesh;
@@ -126,8 +121,9 @@ protected:
 	virtual void CreateSplines();
 	virtual void CreateSplineBetweenPoint(int StartModuleIndex, int StartRailIndex, int EndModuleIndex, int EndRailIndex);
 	static void SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline);
-	USplineComponent* CreateSplineComponent(FName ComponentName);
-	void BuildMeshForSpline(const USplineComponent* Spline);
+	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
+	virtual void BuildMeshForSpline(const USplineComponent* Spline);
+	virtual void ShowGameplayObjects();
 	
 	// Utilities
 	static void ShowNotification(const FText& Message, bool bSuccess);

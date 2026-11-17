@@ -28,6 +28,17 @@ struct FModule
 };
 
 USTRUCT(Blueprintable)
+struct FSectionObject
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TSubclassOf<AActor> ActorClassToSpawn;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FTransform Transform;
+};
+
+USTRUCT(Blueprintable)
 struct FSection
 {
 	GENERATED_BODY()
@@ -39,6 +50,9 @@ struct FSection
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<FModule> Modules;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FSectionObject> Objects;
 };
 
 /**
