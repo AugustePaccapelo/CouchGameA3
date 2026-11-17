@@ -13,10 +13,17 @@ void USplitCameraSubsystem::PlaceScreenOnSplit(FSplitInfo SplitInfo)
 		FVector2D NewSize = FVector2D(ScreenSize.X / 4 * OldNbRailPerScreen[i], ScreenSize.Y);
 
 		NewTranslation = FVector2D{ScreenSize.X / 4 * NbRailOnScreen,0};
+		
+		UE_LOG(LogTemp, Warning, TEXT("Size Screen : %s"), *ScreenSize.ToString())
+		UE_LOG(LogTemp, Warning, TEXT("Size : %s"), *NewSize.ToString())
+		UE_LOG(LogTemp, Warning, TEXT("Trans : %s"), *NewTranslation.ToString())
+		
 		NbRailOnScreen += OldNbRailPerScreen[i];
 		if (SlotWidget)
 		{
-			SlotWidget->UpdateSlotSizeAndTranslation(SlotWidget->Slots[i], NewSize, NewTranslation);;
+			UE_LOG(LogTemp, Warning, TEXT("slot good"))
+			SlotWidget->UpdateSlotSizeAndTranslation(SlotWidget->Slots[i], NewSize, NewTranslation);
+			
 		}
 	}
 }
