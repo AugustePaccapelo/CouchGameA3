@@ -3,6 +3,9 @@
 
 #include "SplitCameraSubsystem.h"
 
+#include "Components/SceneCaptureComponent2D.h"
+#include "Engine/TextureRenderTarget2D.h"
+
 void USplitCameraSubsystem::PlaceScreenOnSplit(FSplitInfo SplitInfo)
 {
 	OldNbRailPerScreen =  SplitInfo.NbRailPerScreen;
@@ -14,16 +17,27 @@ void USplitCameraSubsystem::PlaceScreenOnSplit(FSplitInfo SplitInfo)
 
 		NewTranslation = FVector2D{ScreenSize.X / 4 * NbRailOnScreen,0};
 		
-		UE_LOG(LogTemp, Warning, TEXT("Size Screen : %s"), *ScreenSize.ToString())
-		UE_LOG(LogTemp, Warning, TEXT("Size : %s"), *NewSize.ToString())
-		UE_LOG(LogTemp, Warning, TEXT("Trans : %s"), *NewTranslation.ToString())
-		
 		NbRailOnScreen += OldNbRailPerScreen[i];
 		if (SlotWidget)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("slot good"))
 			SlotWidget->UpdateSlotSizeAndTranslation(SlotWidget->Slots[i], NewSize, NewTranslation);
-			
+			if (RenderTargets[i])
+			{
+				RenderTargets[i]->ResizeTarget(NewSize.X, NewSize.Y);
+				SceneCapts[i]->FOVAngle = CameraParameters.FOVParameters[OldNbRailPerScreen[i]];
+				//Deuxième version fonctionelle mais jsp qui est mieux
+				//EPixelFormat PixelFormat = RenderTargets[i]->GetFormat();
+				//RenderTargets[i]->InitCustomFormat(NewSize.X, NewSize.Y, PixelFormat, false);
+			}
 		}
+	}
+}
+
+void USplitCameraSubsystem::SetRenderTargets()
+{
+	
+	for (TObjectPtr<USceneCaptureComponent2D> SceneCapt : SceneCapts)
+	{
+		RenderTargets.Add(SceneCapt->TextureTarget);
 	}
 }
