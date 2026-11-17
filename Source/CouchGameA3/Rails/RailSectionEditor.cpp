@@ -187,6 +187,7 @@ void ARailSectionEditor::SetUsedPoints()
 		{
 			int PointIndex = ModuleIndex * MaxNumRails + RailIndex;
 			Points[PointIndex]->SetIsUsed(ModuleIndex < NumModules && RailIndex < NumRails);
+			Points[PointIndex]->SetRelativeLocation(GetLocalPositionForIndex(ModuleIndex, RailIndex));
 		}
 	}
 }
