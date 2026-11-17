@@ -4,69 +4,12 @@
 #include "Rails/RailSectionEditor.h"
 #include "RailModulePointComponent.h"
 #include "LevelSectionsSettings.h"
+#include "SectionSpawnerComponent.h"
 #include "Components/SplineComponent.h"
 #include "Data/SectionDataAsset.h"
-#include "Data/RailSectionsDataAsset.h"
+#include "Framework/Notifications/NotificationManager.h"
+#include "Widgets/Notifications/SNotificationList.h"
 
-/*
-#define LOCTEXT_NAMESPACE "RailBlueprintDetails"
-
-TSharedPtr<SWidget>
-FRailBlueprintDetailsCustomization::CustomizeObjectHeader(
-const FDetailsObjectSet& InRootObjectSet
-)
-{
-	const UObject* InRootObject = InRootObjectSet.RootObjects[0];
-	
-	// On ne veut afficher le bouton que sur
-	// le Class Default Object d'un RailSection.
-
-	if (!InRootObject)
-	{
-		return nullptr;
-	}
-
-	if (!InRootObject->IsA(ARailSection::StaticClass()))
-	{
-		return nullptr;
-	}
-
-	if (!InRootObject->HasAnyFlags(RF_ClassDefaultObject))
-	{
-		return nullptr;
-	}
-
-	TWeakObjectPtr<UObject> WeakObject(
-		const_cast<UObject*>(InRootObject)
-	);
-
-	return SNew(SButton)
-		.Text(LOCTEXT(
-			"ExportRailData",
-			"Export Rail Data"
-		))
-		.ToolTipText(LOCTEXT(
-			"ExportRailDataTooltip",
-			"Export the configuration of this Rail Blueprint"
-		))
-		.OnClicked_Lambda([WeakObject]()
-		{
-			if (UObject* Object = WeakObject.Get())
-			{
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("Export button clicked for: %s"),
-					*Object->GetName()
-				);
-			}
-
-			return FReply::Handled();
-		});
-}
-
-#undef LOCTEXT_NAMESPACE
-*/
 // ----- Built-In ----- \\
 
 ARailSectionEditor::ARailSectionEditor()
@@ -96,6 +39,8 @@ void ARailSectionEditor::OnConstruction(const FTransform& Transform)
 			BuildMeshForSpline(Spline);
 		}
 	}
+	
+	ShowGameplayObjects();
 }
 
 #if WITH_EDITOR
@@ -103,9 +48,11 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 {
 	Super::PostEditChangeProperty(PropertyChangedEvent);
 	
-	if (!HasAnyFlags(RF_ClassDefaultObject) || PropertyChangedEvent.ChangeType == EPropertyChangeType::Unspecified)
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bRefreshSettings) && bRefreshSettings)
 	{
-		return;
+		bRefreshSettings = false;
+		
+		RefreshSettings();
 	}
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bResetSection) && bResetSection)
@@ -115,16 +62,23 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		ResetConnections();
 	}
 	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bLoadSection) && bLoadSection)
+    {
+    	bLoadSection = false;
+    	
+    	LoadSectionData();
+    }
+	
+	if (!HasAnyFlags(RF_ClassDefaultObject) || PropertyChangedEvent.ChangeType == EPropertyChangeType::Unspecified)
+	{
+		return;
+	}
+	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bSaveSection) && bSaveSection)
 	{
 		bSaveSection = false;
 		
 		SaveToData();
-	}
-	
-	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bLoadSection) && bLoadSection)
-	{
-		bLoadSection = false;
 	}
 }
 #endif
@@ -132,6 +86,11 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 int ARailSectionEditor::GetPointIndex(int32 ModuleIndex, int32 RailIndex)
 {
 	return ModuleIndex * MaxNumRails + RailIndex;
+}
+
+void ARailSectionEditor::BuildSection()
+{
+	
 }
 
 // ----- Constructor ----- \\
@@ -187,6 +146,9 @@ void ARailSectionEditor::CreateDefaultObjects()
 	
 	SplinesMeshContainer = CreateDefaultSubobject<USceneComponent>("SplinesMeshContainer");
 	SplinesMeshContainer->SetupAttachment(RootComponent);
+	
+	ObjectsContainer = CreateDefaultSubobject<USceneComponent>("ObjectsContainer");
+	ObjectsContainer->SetupAttachment(RootComponent);
 	
 	CreateDefaultPoints();
 }
@@ -300,6 +262,12 @@ void ARailSectionEditor::CreateSplineBetweenPoint(int StartModuleIndex, int Star
 {
 	FName CompName = FName(*FString::Printf(TEXT("Spline_%d"), Splines.Num()));
 	USplineComponent* Spline = CreateSplineComponent(CompName);
+	
+	if (!Spline)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Spline created is null."))
+		return;
+	}
 	
 	FVector StartPos = GetLocalPositionForIndex(StartModuleIndex, StartRailIndex);
 	FVector EndPos = GetLocalPositionForIndex(EndModuleIndex, EndRailIndex);
@@ -453,12 +421,54 @@ void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 	}
 }
 
+void ARailSectionEditor::ShowGameplayObjects()
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+	
+	FlushPersistentDebugLines(GetWorld());
+	
+	for (FSectionObject Obj : GameplayObjects)
+	{
+		DrawDebugSphere(GetWorld(), Obj.Transform.GetLocation(), 50.0f,
+			8, FColor::Black, true, 0.0f, 0, 5.0f);
+	}
+}
+
 // Utilities
+
+void ARailSectionEditor::ShowNotification(
+	const FText& Message,
+	bool bSuccess)
+{
+#if WITH_EDITOR
+
+	FNotificationInfo Info(Message);
+
+	Info.ExpireDuration = 3.0f;
+	Info.FadeOutDuration = 1.0f;
+	Info.bFireAndForget = true;
+	Info.bUseSuccessFailIcons = true;
+
+	TSharedPtr<SNotificationItem> Notification =
+		FSlateNotificationManager::Get().AddNotification(Info);
+
+	if (Notification.IsValid())
+	{
+		Notification->SetCompletionState(
+			bSuccess
+			? SNotificationItem::CS_Success
+			: SNotificationItem::CS_Fail
+		);
+	}
+
+#endif
+}
 
 void ARailSectionEditor::ResetConnections()
 {
-	Modify();
-	
 	NumModules = 10;
 	NumRails = 4;
 	
@@ -466,12 +476,20 @@ void ARailSectionEditor::ResetConnections()
 	{
 		Point->Infos.Connections = static_cast<int>(ERailNodeConnection::Front);
 	}
+	
+	ClearSplines();
+	ClearSplinesMesh();
+	
+	GameplayObjects.Empty();
+	
+	ShowNotification(FText::FromString("Section reset."), true);
 }
 
 void ARailSectionEditor::SaveToData()
 {
 	if (!DataAsset)
 	{
+		ShowNotification(FText::FromString("Failed to save, data given is null."), false);
 		return;
 	}
 	
@@ -481,12 +499,16 @@ void ARailSectionEditor::SaveToData()
 	
 	if (!Asset)
 	{
+		ShowNotification(FText::FromString("Failed to save, data could not been loaded."), false);
 		return;
 	}
 	
 	Asset->Modify();
 	
 	FSection Section;
+	Section.NumModules = NumModules;
+	Section.NumRails = NumRails;
+	
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
 	{
 		FModule Module;
@@ -496,9 +518,42 @@ void ARailSectionEditor::SaveToData()
 			FPoint Point;
 			Point.Connections = Points[GetPointIndex(ModuleIndex, RailIndex)]->Infos.Connections;
 			Module.Points.Add(Point);
+			
+			if (Point.Connections != 0)
+			{
+				if (ModuleIndex == 0)
+				{
+					Section.IndexOfStartRails.Add(RailIndex);
+				}
+				else if (ModuleIndex == NumModules - 1)
+				{
+					TArray<ERailNodeConnection> Filter = {
+						ERailNodeConnection::Front,
+						ERailNodeConnection::Left,
+						ERailNodeConnection::Right
+					};
+					TArray<ERailNodeConnection> ConnectionResult = Point.GetConnectionsAsArray(Filter, true);
+					
+					for (ERailNodeConnection Connection : ConnectionResult)
+					{
+						int NewRailIndex = RailsIndexChanges[Connection] + RailIndex;
+						if (NewRailIndex < 0 || NewRailIndex >= NumRails || Section.IndexOfEndRails.Contains(NewRailIndex))
+						{
+							continue;
+						}
+						
+						Section.IndexOfEndRails.Add(NewRailIndex);
+					}
+				}
+			}
 		}
+		
 		Section.Modules.Add(Module);
 	}
+	
+	Section.RandomWeight = RandomWeight;
+	
+	Section.Objects = GameplayObjects;
 	
 	if (Asset->Sections.Contains(SectionName))
 	{
@@ -510,4 +565,34 @@ void ARailSectionEditor::SaveToData()
 	}
 	
 	Asset->MarkPackageDirty();
+	
+	ShowNotification(FText::FromString("Section saved."), true);
+}
+
+void ARailSectionEditor::LoadSectionData()
+{
+	if (!DataAsset || !DataAsset->Sections.Contains(SectionName))
+	{
+		ShowNotification(FText::FromString("Load failed. Data is null or does not contain SectionName."), false);
+		return;	
+	}
+	
+	FSection SectionToLoad = DataAsset->Sections[SectionName];
+	NumModules = SectionToLoad.NumModules;
+	NumRails = SectionToLoad.NumRails;
+	
+	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
+	{
+		for (int RailIndex = 0; RailIndex < NumRails; ++RailIndex)
+		{
+			int PointIndex = GetPointIndex(ModuleIndex, RailIndex);
+			Points[PointIndex]->Infos.Connections = SectionToLoad.Modules[ModuleIndex].Points[RailIndex].Connections;
+		}
+	}
+	
+	RandomWeight = SectionToLoad.RandomWeight;
+	
+	GameplayObjects = SectionToLoad.Objects;
+	
+	ShowNotification(FText::FromString("Section loaded."), true);
 }

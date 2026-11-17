@@ -9,18 +9,8 @@
 #include "RailSectionEditor.generated.h"
 
 
+struct FSectionObject;
 class USectionDataAsset;
-/*
-class FRailBlueprintDetailsCustomization
-	: public IDetailRootObjectCustomization
-{
-public:
-
-	virtual TSharedPtr<SWidget> CustomizeObjectHeader(
-		const FDetailsObjectSet& InRootObjectSet
-	) override;
-};
-*/
 class USplineComponent;
 class URailModulePointComponent;
 class ULevelSectionsSettings;
@@ -37,9 +27,11 @@ class COUCHGAMEA3_API ARailSectionEditor : public AEditorUtilityActor
 protected:
 	UPROPERTY(BlueprintReadOnly)
 	const ULevelSectionsSettings* LoadedSettings;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	TArray<URailModulePointComponent*> Points;
 	
+	UPROPERTY(EditAnywhere, Transient)
+	bool bRefreshSettings;
 	UPROPERTY(EditAnywhere, Transient)
 	bool bResetSection;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
@@ -59,6 +51,8 @@ protected:
 	TObjectPtr<USceneComponent> SplinesContainer;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> SplinesMeshContainer;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> ObjectsContainer;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 NumRails = 4;
@@ -67,6 +61,12 @@ protected:
 
 	int32 MaxNumRails = 4;
 	int32 MaxNumModules = 10;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float RandomWeight = 1.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FSectionObject> GameplayObjects;
 	
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> RailMesh;
@@ -107,6 +107,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual FVector GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex);
 	virtual int GetPointIndex(int32 ModuleIndex, int32 RailIndex);
+	virtual void BuildSection();
 	
 protected:
 	// Constructor
@@ -123,10 +124,13 @@ protected:
 	virtual void CreateSplines();
 	virtual void CreateSplineBetweenPoint(int StartModuleIndex, int StartRailIndex, int EndModuleIndex, int EndRailIndex);
 	static void SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline);
-	USplineComponent* CreateSplineComponent(FName ComponentName);
-	void BuildMeshForSpline(const USplineComponent* Spline);
+	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
+	virtual void BuildMeshForSpline(const USplineComponent* Spline);
+	virtual void ShowGameplayObjects();
 	
 	// Utilities
+	static void ShowNotification(const FText& Message, bool bSuccess);
 	virtual void ResetConnections();
 	virtual void SaveToData();
+	virtual void LoadSectionData();
 };

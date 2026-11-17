@@ -16,6 +16,11 @@ struct FPoint
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails", 
 		meta=(Bitmask, BitmaskEnum="/Script/CouchGameA3.ERailNodeConnection"))
 	int32 Connections = 1 << 1;
+	
+	int32 NumEnumValues = 8;
+	
+	bool DoesConnectionsInclude(const ERailNodeConnection Connection) const;
+	TArray<ERailNodeConnection> GetConnectionsAsArray(TArray<ERailNodeConnection> Filter, bool bFilterAsWhiteList) const;
 };
 
 USTRUCT(Blueprintable)
@@ -28,12 +33,39 @@ struct FModule
 };
 
 USTRUCT(Blueprintable)
+struct FSectionObject
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TSubclassOf<AActor> ActorClassToSpawn;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FTransform Transform;
+};
+
+USTRUCT(Blueprintable)
 struct FSection
 {
 	GENERATED_BODY()
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float RandomWeight = 1.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 NumModules = 10;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 NumRails = 4;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<int32> IndexOfStartRails;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<int32> IndexOfEndRails;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<FModule> Modules;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FSectionObject> Objects;
 };
 
 /**

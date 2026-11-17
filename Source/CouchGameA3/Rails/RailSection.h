@@ -33,7 +33,7 @@ struct FRailModulePoint
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Rails", 
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Transient, Category="Rails", 
 		meta=(Bitmask, BitmaskEnum="/Script/CouchGameA3.ERailNodeConnection"))
 	int32 Connections = static_cast<int32>(ERailNodeConnection::Front);
 	
