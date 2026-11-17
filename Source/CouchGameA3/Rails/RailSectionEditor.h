@@ -5,6 +5,7 @@
 #include "CoreMinimal.h"
 #include "EditorUtilityActor.h"
 #include "RailSection.h"
+#include "Components/SplineMeshComponent.h"
 //#include "IDetailRootObjectCustomization.h"
 #include "RailSectionEditor.generated.h"
 
@@ -71,6 +72,8 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> RailMesh;
 	float MeshLength;
+	UPROPERTY()
+	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;

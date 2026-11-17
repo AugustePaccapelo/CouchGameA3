@@ -123,6 +123,7 @@ void ARailSectionEditor::RefreshSettings()
 	
 	RailMesh = LoadedSettings->RailMesh.LoadSynchronous();
 	MeshLength = LoadedSettings->RailMeshLength;
+	RailMeshAxis = LoadedSettings->RailMeshAxis;
 	
 	VerifyVariables();
 }
@@ -403,8 +404,8 @@ void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 		NewMesh->SetStaticMesh(RailMesh);
 
 		// If the asset don't use the good forward axis
-		NewMesh->SetForwardAxis(ESplineMeshAxis::Z, false);
-
+		NewMesh->SetForwardAxis(RailMeshAxis, false);
+		
 		NewMesh->SetStartAndEnd(
 			StartPosition,
 			StartTangent,
