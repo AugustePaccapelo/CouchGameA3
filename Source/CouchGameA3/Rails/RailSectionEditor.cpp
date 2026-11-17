@@ -518,9 +518,40 @@ void ARailSectionEditor::SaveToData()
 			FPoint Point;
 			Point.Connections = Points[GetPointIndex(ModuleIndex, RailIndex)]->Infos.Connections;
 			Module.Points.Add(Point);
+			
+			if (Point.Connections != 0)
+			{
+				if (ModuleIndex == 0)
+				{
+					Section.IndexOfStartRails.Add(RailIndex);
+				}
+				else if (ModuleIndex == NumModules - 1)
+				{
+					TArray<ERailNodeConnection> Filter = {
+						ERailNodeConnection::Front,
+						ERailNodeConnection::Left,
+						ERailNodeConnection::Right
+					};
+					TArray<ERailNodeConnection> ConnectionResult = Point.GetConnectionsAsArray(Filter, true);
+					
+					for (ERailNodeConnection Connection : ConnectionResult)
+					{
+						int NewRailIndex = RailsIndexChanges[Connection] + RailIndex;
+						if (NewRailIndex < 0 || NewRailIndex >= NumRails || Section.IndexOfEndRails.Contains(NewRailIndex))
+						{
+							continue;
+						}
+						
+						Section.IndexOfEndRails.Add(NewRailIndex);
+					}
+				}
+			}
 		}
+		
 		Section.Modules.Add(Module);
 	}
+	
+	Section.RandomWeight = RandomWeight;
 	
 	Section.Objects = GameplayObjects;
 	
@@ -558,6 +589,8 @@ void ARailSectionEditor::LoadSectionData()
 			Points[PointIndex]->Infos.Connections = SectionToLoad.Modules[ModuleIndex].Points[RailIndex].Connections;
 		}
 	}
+	
+	RandomWeight = SectionToLoad.RandomWeight;
 	
 	GameplayObjects = SectionToLoad.Objects;
 	

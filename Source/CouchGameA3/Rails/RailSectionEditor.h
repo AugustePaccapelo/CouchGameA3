@@ -62,6 +62,9 @@ protected:
 	int32 MaxNumRails = 4;
 	int32 MaxNumModules = 10;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float RandomWeight = 1.0f;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<FSectionObject> GameplayObjects;
 	
