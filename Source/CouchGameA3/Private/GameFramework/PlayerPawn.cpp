@@ -51,32 +51,40 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	else InputDirection.Y = 0;
 }
 
-void APlayerPawn::TryJump()
+float APlayerPawn::TryJump()
 {
-	if (!CurrentRailStartPoint->Splines[ERailNodeConnection::Front]) return;
+	if (!(CurrentRailStartPoint->Splines.Contains(ERailNodeConnection::Front))) return -PlayerSettings->MovementParameters.JumpCoolDown;
+	
+	float thisJumpDuration = 0;
 
-	if (PlayerState == EPlayerState::Normal && CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
+	if (canJump && PlayerState == EPlayerState::Normal && CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
 	{
 		switch (ChoosenDirection)
 		{
 		case ERailNodeConnection::Left:
 		case ERailNodeConnection::Right:
-			SideJump(ChoosenDirection, false);
+			if (SideJump(ChoosenDirection, false)) thisJumpDuration = PlayerSettings->MovementParameters.SideJumpDuration;
 			break;
 		default:
-			NormalJump();
+			if (NormalJump()) thisJumpDuration = PlayerSettings->MovementParameters.JumpDuration;
 			break;
 		}
+
+		thisJumpDuration += PlayerSettings->MovementParameters.JumpCoolDown;
 	}
+
+	return thisJumpDuration;
 }
 
-void APlayerPawn::NormalJump()
+bool APlayerPawn::NormalJump()
 {
 	//TODO: literally just an animation and a state change
+	return true;
 }
 
-void APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
+bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
 {
+	if (PlayerState != EPlayerState::Normal) return false;
 	//TODO: forcedMovement
 
 	switch (jumpDirection)
@@ -84,16 +92,19 @@ void APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 	case ERailNodeConnection::Left:
 		if (CurrentRailStartPoint->LeftPoint &&	CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Front))
 		{
+			PlayerState = EPlayerState::SideJumping;
+
 			SideJumpStart = this->GetActorLocation();
 			SideJumpEnd = CurrentRailStartPoint->LeftPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
 			SideJumpAlpha = 0;
 
 			//Start Jump Anim
-			PlayerState = EPlayerState::SideJumping;
 
 			CurrentRailSpline = CurrentRailStartPoint->LeftPoint->Splines[ERailNodeConnection::Front];
 			CurrentRailEndPoint = CurrentRailStartPoint->LeftPoint->Points[ERailNodeConnection::Front];
 			CurrentRailStartPoint = CurrentRailStartPoint->LeftPoint;
+
+			return true;
 		}
 		else if (forcedMovement)
 		{
@@ -103,16 +114,18 @@ void APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 	case ERailNodeConnection::Right:
 		if (CurrentRailStartPoint->RightPoint && CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::Front))
 		{
+			PlayerState = EPlayerState::SideJumping;
+
 			SideJumpStart = this->GetActorLocation();
 			SideJumpEnd = CurrentRailStartPoint->RightPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
 			SideJumpAlpha = 0;
 
 			//Start Jump Anim
-			PlayerState = EPlayerState::SideJumping;
 
 			CurrentRailSpline = CurrentRailStartPoint->RightPoint->Splines[ERailNodeConnection::Front];
 			CurrentRailEndPoint = CurrentRailStartPoint->RightPoint->Points[ERailNodeConnection::Front];
 			CurrentRailStartPoint = CurrentRailStartPoint->RightPoint;
+			return true;
 		}
 		else if (forcedMovement)
 		{
@@ -122,6 +135,7 @@ void APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 	default:
 		break;
 	}
+	return false;
 }
 
 // Called when the game starts or when spawned
@@ -148,6 +162,8 @@ void APlayerPawn::Tick(float DeltaTime)
 
 		SideJumpAlpha += DeltaTime / PlayerSettings->MovementParameters.SideJumpDuration;
 		FVector newLocation = FMath::Lerp(FMath::Min(1, SideJumpAlpha), SideJumpStart, SideJumpEnd);
+
+		this->SetActorLocation(newLocation);
 
 		if (SideJumpAlpha >= 1) 
 		{
@@ -180,7 +196,7 @@ void APlayerPawn::Tick(float DeltaTime)
 			SplineAdvencementThisTick *= DeltaTime;
 
 			//Handle case where distance goes beyond the current spline lengh, so it changes to the next spline according to the input direction
-			if ((currentDistance + SplineAdvencementThisTick) > CurrentRailSpline->GetSplineLength())
+			while ((currentDistance + SplineAdvencementThisTick) > CurrentRailSpline->GetSplineLength())
 			{
 				SplineAdvencementThisTick = currentDistance + SplineAdvencementThisTick - CurrentRailSpline->GetSplineLength();
 				currentDistance = 0;

@@ -24,6 +24,8 @@ struct FMovementParameter
 	float JumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump", ClampMin = "0.01"))
 	float SideJumpDuration = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "cooldown after landing until you can jump again", ClampMin = "0.01"))
+	float JumpCoolDown = 0.1f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "minimum distance from cam"))
 	float BoundMin = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "maximum distance from cam"))

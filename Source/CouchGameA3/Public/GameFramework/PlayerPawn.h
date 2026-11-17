@@ -52,6 +52,9 @@ public:
 
 	EPlayerState PlayerState = EPlayerState::Normal;
 
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool canJump;
+
 	FVector SideJumpStart;
 	FVector SideJumpEnd;
 	float SideJumpAlpha;
@@ -82,11 +85,11 @@ public:
 	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 
 	UFUNCTION(BlueprintCallable)
-	virtual void TryJump();
+	virtual float TryJump();
 
-	virtual void NormalJump();
+	virtual bool NormalJump();
 
-	virtual void SideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
+	virtual bool SideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
 
 	virtual float GetScore_Implementation() override;
 	
