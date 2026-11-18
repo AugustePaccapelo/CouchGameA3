@@ -9,6 +9,7 @@
 
 class ARailMerge;
 class URailSectionsDataAsset;
+class USectionDataAsset;
 class ARailJunction;
 class ARailSection;
 /**
@@ -53,6 +54,9 @@ public:
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSoftObjectPtr<URailSectionsDataAsset> RailsData;
+	
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSoftObjectPtr<USectionDataAsset> SectionsData;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TArray<TSubclassOf<ARailSection>> RailsSections;

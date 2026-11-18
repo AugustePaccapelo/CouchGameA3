@@ -4,7 +4,6 @@
 #include "Rails/RailSectionEditor.h"
 #include "RailModulePointComponent.h"
 #include "LevelSectionsSettings.h"
-#include "SectionSpawnerComponent.h"
 #include "Components/SplineComponent.h"
 #include "Data/SectionDataAsset.h"
 #include "Framework/Notifications/NotificationManager.h"
@@ -53,6 +52,8 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		bRefreshSettings = false;
 		
 		RefreshSettings();
+		
+		ShowNotification(FText::FromString("Data Refreshed"), true);
 	}
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bResetSection) && bResetSection)
@@ -185,6 +186,7 @@ void ARailSectionEditor::SetUsedPoints()
 		{
 			int PointIndex = ModuleIndex * MaxNumRails + RailIndex;
 			Points[PointIndex]->SetIsUsed(ModuleIndex < NumModules && RailIndex < NumRails);
+			Points[PointIndex]->SetRelativeLocation(GetLocalPositionForIndex(ModuleIndex, RailIndex));
 		}
 	}
 }
