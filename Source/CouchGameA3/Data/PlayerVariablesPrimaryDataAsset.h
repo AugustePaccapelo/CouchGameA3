@@ -34,6 +34,13 @@ struct FMovementParameter
 	float MinInputUpDown = 1.0f;
 };
 
+USTRUCT(BlueprintType)
+struct FCameraParameter
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "FOV for each screen possible based on number of rails"))
+	TMap<int32, float> FOVParameters;
+};
 
 /**
  * 
@@ -53,4 +60,6 @@ public :
 	float ScoreToLoose;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Time during which the player is intangible"), Category="Shooted")
 	float IntangibleTimer;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FCameraParameter CameraParameters;
 };
