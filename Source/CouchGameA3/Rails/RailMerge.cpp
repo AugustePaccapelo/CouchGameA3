@@ -4,54 +4,49 @@
 #include "Rails/RailMerge.h"
 #include "Components/SplineComponent.h"
 
+// ----- Built-It ----- \\
+
+ARailMerge::ARailMerge()
+{
+	for (int i = 0; i < 4; ++i)
+	{
+		FName CompName = FName(*FString::Printf(TEXT("SplineJunction_%d"), i));
+		USplineComponent* NewSpline = CreateDefaultSubobject<USplineComponent>(CompName);
+		NewSpline->SetupAttachment(SplinesContainer);
+		JunctionsSplines.Add(NewSpline);
+	}
+}
+
+// ----- Editor ----- \\
+
+#if WITH_EDITOR
+void ARailMerge::PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent)
+{
+	Super::PostEditChangeProperty(PropertyChangedEvent);
+	
+	if (!HasAnyFlags(RF_ClassDefaultObject) && PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailMerge, bBuildSection) && bBuildSection)
+	{
+		Modify();
+		
+		bBuildSection = false;
+		
+		FetchDevSettings();
+		
+		if (!FetchSectionData())
+		{
+			return;
+		}
+		
+		SetupSection();
+	}
+}
+#endif
+
 // ----- ARailSection ----- \\
 
 void ARailMerge::CreateSplines()
 {
-	// Start of ARailSection CreateSplines()
-	
-	// It's brutal but only called in editor : 
-	// We destroy & recreate all splines
-	
-	if (!TryFetchData())
-	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : Failed to fetch data."));
-		return;
-	}
-	
-	PrepareArrays();
-	
-	SetPointsPositions();
-	
-	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
-	{
-		for (int RailIndex = 0; RailIndex < Modules[ModuleIndex].Points.Num(); ++RailIndex)
-		{
-			FRailModulePoint& ExposedPoint = Modules[ModuleIndex].Points[RailIndex];
-			
-			// Set adjacent points
-			if (RailIndex > 0)
-			{
-				ExposedPoint.LeftPoint = &Modules[ModuleIndex].Points[RailIndex - 1];				
-			}
-			if (RailIndex < Modules[ModuleIndex].Points.Num() - 1)
-			{
-				ExposedPoint.RightPoint = &Modules[ModuleIndex].Points[RailIndex + 1];
-			}
-			
-			// Get rails directions
-			
-			TArray<ERailNodeConnection> Directions = ExposedPoint.GetConnectionsAsArray({
-				ERailNodeConnection::Front,
-				ERailNodeConnection::Left,
-				ERailNodeConnection::Right
-			}, true);
-			
-			CreateSplinePerConnection(ExposedPoint, Directions, ModuleIndex, RailIndex);
-		}
-	}
-	
-	// End of ARailSection CreateSplines()
+	Super::CreateSplines();
 	
 	// Assign & place splines for junctions
 	int NumRight = RightPoints.Num();
@@ -75,19 +70,8 @@ void ARailMerge::CreateSplines()
 			&LeftModule.Points[PointIndex] : 
 			&RightModule.Points[PointIndex];
 		
-		float RailsSpacing = RailsSpacingDistance * 100;
-		
-		int NumRailInGroup = i < NumLeft ? NumLeft : NumRight;
-		float SectionCenter = SectionWidth * 100 * (i < NumLeft ? -1.0f : 1.0f);
-		
-		float RailsStart = SectionCenter + ((NumRailInGroup - 1) / 2.0f) * -RailsSpacing;
-		float ModulePos = -LengthAllowed * 100 / 2.0f;
-		
-		FVector FirstPointPos = {
-			ModulePos,
-			RailsStart + RailsSpacing * PointIndex,
-			0
-		};
+		FVector FirstPointPos = GetLocalPositionForIndex(0, PointIndex);
+		FirstPointPos.Y += MaxSectionWidth * (i < NumLeft ? -1.0f : 1.0f);
 		
 		FirstPointPtr->PointPosition = FirstPointPos;
 		
@@ -118,12 +102,48 @@ void ARailMerge::CreateSplines()
 		FirstPointPtr->Connections |= static_cast<int32>(ERailNodeConnection::Splitting);
 		FirstPointPtr->Points.Add(ERailNodeConnection::Splitting, LastPointPtr);
 		FirstPointPtr->Splines.Add(ERailNodeConnection::Splitting, Spline);
+		FirstPointPtr->NextPoint = LastPointPtr;
 	}
 	
 	FixModule();
 }
 
-// ----- ARailJunction ----- \\
+// ----- ARailSection ----- \\
+
+void ARailMerge::PrepareArrays()
+{
+	Super::PrepareArrays();
+	
+	LeftPoints.Empty();
+	RightPoints.Empty();
+	NumLeftSplit = 0;
+	NumRightSplit = 0;
+	
+	CreateJunctionsSplines();
+	
+	for (int i = JunctionsSplines.Num() - 1 - NumRightSplit; i >= NumLeftSplit; --i)
+	{
+		if (JunctionsSplines[i])
+		{
+			JunctionsSplines[i]->ClearSplinePoints();
+		}
+	}
+}
+
+void ARailMerge::BuildSplineMeshes()
+{
+	Super::BuildSplineMeshes();
+	
+	for (USplineComponent* Spline : JunctionsSplines)
+	{
+		if (!Spline)
+		{
+			continue;
+		}
+		
+		BuildMeshForSpline(Spline);
+	}
+}
 
 void ARailMerge::CreateJunctionsSplines()
 {
@@ -187,9 +207,30 @@ void ARailMerge::FixModule()
 		
 		Point.Splines.Add(ERailNodeConnection::Front, Spline);
 		Point.Points.Add(ERailNodeConnection::Front, NextPoint);
-
+		Point.NextPoint = NextPoint;
+		
 		AllSplines.Add(Spline);
 	}
+}
+
+bool ARailMerge::FetchSectionData()
+{
+	USectionDataAsset* LoadedData = SectionDataAsset.LoadSynchronous();
+		
+	if (!LoadedData || !LoadedData->Sections.Contains(SectionName))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Loaded data not valid or does not contain section name."))
+		return false;
+	}
+		
+	GiveSectionData(LoadedData->Sections[SectionName]);
+	
+	return true;
+}
+
+TArray<int32> ARailMerge::GetRailsSeperation()
+{
+	return {NumLeftSplit, Modules[Modules.Num() - 1].Points.Num(), NumRightSplit};
 }
 
 void ARailMerge::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirection Direction)
@@ -211,6 +252,7 @@ void ARailMerge::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirect
 			}
 			
 			LastModulePoints[RailIndex]->Points[PointPair.Key] = &ModuleToConnect.Points[RailIndex];
+			LastModulePoints[RailIndex]->NextPoint = &ModuleToConnect.Points[RailIndex];
 		}
 	}
 	

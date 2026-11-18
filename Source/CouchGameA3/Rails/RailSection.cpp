@@ -3,10 +3,9 @@
 
 #include "RailSection.h"
 
-#include "Chaos/ChaosPerfTest.h"
+#include "LevelSectionsSettings.h"
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
-#include "CouchGameA3/Data/RailSectionsDataAsset.h"
 #include "GameFramework/SpawnerShootable.h"
 
 // ---------- STRUCTS ----------- \\
@@ -69,24 +68,17 @@ ARailSection::ARailSection()
 	RootSceneComp = CreateDefaultSubobject<USceneComponent>("RootComponent");
 	SetRootComponent(RootSceneComp);
 	
-	RailSplineContainer = CreateDefaultSubobject<USceneComponent>("RailSplineTreeContainer");
-	RailSplineContainer->SetupAttachment(RootComponent);
-	
-	NormalizeModules();
-}
-
-void ARailSection::OnConstruction(const FTransform& Transform)
-{
-	Super::OnConstruction(Transform);
-	
-	//TODO: We should probably recreate the splines at the demand of the user with a button in the editor
-	CreateSplines();
-	BuildSplineMeshes();
+	SplinesContainer = CreateDefaultSubobject<USceneComponent>("RailSplineTreeContainer");
+	SplinesContainer->SetupAttachment(RootComponent);
+	SplinesMeshContainer = CreateDefaultSubobject<USceneComponent>("SplinesMeshContainer");
+	SplinesMeshContainer->SetupAttachment(RootComponent);
 }
 
 void ARailSection::BeginPlay()
 {
 	Super::BeginPlay();
+	
+	FetchDevSettings();
 }
 
 // ----- Editor ----- \\
@@ -97,6 +89,66 @@ void ARailSection::PostEditChangeProperty(struct FPropertyChangedEvent& Property
 	Super::PostEditChangeProperty(PropertyChangedEvent);
 }
 #endif
+
+// ----- Others ----- \\
+
+void ARailSection::FetchDevSettings()
+{
+	const ULevelSectionsSettings* LoadedSettings = GetDefault<ULevelSectionsSettings>();
+	SectionLength = LoadedSettings->SectionLength * 100;
+	MaxSectionWidth = LoadedSettings->MaxSectionWidth * 100;
+	BaseRailSpacing = LoadedSettings->BaseRailSpacing * 100;
+	MaxNumRails = LoadedSettings->MaxNumberOfRails;
+	MaxNumModules = LoadedSettings->MaxNumberOfModules;
+	
+	RailMesh = LoadedSettings->RailMesh.LoadSynchronous();
+	MeshLength = LoadedSettings->RailMeshLength;
+	RailMeshAxis = LoadedSettings->RailMeshAxis;
+}
+
+void ARailSection::GiveSectionData(FSection NewSection)
+{
+	SectionData = NewSection;
+	UpdateSectionData();
+}
+
+void ARailSection::UpdateSectionData()
+{
+	NumModules = SectionData.NumModules;
+	NumRails = SectionData.NumRails;
+
+	PrepareArrays();
+	
+	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
+	{
+		const FModule& ModuleData = SectionData.Modules[ModuleIndex];
+		int NumRailData = ModuleData.Points.Num();
+		FRailModule& Module = Modules[ModuleIndex];
+		int NumRailInstance = Module.Points.Num();
+		
+		for (int RailIndex = 0; RailIndex < NumRailData && RailIndex < NumRailInstance; ++RailIndex)
+		{
+			Module.Points[RailIndex].Connections = ModuleData.Points[RailIndex].Connections;
+		}
+	}
+}
+
+FVector ARailSection::GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex)
+{
+	const float ModuleLength = SectionLength / NumModules;
+	
+	const float AdaptedRailSpacing = MaxSectionWidth / (NumRails + 1);
+	const float RailSpacing = FMath::Min(BaseRailSpacing, AdaptedRailSpacing);
+	
+	const float ModulePosition = ModuleLength * ModuleIndex;
+	const float RailPosition = RailSpacing * (RailIndex + 1);
+	
+	return FVector {
+		ModulePosition,
+		RailPosition,
+		0
+	};
+}
 
 // ----- Splines ----- \\
 
@@ -125,65 +177,18 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 			
 			Point.Points[PointPair.Key] = &RailSection->Modules[0].Points[ConnectedRailIndex];
 		}
+		
+		if (RailSection->Modules[0].Points.IsValidIndex(RailIndex))
+		{
+			Point.NextPoint = &RailSection->Modules[0].Points[RailIndex];
+		}
 	}
 	
 	GiveNextRailSection(RailSection);
 }
 
-void ARailSection::NormalizeModules()
-{
-	Modules.SetNum(NumModules);
-	
-	for (FRailModule& Module : Modules)
-	{
-		Module.Points.SetNum(NumRails);
-	}
-}
-
-bool ARailSection::TryFetchData()
-{
-
-	if (!DataLoaded || !DataAsset || DataAsset->GetName() != DataLoaded.GetName())
-	{
-		DataLoaded = DataAsset.LoadSynchronous();
-	}
-	
-	if (!DataLoaded)
-	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : TryFetchData : Data not found."));
-		return false;
-	}
-	
-	if (!DataLoaded->Sections.Contains(NameOfSectionToUse))
-	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : TryFetchData : Section name not found."));
-		return false;
-	}
-	
-	Modules = DataLoaded->Sections[NameOfSectionToUse].Modules;
-	
-	NumModules = DataLoaded->Sections[NameOfSectionToUse].NumModules;
-	NumRails = DataLoaded->Sections[NameOfSectionToUse].NumRails;
-	
-	if (NumRails <= 0 || NumModules <= 0)
-	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : TryFetchData : NumRails or NumModules is 0."));
-		return false;
-	}
-	
-	return true;
-}
-
 void ARailSection::PrepareArrays()
 {
-	for (USplineComponent* Spline : AllSplines)
-	{
-		if (Spline)
-		{
-			Spline->DestroyComponent();
-		}
-	}
-	
 	Modules.SetNum(NumModules);
 	
 	for (FRailModule& Module : Modules)
@@ -197,12 +202,18 @@ void ARailSection::PrepareArrays()
 			Point.SectionOwner = this;
 		}
 	}
-	
-	AllSplines.Empty();
 }
 
 void ARailSection::SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline)
 {
+	if (!Spline)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Spline is null."))
+		return;
+	}
+	
+	FVector SplineTangent = FVector::ForwardVector * FVector::Distance(StartPos, EndPos);
+	
 	if (Spline->GetNumberOfSplinePoints() <= 0)
 	{
 		Spline->AddSplinePoint(StartPos, ESplineCoordinateSpace::Local);
@@ -232,37 +243,30 @@ void ARailSection::SetSplinePointValues(FVector StartPos, FVector EndPos, USplin
 
 void ARailSection::SetPointsPositions()
 {
-	float RailsSpacing = RailsSpacingDistance * 100;
-	float LengthAllowedCm = LengthAllowed * 100;
-	float ModuleLength = LengthAllowedCm / Modules.Num();
-	float ModuleStart = -LengthAllowedCm / 2.0f;
-	
 	for (int ModuleIndex = 0; ModuleIndex < Modules.Num(); ++ModuleIndex)
 	{
 		for (int RailIndex = 0; RailIndex < Modules[ModuleIndex].Points.Num(); ++RailIndex)
 		{
-			float RailsStart = ((Modules[ModuleIndex].Points.Num() - 1) / 2.0f) * -RailsSpacing;
+			FVector PointPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
 			
 			FRailModulePoint& Point = Modules[ModuleIndex].Points[RailIndex];
-			Point.PointPosition = {
-				ModuleStart + ModuleLength * ModuleIndex,
-				  RailsStart + RailsSpacing * RailIndex,
-				0
-			};
+			Point.PointPosition = PointPos;
 		}
 	}
 	
 	LastPointsPos.Empty();
 	
-	int NumRail = Modules[Modules.Num() - 1].Points.Num();
-	float RailsStart = ((NumRail - 1) / 2.0f) * -RailsSpacing;
+	int ModuleIndex = Modules.Num() - 1;
+	if (ModuleIndex < 0)
+	{
+		UE_LOG(LogTemp, Error, TEXT("ModuleIndex < 0."))
+		return;
+	}
+	
+	int NumRail = Modules[ModuleIndex].Points.Num();
 	for (int RailIndex = 0; RailIndex < NumRail; ++RailIndex)
 	{
-		LastPointsPos.Add({
-			ModuleStart + ModuleLength * Modules.Num(),
-			RailsStart + RailsSpacing * RailIndex,
-			0
-		});
+		LastPointsPos.Add(GetLocalPositionForIndex(ModuleIndex+1, RailIndex));
 	}
 }
 
@@ -304,19 +308,6 @@ void ARailSection::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERa
 
 void ARailSection::CreateSplines()
 {
-	// It's brutal but only called in editor : 
-	// We destroy & recreate all splines
-	
-	if (!TryFetchData())
-	{
-		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplines : Failed to fetch data."));
-		return;
-	}
-	
-	PrepareArrays();
-	
-	SetPointsPositions();
-	
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
 	{
 		for (int RailIndex = 0; RailIndex < Modules[ModuleIndex].Points.Num(); ++RailIndex)
@@ -332,6 +323,10 @@ void ARailSection::CreateSplines()
 			{
 				ExposedPoint.RightPoint = &Modules[ModuleIndex].Points[RailIndex + 1];
 			}
+			if (Modules.IsValidIndex(ModuleIndex + 1) && Modules[ModuleIndex + 1].Points.IsValidIndex(RailIndex))
+			{
+				ExposedPoint.NextPoint = &Modules[ModuleIndex + 1].Points[RailIndex];
+			}
 			
 			// Get rails directions
 			
@@ -344,6 +339,19 @@ void ARailSection::CreateSplines()
 			CreateSplinePerConnection(ExposedPoint, Directions, ModuleIndex, RailIndex);
 		}
 	}
+}
+
+void ARailSection::ClearOldSplines()
+{
+	for (USplineComponent* Spline : AllSplines)
+	{
+		if (Spline)
+		{
+			Spline->DestroyComponent();
+		}
+	}
+	
+	AllSplines.Empty();
 }
 
 void ARailSection::ClearOldSplineMesh()
@@ -363,14 +371,15 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 {
 	if (!IsValid(Spline) || !IsValid(RailMesh))
 	{
+		UE_LOG(LogTemp, Error, TEXT("Spline or spline mesh not valid."))
 		return;
 	}
 	
-	constexpr float MeshLength = 200;
 	const float SplineLength = Spline->GetSplineLength();
 	
 	if (SplineLength <= KINDA_SMALL_NUMBER)
 	{
+		UE_LOG(LogTemp, Error, TEXT("Spline too small to build a mesh"))
 		return;
 	}
 	
@@ -404,7 +413,7 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 			continue;
 		}
 		
-		NewMesh->SetupAttachment(RailSplineContainer);
+		NewMesh->SetupAttachment(SplinesMeshContainer);
 		NewMesh->SetMobility(EComponentMobility::Movable);
 		NewMesh->SetStaticMesh(RailMesh);
 
@@ -431,6 +440,7 @@ void ARailSection::BuildSplineMeshes()
 {
 	if (!RailMesh)
     {
+		UE_LOG(LogTemp, Error, TEXT("Spline mesh is not valid."))
         return;
     }
 
@@ -465,7 +475,7 @@ USplineComponent* ARailSection::CreateSplineComponent(FName ComponentName)
 		return nullptr;
 	}
 	
-	if (!IsValid(RailSplineContainer))
+	if (!IsValid(SplinesContainer))
 	{
 		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplineComponent : Container is null."));
 		return nullptr;
@@ -479,17 +489,13 @@ USplineComponent* ARailSection::CreateSplineComponent(FName ComponentName)
 			RF_Transactional
 		);
 	
-	//Spline->SetOverrideConstructionScript(true);
-	
-	//USplineComponent* Spline = CreateDefaultSubobject<USplineComponent>(ComponentName);
-	
 	if (!IsValid(Spline))
 	{
 		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateSplineComponent : Spline created is null."));
 		return nullptr;
 	}
 	
-	Spline->SetupAttachment(RailSplineContainer);
+	Spline->SetupAttachment(SplinesContainer);
 	Spline->CreationMethod = EComponentCreationMethod::Instance;
 	AddInstanceComponent(Spline);
 	Spline->RegisterComponent();
@@ -502,12 +508,12 @@ USplineComponent* ARailSection::CreateSplineComponent(FName ComponentName)
 
 float ARailSection::GetSectionLength() const
 {
-	return LengthAllowed * 100.0f;
+	return SectionLength;
 }
 
 float ARailSection::GetSectionWidth() const
 {
-	return SectionWidth * 100.0f;
+	return MaxSectionWidth;
 }
 
 ARailSection* ARailSection::GetNextRailSection()
@@ -541,6 +547,7 @@ TArray<FRailModulePoint*> ARailSection::GetModulePoints(int ModuleIndex)
 
 void ARailSection::SetupSection()
 {
+	//TODO: Will be removed when decors are ready
 	TArray<USpawnerShootable*> Spawners;
 	GetComponents<USpawnerShootable>(Spawners);
 	
@@ -548,4 +555,11 @@ void ARailSection::SetupSection()
 	{
 		Spawner->CreateShootable();
 	}
+	
+	ClearOldSplines();
+	ClearOldSplineMesh();
+	UpdateSectionData();
+	SetPointsPositions();
+	CreateSplines();
+	BuildSplineMeshes();
 }

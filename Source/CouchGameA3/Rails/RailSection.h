@@ -3,8 +3,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Data/SectionDataAsset.h"
 #include "GameFramework/Actor.h"
 #include "RailSection.generated.h"
+
+namespace ESplineMeshAxis
+{
+	enum Type : int;
+}
 
 class ARailSection;
 class USplineMeshComponent;
@@ -42,6 +48,7 @@ struct FRailModulePoint
 	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> Splines;
 	TMap<ERailNodeConnection, FRailModulePoint*> Points; 
 	
+	TObjectPtr<FRailModulePoint> NextPoint;
 	TObjectPtr<FRailModulePoint> LeftPoint;
 	TObjectPtr<FRailModulePoint> RightPoint;
 	
@@ -104,76 +111,53 @@ class COUCHGAMEA3_API ARailSection : public AActor
 	
 	// ---------- VARIABLES ---------- \\
 	
-protected:
-	int32 NumRails = 4;
-	int32 NumModules = 10;
+public:
+	FSection SectionData;
 	
+protected:
 	TMap<ERailNodeConnection, FRailSplineConnectionInfo> RailsIndexChanges = {
 		{ERailNodeConnection::Left, {-1, 2}},
 		{ERailNodeConnection::Front, {0, 1}},
 		{ERailNodeConnection::Right, {1, 0}}
 	};
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	// ----- Objects ----- \\
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> RootSceneComp;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> SplinesContainer;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> SplinesMeshContainer;
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FRailModule> Modules;
-	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FVector> LastPointsPos;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
-	TSoftObjectPtr<URailSectionsDataAsset> DataAsset;
-	UPROPERTY(BlueprintReadOnly, Category="Rails")
-	TObjectPtr<URailSectionsDataAsset> DataLoaded;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
-	FName NameOfSectionToUse;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	UPROPERTY()
 	TObjectPtr<UStaticMesh> RailMesh;
+	float MeshLength;
+	UPROPERTY()
+	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
 	
-	/**
-	 * The width of the section in meters
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		ForceUnits="m", ToolTip="The width of a section"
-		))
-	float SectionWidth = 50;
-
-	/**
-	 * Spacing of rails in meters
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		ForceUnits="m", ToolTip="The width between the rails", ClampMin=0.01f
-		))
-	float RailsSpacingDistance = 3;
+	UPROPERTY(BlueprintReadOnly)
+	float SectionLength;
+	UPROPERTY(BlueprintReadOnly)
+	float MaxSectionWidth;
+	UPROPERTY(BlueprintReadOnly)
+	float BaseRailSpacing;
 	
-	/**
-	 * Length of the section in meters
-	 */
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		ForceUnits="m", ToolTip="The length to use when building modules", ClampMin=0.01f
-		))
-	float LengthAllowed = 100;
+	int32 NumModules;
+	int32 NumRails;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails", meta=(
-		ToolTip="Adjust the tangent for the curving of the splines"
-		))
-	FVector SplineTangent = {1000, 0, 0};
-	
-	// ----- Objects ----- \\
-	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
-	TObjectPtr<USceneComponent> RailSplineContainer;
+	int32 MaxNumRails = 4;
+	int32 MaxNumModules = 10;
 	
 	UPROPERTY()
 	TObjectPtr<ARailSection> NextRailSection;
-	
 	UPROPERTY(Transient)
 	TArray<USplineMeshComponent*> SplinesMeshs;
-
 	/**
 	 * Keep trace of all splines in the modules
 	 */
@@ -186,7 +170,8 @@ protected:
 	
 public:	
 	ARailSection();
-	virtual void OnConstruction(const FTransform& Transform) override;
+	
+protected:
 	virtual void BeginPlay() override;
 	
 	// ----- Editor ----- \\
@@ -194,6 +179,16 @@ public:
 #if WITH_EDITOR
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
 #endif
+	
+	// ----- Others ----- \\
+	
+public:
+	virtual void FetchDevSettings();
+	virtual void GiveSectionData(FSection NewSection);
+	virtual void UpdateSectionData();
+	
+protected:
+	virtual FVector GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex);
 	
 	// ----- Splines ----- \\
 
@@ -206,9 +201,6 @@ public:
 	void ConnectModules(ARailSection* RailSection);
 	
 protected:
-	void NormalizeModules();
-	
-	virtual bool TryFetchData();
 	virtual void PrepareArrays();
 	
 	virtual void SetSplinePointValues(const FVector StartPos, const FVector EndPos, USplineComponent* Spline);
@@ -218,9 +210,13 @@ protected:
 	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
 	
 	virtual void SetPointsPositions();
-	virtual void ClearOldSplineMesh();
 	virtual void BuildMeshForSpline(USplineComponent* Spline);
 	virtual void BuildSplineMeshes();
+	
+	// ----- Cleaning ----- \\
+	
+	virtual void ClearOldSplines();
+	virtual void ClearOldSplineMesh();
 	
 	// ----- Others ----- \\
 	

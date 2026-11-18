@@ -1,10 +1,6 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "RailJunction.h"
-
-#include <ThirdParty/ShaderConductor/ShaderConductor/External/DirectXShaderCompiler/include/dxc/DXIL/DxilConstants.h>
-
-#include "ScreenPass.h"
 #include "Components/SplineComponent.h"
 
 // ----- Built-It ----- \\
@@ -15,17 +11,37 @@ ARailJunction::ARailJunction()
 	{
 		FName CompName = FName(*FString::Printf(TEXT("SplineJunction_%d"), i));
 		USplineComponent* NewSpline = CreateDefaultSubobject<USplineComponent>(CompName);
-		NewSpline->SetupAttachment(RailSplineContainer);
+		NewSpline->SetupAttachment(SplinesContainer);
 		JunctionsSplines.Add(NewSpline);
 	}
 }
 
-// ----- ARailSection ----- \\
+// ----- Editor ----- \\
 
-void ARailJunction::SetPointsPositions()
+#if WITH_EDITOR
+void ARailJunction::PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent)
 {
-	Super::SetPointsPositions();
+	Super::PostEditChangeProperty(PropertyChangedEvent);
+
+	if (!HasAnyFlags(RF_ClassDefaultObject) && PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailJunction, bBuildSection) && bBuildSection)
+	{
+		Modify();
+		
+		bBuildSection = false;
+		
+		FetchDevSettings();
+
+		if (!FetchSectionData())
+		{
+			return;
+		}
+		
+		SetupSection();
+	}
 }
+#endif
+
+// ----- ARailSection ----- \\
 
 void ARailJunction::PrepareArrays()
 {
@@ -86,19 +102,8 @@ void ARailJunction::CreateSplines()
 			&LeftModule.Points[PointIndex] : 
 			&RightModule.Points[PointIndex];
 		
-		float RailsSpacing = RailsSpacingDistance * 100;
-		
-		int NumRailInGroup = i < NumLeft ? NumLeft : NumRight;
-		float SectionCenter = SectionWidth * 100 * (i < NumLeft ? -1.0f : 1.0f);
-		
-		float RailsStart = SectionCenter + ((NumRailInGroup - 1) / 2.0f) * -RailsSpacing;
-		float ModulePos = LengthAllowed * 100 / 2.0f;
-		
-		FVector LastPointPos = {
-			ModulePos,
-			RailsStart + RailsSpacing * PointIndex,
-			0
-		};
+		FVector LastPointPos = GetLocalPositionForIndex(NumModules, PointIndex);
+		LastPointPos.Y += MaxSectionWidth * (i < NumLeft ? -1.0f : 1.0f);
 		
 		LastPoint->PointPosition = LastPointPos;
 		
@@ -115,14 +120,11 @@ void ARailJunction::CreateSplines()
 		
 		PointPtr->Splines.Add(ERailNodeConnection::Splitting, Spline);
 		PointPtr->Points.Add(ERailNodeConnection::Splitting, LastPoint);
+		
+		PointPtr->NextPoint = LastPoint;
 	}
 	
 	FixModule();
-}
-
-void ARailJunction::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex)
-{
-	Super::CreateSplinePerConnection(Point, Directions, ModuleIndex, RailIndex);
 }
 
 void ARailJunction::BuildSplineMeshes()
@@ -212,9 +214,25 @@ void ARailJunction::FixModule()
 		
 		Point.Splines.Add(ERailNodeConnection::Front, Spline);
 		Point.Points.Add(ERailNodeConnection::Front, NextPoint);
-
+		Point.NextPoint = NextPoint;
+		
 		AllSplines.Add(Spline);
 	}
+}
+
+bool ARailJunction::FetchSectionData()
+{
+	USectionDataAsset* LoadedData = SectionDataAsset.LoadSynchronous();
+		
+	if (!LoadedData || !LoadedData->Sections.Contains(SectionName))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Loaded data not valid or does not contain section name."))
+		return false;
+	}
+		
+	GiveSectionData(LoadedData->Sections[SectionName]);
+	
+	return true;
 }
 
 TArray<int32> ARailJunction::GetRailsSeperation()
