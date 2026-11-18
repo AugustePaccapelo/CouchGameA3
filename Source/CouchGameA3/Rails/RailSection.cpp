@@ -72,6 +72,8 @@ ARailSection::ARailSection()
 	SplinesContainer->SetupAttachment(RootComponent);
 	SplinesMeshContainer = CreateDefaultSubobject<USceneComponent>("SplinesMeshContainer");
 	SplinesMeshContainer->SetupAttachment(RootComponent);
+	WallsContainer = CreateDefaultSubobject<USceneComponent>("WallsContainer");
+	WallsContainer->SetupAttachment(RootComponent);
 }
 
 void ARailSection::BeginPlay()
@@ -104,6 +106,7 @@ void ARailSection::FetchDevSettings()
 	RailMesh = LoadedSettings->RailMesh.LoadSynchronous();
 	MeshLength = LoadedSettings->RailMeshLength;
 	RailMeshAxis = LoadedSettings->RailMeshAxis;
+	WallMesh = LoadedSettings->WallMesh.LoadSynchronous();
 }
 
 void ARailSection::GiveSectionData(FSection NewSection)
@@ -328,6 +331,26 @@ void ARailSection::CreateSplinePerUnlinkedConnection(FRailModulePoint& Point, TA
 	}
 }
 
+void ARailSection::CreateWalls(FRailModulePoint& Point, TArray<ERailNodeConnection> Walls, int32 ModuleIndex, int32 RailIndex)
+{
+	FVector PointPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
+	FVector NextFrontPointPos = GetLocalPositionForIndex(ModuleIndex + 1, RailIndex);
+	FVector NextRightPointPos = GetLocalPositionForIndex(ModuleIndex, RailIndex + 1);
+	
+	for (ERailNodeConnection Wall : Walls)
+	{
+		float Dir = Wall == ERailNodeConnection::WallLeft ? -1.0f : 1.0f;
+		
+		FVector WallPos = PointPos + (NextFrontPointPos - PointPos) * 0.5f + (NextRightPointPos - PointPos) * Dir * 0.5f;
+		
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			ModuleIndex, RailIndex, static_cast<int32>(Wall)));
+		UStaticMeshComponent* WallComp = CreateWallMeshComponent(CompName);
+		
+		WallComp->SetRelativeLocation(WallPos);
+	}
+}
+
 void ARailSection::CreateSplines()
 {
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
@@ -368,6 +391,15 @@ void ARailSection::CreateSplines()
 			});
 			
 			CreateSplinePerUnlinkedConnection(ExposedPoint, NodesConnection, ModuleIndex, RailIndex);
+			
+			// Walls
+			
+			TArray<ERailNodeConnection> Walls = ExposedPoint.GetConnectionsAsArray({
+				ERailNodeConnection::WallLeft,
+				ERailNodeConnection::WallRight,
+			});
+			
+			CreateWalls(ExposedPoint, Walls, ModuleIndex, RailIndex);
 		}
 	}
 }
@@ -396,6 +428,19 @@ void ARailSection::ClearOldSplineMesh()
 	}
 
 	SplinesMeshs.Empty();
+}
+
+void ARailSection::ClearWalls()
+{
+	for (UStaticMeshComponent* WallMeshComp : WallMeshes)
+	{
+		if (IsValid(WallMeshComp))
+		{
+			WallMeshComp->DestroyComponent();
+		}
+	}
+	
+	WallMeshes.Empty();
 }
 
 void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
@@ -533,6 +578,54 @@ USplineComponent* ARailSection::CreateSplineComponent(FName ComponentName)
 	Spline->ClearSplinePoints();
 	
 	return Spline;
+}
+
+UStaticMeshComponent* ARailSection::CreateWallMeshComponent(FName ComponentName)
+{
+	if (HasAnyFlags(RF_ClassDefaultObject))
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("CreateWallMeshComponent: called on the CDO."));
+		return nullptr;
+	}
+	
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("CreateWallMeshComponent: World is null."));
+		return nullptr;
+	}
+	
+	if (!IsValid(WallsContainer))
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateWallMeshComponent : Container is null."));
+		return nullptr;
+	}
+	
+	UStaticMeshComponent* Wall = 
+		NewObject<UStaticMeshComponent>(
+			this,
+			UStaticMeshComponent::StaticClass(),
+			ComponentName,
+			RF_Transactional
+		);
+	
+	if (!IsValid(Wall))
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateWallMeshComponent : Wall created is null."));
+		return nullptr;
+	}
+	
+	Wall->SetupAttachment(SplinesContainer);
+	Wall->CreationMethod = EComponentCreationMethod::Instance;
+	AddInstanceComponent(Wall);
+	Wall->RegisterComponent();
+	Wall->SetStaticMesh(WallMesh);
+	
+	WallMeshes.Add(Wall);
+	
+	return Wall;
 }
 
 // ----- Others ----- \\

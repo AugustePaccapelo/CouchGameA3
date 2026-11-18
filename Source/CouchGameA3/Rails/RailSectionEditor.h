@@ -59,6 +59,8 @@ protected:
 	TObjectPtr<USceneComponent> SplinesMeshContainer;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> ObjectsContainer;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> WallsContainer;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 NumRails = 4;
@@ -79,6 +81,8 @@ protected:
 	float MeshLength;
 	UPROPERTY()
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> WallMesh;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;
@@ -91,6 +95,8 @@ protected:
 	TArray<USplineComponent*> Splines;
 	UPROPERTY()
 	TArray<USplineMeshComponent*> SplineMeshes;
+	UPROPERTY()
+	TArray<UStaticMeshComponent*> WallMeshes;
 	
 	TMap<ERailNodeConnection, int32> RailsIndexChanges {
 		{ERailNodeConnection::Left, -1},
@@ -134,11 +140,14 @@ protected:
 	virtual void SetUsedPoints();
 	virtual void ClearSplines();
 	virtual void ClearSplinesMesh();
+	virtual void ClearWalls();
 	virtual void CreateSplines();
 	virtual void CreateSplineBetweenPoint(int StartModuleIndex, int StartRailIndex, int EndModuleIndex, int EndRailIndex);
 	virtual void CreateSplinePerUnlinkedConnection(URailModulePointComponent* Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
+	virtual void CreateWalls(URailModulePointComponent* Point, TArray<ERailNodeConnection> Walls, int32 ModuleIndex, int32 RailIndex);
 	static void SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline);
 	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
+	virtual UStaticMeshComponent* CreateWallMeshComponent(FName ComponentName);
 	virtual void BuildMeshForSpline(const USplineComponent* Spline);
 	virtual void ShowGameplayObjects();
 	

@@ -30,7 +30,7 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 	FVector End = FVector(0,0,0);
 	if (HUDShootRail)
 	{
-		CursorScreenPos = (HUDShootRail->CrossHair->RenderTransform.Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)))
+		CursorScreenPos = (HUDShootRail->CrossHair->GetRenderTransform().Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)))
 		/ViewportGeo* UWidgetLayoutLibrary::GetViewportSize(GetWorld());
 	}
 	

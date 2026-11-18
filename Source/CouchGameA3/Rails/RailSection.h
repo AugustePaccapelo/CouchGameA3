@@ -7,6 +7,8 @@
 #include "GameFramework/Actor.h"
 #include "RailSection.generated.h"
 
+class URailModulePointComponent;
+
 namespace ESplineMeshAxis
 {
 	enum Type : int;
@@ -122,7 +124,7 @@ protected:
 	};
 	TMap<ERailNodeConnection, FVector> ConnectionsRatios {
 		{ERailNodeConnection::HalfForward, {0.5f, 1, 1}},
-			{ERailNodeConnection::SmallForward, {0.25f, 1, 1}},
+		{ERailNodeConnection::SmallForward, {0.25f, 1, 1}},
 	};
 	
 	// ----- Objects ----- \\
@@ -133,6 +135,8 @@ protected:
 	TObjectPtr<USceneComponent> SplinesContainer;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> SplinesMeshContainer;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> WallsContainer;
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FRailModule> Modules;
@@ -144,6 +148,8 @@ protected:
 	float MeshLength;
 	UPROPERTY()
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> WallMesh;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;
@@ -167,6 +173,8 @@ protected:
 	 */
 	UPROPERTY(Transient)
 	TArray<USplineComponent*> AllSplines;
+	UPROPERTY()
+	TArray<UStaticMeshComponent*> WallMeshes;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -211,9 +219,11 @@ protected:
 	virtual void SetSplinePointValues(const FVector StartPos, const FVector EndPos, USplineComponent* Spline);
 	virtual void CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
 	virtual void CreateSplinePerUnlinkedConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
+	virtual void CreateWalls(FRailModulePoint& Point, TArray<ERailNodeConnection> Walls, int32 ModuleIndex, int32 RailIndex);
 	
 	virtual void CreateSplines();
 	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
+	virtual UStaticMeshComponent* CreateWallMeshComponent(FName ComponentName);
 	
 	virtual void SetPointsPositions();
 	virtual void BuildMeshForSpline(USplineComponent* Spline);
@@ -223,6 +233,7 @@ protected:
 	
 	virtual void ClearOldSplines();
 	virtual void ClearOldSplineMesh();
+	virtual void ClearWalls();
 	
 	// ----- Others ----- \\
 	
