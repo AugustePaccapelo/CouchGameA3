@@ -5,8 +5,6 @@
 
 #include "Backend/Subsystem/CameraSubsystem.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
-#include "Components/SceneCaptureComponent2D.h"
-#include "Components/SizeBox.h"
 #include "Kismet/GameplayStatics.h"
 #include "Split/SplitCameraSubsystem.h"
 #include "UI/Crosshair.h"
@@ -53,8 +51,20 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 	End = Start + (End * 10000);
 	FCollisionQueryParams CollisionIgnoreParam; 
 	CollisionIgnoreParam.AddIgnoredActor(GetPawn());
-		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToShoot, CollisionIgnoreParam);
+		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToDetect, CollisionIgnoreParam);
 		DrawDebugLine(GetWorld(), Start, End, FColor::Yellow, true, 50);
 	return Hit;
 
+}
+
+
+FHitResult APC_ShootRail::CalculateSphereTrace(FVector Position, float Radius)
+{
+	FHitResult Hit;
+	FCollisionShape Shape = FCollisionShape::MakeSphere(Radius);
+	FQuat Rotation = FQuat(0);
+	
+	GetWorld()->SweepSingleByChannel(Hit, Position, Position, Rotation, ChannelToShoot, Shape);
+	
+	return Hit;
 }
