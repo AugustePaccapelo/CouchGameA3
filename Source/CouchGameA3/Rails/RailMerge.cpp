@@ -32,18 +32,10 @@ void ARailMerge::PostEditChangeProperty(struct FPropertyChangedEvent& PropertyCh
 		
 		FetchDevSettings();
 		
-		USectionDataAsset* LoadedData = SectionDataAsset.LoadSynchronous();
-		
-		if (!LoadedData || !LoadedData->Sections.Contains(SectionName))
+		if (!FetchSectionData())
 		{
-			UE_LOG(LogTemp, Error, TEXT("Loaded data not valid or does not contain section name."))
 			return;
 		}
-		
-		GiveSectionData(LoadedData->Sections[SectionName]);
-		
-		PrepareArrays();
-		SetPointsPositions();
 		
 		SetupSection();
 	}
@@ -219,6 +211,21 @@ void ARailMerge::FixModule()
 		
 		AllSplines.Add(Spline);
 	}
+}
+
+bool ARailMerge::FetchSectionData()
+{
+	USectionDataAsset* LoadedData = SectionDataAsset.LoadSynchronous();
+		
+	if (!LoadedData || !LoadedData->Sections.Contains(SectionName))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Loaded data not valid or does not contain section name."))
+		return false;
+	}
+		
+	GiveSectionData(LoadedData->Sections[SectionName]);
+	
+	return true;
 }
 
 TArray<int32> ARailMerge::GetRailsSeperation()

@@ -56,8 +56,9 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			{
 				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength;
 				ARailJunction* NewJunction = GetWorld()->SpawnActor<ARailJunction>(Settings->RailJunction, Location, Rotation);
+				NewJunction->FetchSectionData();
+				NewJunction->SetupSection();
 				
-				UE_LOG(LogTemp, Warning, TEXT("Conencting section to Junction"))
 				Path.LastSection->ConnectModules(NewJunction);
 				
 				TArray<int32> NumRails = NewJunction->GetRailsSeperation();
@@ -88,8 +89,9 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 				{
 					FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength;
 					ARailMerge* NewMerge = GetWorld()->SpawnActor<ARailMerge>(Settings->RailMerge, Location, Rotation);
+					NewMerge->FetchSectionData();
+					NewMerge->SetupSection();
 					
-					UE_LOG(LogTemp, Warning, TEXT("Connecting main section to merge"))
 					Path.LastSection->ConnectModules(NewMerge);
 					
 					TArray<int32> NumRails = NewMerge->GetRailsSeperation();
@@ -103,7 +105,6 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 						Path.NumRails += LeftPath.NumRails;
 						LeftPath.bIsPathFinished = true;
 						
-						UE_LOG(LogTemp, Warning, TEXT("Conencting sub module to merge"))
 						NewMerge->ConnectSubModule(LeftPath.LastSection, ERailJunctionDirection::Left);
 					}
 					if (NumRails[2] != 0)
@@ -112,7 +113,6 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 						Path.NumRails += RightPath.NumRails;
 						RightPath.bIsPathFinished = true;
 						
-						UE_LOG(LogTemp, Warning, TEXT("Conencting sub module to merge"))
 						NewMerge->ConnectSubModule(RightPath.LastSection, ERailJunctionDirection::Right);
 					}
 				}
@@ -160,12 +160,10 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					
 					if (bIsBranche)
 					{
-						UE_LOG(LogTemp, Warning, TEXT("Conencting section to branch"))
 						static_cast<ARailJunction*>(Path.LastSection)->ConnectSubModule(NewSection, Path.Direction);
 					}
 					else
 					{
-						UE_LOG(LogTemp, Warning, TEXT("Conencting section to main"))
 						Path.LastSection->ConnectModules(NewSection);
 					}
 					

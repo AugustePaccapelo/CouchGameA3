@@ -31,18 +31,10 @@ void ARailJunction::PostEditChangeProperty(struct FPropertyChangedEvent& Propert
 		
 		FetchDevSettings();
 
-		USectionDataAsset* LoadedData = SectionDataAsset.LoadSynchronous();
-		
-		if (!LoadedData || !LoadedData->Sections.Contains(SectionName))
+		if (!FetchSectionData())
 		{
-			UE_LOG(LogTemp, Error, TEXT("Loaded data not valid or does not contain section name."))
 			return;
 		}
-		
-		GiveSectionData(LoadedData->Sections[SectionName]);
-		
-		PrepareArrays();
-		SetPointsPositions();
 		
 		SetupSection();
 	}
@@ -226,6 +218,21 @@ void ARailJunction::FixModule()
 		
 		AllSplines.Add(Spline);
 	}
+}
+
+bool ARailJunction::FetchSectionData()
+{
+	USectionDataAsset* LoadedData = SectionDataAsset.LoadSynchronous();
+		
+	if (!LoadedData || !LoadedData->Sections.Contains(SectionName))
+	{
+		UE_LOG(LogTemp, Error, TEXT("Loaded data not valid or does not contain section name."))
+		return false;
+	}
+		
+	GiveSectionData(LoadedData->Sections[SectionName]);
+	
+	return true;
 }
 
 TArray<int32> ARailJunction::GetRailsSeperation()

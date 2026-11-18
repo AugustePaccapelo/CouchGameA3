@@ -4,7 +4,6 @@
 #include "RailSection.h"
 
 #include "LevelSectionsSettings.h"
-#include "Chaos/ChaosPerfTest.h"
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "GameFramework/SpawnerShootable.h"
@@ -75,11 +74,6 @@ ARailSection::ARailSection()
 	SplinesMeshContainer->SetupAttachment(RootComponent);
 }
 
-void ARailSection::OnConstruction(const FTransform& Transform)
-{
-	Super::OnConstruction(Transform);
-}
-
 void ARailSection::BeginPlay()
 {
 	Super::BeginPlay();
@@ -122,6 +116,21 @@ void ARailSection::UpdateSectionData()
 {
 	NumModules = SectionData.NumModules;
 	NumRails = SectionData.NumRails;
+
+	PrepareArrays();
+	
+	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
+	{
+		const FModule& ModuleData = SectionData.Modules[ModuleIndex];
+		int NumRailData = ModuleData.Points.Num();
+		FRailModule& Module = Modules[ModuleIndex];
+		int NumRailInstance = Module.Points.Num();
+		
+		for (int RailIndex = 0; RailIndex < NumRailData && RailIndex < NumRailInstance; ++RailIndex)
+		{
+			Module.Points[RailIndex].Connections = ModuleData.Points[RailIndex].Connections;
+		}
+	}
 }
 
 FVector ARailSection::GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex)
@@ -169,7 +178,10 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 			Point.Points[PointPair.Key] = &RailSection->Modules[0].Points[ConnectedRailIndex];
 		}
 		
-		Point.NextPoint = &RailSection->Modules[0].Points[RailIndex];
+		if (RailSection->Modules[0].Points.IsValidIndex(RailIndex))
+		{
+			Point.NextPoint = &RailSection->Modules[0].Points[RailIndex];
+		}
 	}
 	
 	GiveNextRailSection(RailSection);
@@ -254,7 +266,7 @@ void ARailSection::SetPointsPositions()
 	int NumRail = Modules[ModuleIndex].Points.Num();
 	for (int RailIndex = 0; RailIndex < NumRail; ++RailIndex)
 	{
-		LastPointsPos.Add(GetLocalPositionForIndex(ModuleIndex, RailIndex));
+		LastPointsPos.Add(GetLocalPositionForIndex(ModuleIndex+1, RailIndex));
 	}
 }
 
@@ -547,7 +559,6 @@ void ARailSection::SetupSection()
 	ClearOldSplines();
 	ClearOldSplineMesh();
 	UpdateSectionData();
-	PrepareArrays();
 	SetPointsPositions();
 	CreateSplines();
 	BuildSplineMeshes();

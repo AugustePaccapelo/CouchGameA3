@@ -67,6 +67,7 @@ protected:
 	virtual void FixModule();
 	
 public:
+	virtual bool FetchSectionData();
 	virtual TArray<int32> GetRailsSeperation();
 	virtual void ConnectSubModule(ARailSection* RailSection, ERailJunctionDirection Direction);
 };
