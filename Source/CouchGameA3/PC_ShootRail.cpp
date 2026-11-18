@@ -42,10 +42,6 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 		
 		CursorScreenPosNorm = ((CursorScreenPos - SlotTranslation) / SlotSize);
 		
-		UE_LOG(LogTemp, Warning, TEXT("Cursor : %s"), *CursorScreenPos.ToString());
-		UE_LOG(LogTemp, Warning, TEXT("Size : %s"), *SlotSize.ToString());
-		UE_LOG(LogTemp, Warning, TEXT("Trans : %s"), *SlotTranslation.ToString());
-		UE_LOG(LogTemp, Warning, TEXT("Norm : %s"), *CursorScreenPosNorm.ToString());
 		//ViewportGeo* UWidgetLayoutLibrary::GetViewportSize(GetWorld());
 	}
 	
