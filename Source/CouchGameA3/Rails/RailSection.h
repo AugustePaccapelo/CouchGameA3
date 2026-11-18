@@ -120,6 +120,10 @@ protected:
 		{ERailNodeConnection::Front, {0, 1}},
 		{ERailNodeConnection::Right, {1, 0}}
 	};
+	TMap<ERailNodeConnection, FVector> ConnectionsRatios {
+		{ERailNodeConnection::HalfForward, {0.5f, 1, 1}},
+			{ERailNodeConnection::SmallForward, {0.25f, 1, 1}},
+	};
 	
 	// ----- Objects ----- \\
 	
@@ -175,8 +179,9 @@ protected:
 	virtual void BeginPlay() override;
 	
 	// ----- Editor ----- \\
-	
+
 #if WITH_EDITOR
+public:
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
 #endif
 	
@@ -205,6 +210,7 @@ protected:
 	
 	virtual void SetSplinePointValues(const FVector StartPos, const FVector EndPos, USplineComponent* Spline);
 	virtual void CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
+	virtual void CreateSplinePerUnlinkedConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
 	
 	virtual void CreateSplines();
 	virtual USplineComponent* CreateSplineComponent(FName ComponentName);

@@ -306,6 +306,28 @@ void ARailSection::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERa
 	}
 }
 
+void ARailSection::CreateSplinePerUnlinkedConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex)
+{
+	FVector StartPos = Point.PointPosition;
+	
+	for (ERailNodeConnection Connection : Directions)
+	{
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			ModuleIndex, RailIndex, static_cast<int32>(Connection)));
+		USplineComponent* Spline = CreateSplineComponent(CompName);
+		
+		FVector NextPointPos = GetLocalPositionForIndex(ModuleIndex + 1, RailIndex);
+		FVector Offset = (NextPointPos - StartPos) * ConnectionsRatios[Connection];
+		
+		SetSplinePointValues(StartPos, StartPos + Offset, Spline);
+		
+		Point.Splines.Add(Connection, Spline);
+		Point.Points.Add(Connection, nullptr);
+		
+		AllSplines.Add(Spline);
+	}
+}
+
 void ARailSection::CreateSplines()
 {
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
@@ -337,6 +359,15 @@ void ARailSection::CreateSplines()
 			}, true);
 			
 			CreateSplinePerConnection(ExposedPoint, Directions, ModuleIndex, RailIndex);
+			
+			// Uncomplete directions
+			
+			TArray<ERailNodeConnection> NodesConnection = ExposedPoint.GetConnectionsAsArray({
+				ERailNodeConnection::HalfForward,
+				ERailNodeConnection::SmallForward,
+			});
+			
+			CreateSplinePerUnlinkedConnection(ExposedPoint, NodesConnection, ModuleIndex, RailIndex);
 		}
 	}
 }
@@ -418,7 +449,7 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 		NewMesh->SetStaticMesh(RailMesh);
 
 		// If the asset don't use the good forward axis
-		NewMesh->SetForwardAxis(ESplineMeshAxis::Z, false);
+		NewMesh->SetForwardAxis(RailMeshAxis, false);
 
 		NewMesh->SetStartAndEnd(
 			StartPosition,

@@ -230,7 +230,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 		SectionClass = Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)];
 		FVector Location = LastSection->GetActorLocation() + LevelDirection * SectionLength;
 		NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
-		NewSection->GiveSectionData(TempSections[1]);
+		NewSection->GiveSectionData(TempSections[2]);
 		NewSection->SetupSection();
 
 		LastSection->ConnectModules(NewSection);

@@ -97,6 +97,10 @@ protected:
 		{ERailNodeConnection::Front, 0},
 		{ERailNodeConnection::Right, 1}
 	};
+	TMap<ERailNodeConnection, FVector> ConnectionsRatios {
+		{ERailNodeConnection::HalfForward, {0.5f, 1, 1}},
+		{ERailNodeConnection::SmallForward, {0.25f, 1, 1}},
+	};
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -106,6 +110,7 @@ public:
 	ARailSectionEditor();
 	virtual void OnConstruction(const FTransform& Transform) override;
 #if WITH_EDITOR
+public:
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
 #endif
 	
@@ -131,6 +136,7 @@ protected:
 	virtual void ClearSplinesMesh();
 	virtual void CreateSplines();
 	virtual void CreateSplineBetweenPoint(int StartModuleIndex, int StartRailIndex, int EndModuleIndex, int EndRailIndex);
+	virtual void CreateSplinePerUnlinkedConnection(URailModulePointComponent* Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
 	static void SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline);
 	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
 	virtual void BuildMeshForSpline(const USplineComponent* Spline);

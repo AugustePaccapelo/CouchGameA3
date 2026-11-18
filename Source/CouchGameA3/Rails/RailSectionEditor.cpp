@@ -257,6 +257,15 @@ void ARailSectionEditor::CreateSplines()
 					ModuleIndex, RailIndex, 
 					ModuleIndex+1, NextRailIndex);
 			}
+			
+			// Uncomplete directions
+			
+			TArray<ERailNodeConnection> NodesConnection = Points[PointIndex]->Infos.GetConnectionsAsArray({
+				ERailNodeConnection::HalfForward,
+				ERailNodeConnection::SmallForward,
+			});
+			
+			CreateSplinePerUnlinkedConnection(Points[PointIndex], NodesConnection, ModuleIndex, RailIndex);
 		}
 	}
 }
@@ -276,6 +285,25 @@ void ARailSectionEditor::CreateSplineBetweenPoint(int StartModuleIndex, int Star
 	FVector EndPos = GetLocalPositionForIndex(EndModuleIndex, EndRailIndex);
 	
 	SetSplinePointValues(StartPos, EndPos, Spline);
+}
+
+void ARailSectionEditor::CreateSplinePerUnlinkedConnection(URailModulePointComponent* Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex)
+{
+	FVector StartPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
+	
+	for (ERailNodeConnection Connection : Directions)
+	{
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			ModuleIndex, RailIndex, static_cast<int32>(Connection)));
+		USplineComponent* Spline = CreateSplineComponent(CompName);
+		
+		FVector NextPointPos = GetLocalPositionForIndex(ModuleIndex + 1, RailIndex);
+		FVector Offset = (NextPointPos - StartPos) * ConnectionsRatios[Connection];
+		FVector EndPos = StartPos + Offset;
+		
+		SetSplinePointValues(StartPos, EndPos, Spline);
+		Splines.Add(Spline);
+	}
 }
 
 void ARailSectionEditor::SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline)
