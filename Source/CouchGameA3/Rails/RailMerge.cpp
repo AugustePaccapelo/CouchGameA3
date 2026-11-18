@@ -57,7 +57,13 @@ void ARailMerge::CreateSplines()
 		// Do first the left rails, when finished do the right rails
 		int PointIndex = i < NumLeft ? i : i - NumLeft;
 		
-		int SplineIndex = i < NumLeft ? i : NumRails - NumRight + i - NumLeft;
+		int SplineIndex = i < NumLeft ? i : NumRails + i;
+		
+		if (!JunctionsSplines.IsValidIndex(SplineIndex))
+		{
+			continue;
+		}
+		
 		USplineComponent* Spline = JunctionsSplines[SplineIndex];
 		
 		if (!IsValid(Spline))
@@ -145,66 +151,115 @@ void ARailMerge::BuildSplineMeshes()
 	}
 }
 
+void ARailMerge::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex)
+{
+	for (ERailNodeConnection Connection : Directions)
+	{
+		int32 NewRailIndex = RailIndex + RailsIndexChanges[Connection].RailIndexChange;
+		
+		if (NewRailIndex < 0)
+		{
+			continue;
+		}
+		if (ModuleIndex+1 < NumModules && NewRailIndex >= Modules[ModuleIndex+1].Points.Num())
+		{
+			continue;
+		}
+		if (ModuleIndex+1 >= NumModules && NewRailIndex >= NumRails + NumLeftSplit + NumRightSplit)
+		{
+			continue;
+		}
+		
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			ModuleIndex, RailIndex, RailsIndexChanges[Connection].RailIndexChange));
+		USplineComponent* Spline = CreateSplineComponent(CompName);
+		
+		FRailModulePoint* NextPoint = nullptr;
+		if (ModuleIndex < NumModules - 1)
+		{
+			NextPoint = &Modules[ModuleIndex+1].Points[NewRailIndex];
+		}
+		
+		FVector EndPos = NextPoint ? NextPoint->PointPosition : LastPointsPos[NewRailIndex];
+		
+		SetSplinePointValues(Point.PointPosition, EndPos, Spline);
+		
+		Point.Splines.Add(Connection, Spline);
+		Point.Points.Add(Connection, NextPoint);
+
+		AllSplines.Add(Spline);
+	}
+}
+
 void ARailMerge::CreateJunctionsSplines()
 {
 	const int NumTotalSplit = RailsIndexSplitting.Num();
 	int LastModuleIndex = Modules.Num() - 1;
 	
+	for (TPair<int, ERailJunctionDirection> SplitPair : RailsIndexSplitting)
+	{
+		if (SplitPair.Value == ERailJunctionDirection::Right)
+		{
+			NumRightSplit++;
+		}
+		else
+		{
+			NumLeftSplit++;
+		}
+	}
+	
+	int BaseNum = Modules[LastModuleIndex].Points.Num();
+	Modules[LastModuleIndex].Points.SetNum(NumLeftSplit + NumRightSplit + BaseNum);
+
 	for (int i = 0; i < Modules[LastModuleIndex].Points.Num(); ++i)
 	{
 		if (RailsIndexSplitting.Contains(i))
 		{
 			if (RailsIndexSplitting[i] == ERailJunctionDirection::Right)
 			{
-				NumRightSplit++;
 				RightPoints.Add(&Modules[LastModuleIndex].Points[i]);
 			}
 			else
 			{
-				NumLeftSplit++;
 				LeftPoints.Add(&Modules[LastModuleIndex].Points[i]);
 			}
 		}
 	}
 	
-	for (int i = 0; i < LastModuleIndex; ++i)
-	{
-		FRailModule& Module = Modules[i];
-		Module.Points.SetNum(NumRails - NumTotalSplit);
-	}
-	
-	LeftModule.Points.SetNum(NumRails);
-	RightModule.Points.SetNum(NumRails);
+	LeftModule.Points.SetNum(NumLeftSplit);
+	RightModule.Points.SetNum(NumRightSplit);
 }
 
 void ARailMerge::FixModule()
 {
+	// Ce truc ca realigne les points centraux
+	
 	int LastModuleIndex = Modules.Num() - 1;
 	
-	for (int i = 0; i < Modules[LastModuleIndex-1].Points.Num(); ++i)
+	for (int i = 0; i < Modules[LastModuleIndex].Points.Num(); ++i)
 	{
 		int RailIndex = i + NumLeftSplit;
-	
-		Modules[LastModuleIndex-1].Points[i].Connections |= static_cast<int32>(ERailNodeConnection::Front);
-		
+    
+		Modules[LastModuleIndex].Points[i].Connections |= static_cast<int32>(ERailNodeConnection::Front);
+       
 		if (RailIndex + NumRightSplit >= Modules[LastModuleIndex].Points.Num())
 		{
-			break;
+			continue;
 		}
-		
+       
 		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
-			LastModuleIndex-1, i, 0));
+		   LastModuleIndex-1, i, 0));
 		USplineComponent* Spline = CreateSplineComponent(CompName);
 
 		FRailModulePoint& Point = Modules[LastModuleIndex-1].Points[i];
 		FRailModulePoint* NextPoint = nullptr;
 		NextPoint = &Modules[LastModuleIndex].Points[RailIndex];
-		
+        
 		SetSplinePointValues(Point.PointPosition, 
-			NextPoint->PointPosition,
-			Spline
+		   NextPoint->PointPosition,
+		   Spline
 		);
-		
+       
 		Point.Splines.Add(ERailNodeConnection::Front, Spline);
 		Point.Points.Add(ERailNodeConnection::Front, NextPoint);
 		Point.NextPoint = NextPoint;
@@ -222,9 +277,9 @@ bool ARailMerge::FetchSectionData()
 		UE_LOG(LogTemp, Error, TEXT("Loaded data not valid or does not contain section name."))
 		return false;
 	}
-		
+
 	GiveSectionData(LoadedData->Sections[SectionName]);
-	
+
 	return true;
 }
 

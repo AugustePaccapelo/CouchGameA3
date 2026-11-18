@@ -598,7 +598,7 @@ void ARailSectionEditor::ShowNotification(
 
 void ARailSectionEditor::ResetConnections()
 {
-	NumModules = 10;
+	NumModules = 5;
 	NumRails = 4;
 	
 	for (URailModulePointComponent* Point : Points)
