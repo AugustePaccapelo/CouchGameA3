@@ -37,7 +37,7 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 	FVector2D SlotTranslation = FVector2D(0,0);
 	if (HUDShootRail)
 	{
-		CursorScreenPos = (HUDShootRail->CrossHair->RenderTransform.Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)));
+		CursorScreenPos = (HUDShootRail->CrossHair->GetRenderTransform().Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)));
 		HUDShootRail->SlotCrosshair->GetSlotGeometryAndTranslation(HUDShootRail->SlotCrosshair->Slots[0], SlotSize, SlotTranslation); 
 		
 		CursorScreenPosNorm = ((CursorScreenPos - SlotTranslation) / SlotSize);

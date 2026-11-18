@@ -38,6 +38,8 @@ public:
 	float RailMeshLength;
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
+	TSoftObjectPtr<UStaticMesh> WallMesh;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailSection> RailSection;
