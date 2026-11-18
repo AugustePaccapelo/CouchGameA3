@@ -43,6 +43,9 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TObjectPtr<ARailSection> FirstSection;
 	
+	UPROPERTY()
+	TMap<FName, FSection> SectionsMap;
+	
 	// ---------- FUNCTIONS ---------- \\
 	
 	/**
