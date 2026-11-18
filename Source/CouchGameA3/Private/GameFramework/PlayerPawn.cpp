@@ -49,6 +49,8 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 	if (abs(verticalInput) >= PlayerSettings->MovementParameters.MinInputUpDown) InputDirection.Y = verticalInput;
 	else InputDirection.Y = 0;
+
+	if (PlayerState == EPlayerState::Respawning) InputDirection = FVector2D(0, 1);
 }
 
 float APlayerPawn::TryJump()
@@ -116,7 +118,7 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 		{
 			PlayerState = EPlayerState::SideJumping;
 
-			SideJumpStart = this->GetActorLocation();
+			SideJumpStart = CurrentRailStartPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
 			SideJumpEnd = CurrentRailStartPoint->RightPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
 			SideJumpAlpha = 0;
 
@@ -153,15 +155,27 @@ void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
 	
+	float CurrentSpeedMod = 1;
+
 	switch (PlayerState)
 	{
 	case EPlayerState::Dead:
+
+		//TODO: explode or something (animation/vfx)
+
+		// VVVVV This bit of code should act like a 0.1 sec delay then execute the code in it VVVVV
+			//FTimerHandle TimerHandle;
+			//float delayTime = 0.1;
+			//GetWorld()->GetTimerManager().SetTimer(TimerHandle, {TryJump()}, delayTime);
+
+		//TODO: put the player back at the start of the right rail and put it's state to respawning (maybe normal)
+
 		break;
 	case EPlayerState::SideJumping:
 
-
 		SideJumpAlpha += DeltaTime / PlayerSettings->MovementParameters.SideJumpDuration;
-		FVector newLocation = FMath::Lerp(FMath::Min(1, SideJumpAlpha), SideJumpStart, SideJumpEnd);
+		SideJumpAlpha = FMath::Clamp(SideJumpAlpha, 0, 1);
+		FVector newLocation = FMath::Lerp(SideJumpStart, SideJumpEnd, SideJumpAlpha);
 
 		this->SetActorLocation(newLocation);
 
@@ -171,8 +185,9 @@ void APlayerPawn::Tick(float DeltaTime)
 		}
 
 		break;
-	case EPlayerState::Normal:
-
+	case EPlayerState::NormalJumping:
+		CurrentSpeedMod = PlayerSettings->MovementParameters.AirSpeedMod;
+	default:
 		if (CurrentRailStartPoint)
 		{
 			FTransform newTransform;
@@ -186,11 +201,11 @@ void APlayerPawn::Tick(float DeltaTime)
 
 			if (InputDirection.Y > 0)
 			{
-				SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed;
+				SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed * CurrentSpeedMod;
 			}
 			else if (InputDirection.Y < 0)
 			{
-				SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed;
+				SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed * CurrentSpeedMod;
 			}
 
 			SplineAdvencementThisTick *= DeltaTime;
@@ -217,13 +232,17 @@ void APlayerPawn::Tick(float DeltaTime)
 		}
 
 		break;
-	default:
-		break;
 	}
 }
 
 void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction)
 {
+	if (!RailPoint) 
+	{
+		PlayerState = EPlayerState::Dead;
+		return;
+	}
+
 	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> splines = RailPoint->Splines;
 	TMap<ERailNodeConnection, FRailModulePoint*> points = RailPoint->Points;
 
