@@ -7,6 +7,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "RailSectionSubsystem.generated.h"
 
+class ATunnelActor;
 class ARailSection;
 
 USTRUCT(Blueprintable)
@@ -58,6 +59,12 @@ public:
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TObjectPtr<ARailSection> FirstSection;
+	
+	UPROPERTY()
+	TSubclassOf<ATunnelActor> StraightEmptyTunnel;
+	
+	TArray<TObjectPtr<ATunnelActor>> Tunnels;
+	FVector RailsOffset;
 	
 	UPROPERTY()
 	TMap<FName, FSection> SectionsMap;

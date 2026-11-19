@@ -11,9 +11,13 @@
 			"AdditionalDependencies": [
 				"Engine",
 				"UMG",
-				"DeveloperSettings",
-				"Blutility"
+				"DeveloperSettings"
 			]
+		},
+		{
+			"Name": "RailTool",
+			"Type": "Editor",
+			"LoadingPhase": "Default"
 		}
 	],
 	"Plugins": [

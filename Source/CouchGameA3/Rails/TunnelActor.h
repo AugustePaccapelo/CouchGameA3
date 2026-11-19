@@ -27,4 +27,6 @@ protected:
 	
 public:	
 	ATunnelActor();
+	
+	virtual void CreateShootables();
 };

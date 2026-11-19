@@ -7,10 +7,7 @@
 #include "RailSection.h"
 #include "RailMerge.h"
 #include "Backend/LobbySubsystem.h"
-
-// TODO:
-// TRUC POUR DONNER LES SPLITS A SARAH
-// LISTE DE NOMBRE DE RAIL DE GAUCHE -> DROITE
+#include "TunnelActor.h"
 
 ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 {
@@ -25,6 +22,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
+	RailsOffset = Settings->RailsOffset;
 	USectionDataAsset* LoadedSection = Settings->SectionsData.LoadSynchronous();
 	SectionsMap = LoadedSection->Sections;
 	TArray<FSection> TempSections;
@@ -36,7 +34,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	
 	FirstSection = nullptr;
 	
-	FirstSection = GetWorld()->SpawnActor<ARailSection>(StartPosition, Rotation);
+	FirstSection = GetWorld()->SpawnActor<ARailSection>(StartPosition + RailsOffset, Rotation);
 	FirstSection->GiveSectionData(TempSections[0]);
 	FirstSection->SetupSection();
 	
@@ -47,6 +45,10 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	FirstSection->SectionId = 1;
 	
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
+	
+	ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel ,StartPosition, Rotation);
+	Tunnel->CreateShootables();
+	Tunnels.Add(Tunnel);
 	
 	ARailSection* NewSection = nullptr;
 	for (int i = 1; i < 20; ++i)
@@ -61,6 +63,14 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			if (Path.bIsPathFinished)
 			{
 				continue;
+			}
+			
+			if (i%2 == 0)
+			{
+				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength - RailsOffset;
+				Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, Location, Rotation);
+				Tunnel->CreateShootables();
+				Tunnels.Add(Tunnel);
 			}
 			
 			if (i == 2 && Path.bIsMainPath)
@@ -213,6 +223,9 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	TArray<FSection> TempSections;
 	SectionsMap.GenerateValueArray(TempSections);
 	
+	RailsOffset = Settings->RailsOffset;
+	StraightEmptyTunnel = Settings->StraightTunnels[0];
+	
 	FVector StartPosition = FVector::ZeroVector;
 	FVector LevelDirection = FVector::ForwardVector;
 	FRotator Rotation = LevelDirection.Rotation();
@@ -221,7 +234,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	
 	FirstSection = GetWorld()->SpawnActor<ARailSection>(
 		//Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)],
-		StartPosition, Rotation);
+		StartPosition + RailsOffset, Rotation);
 	FirstSection->GiveSectionData(TempSections[0]);
 	FirstSection->SetupSection();
 	
@@ -233,6 +246,10 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	FirstSection->SectionId = 1;
 	
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
+	
+	ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel ,StartPosition, Rotation);
+	Tunnel->CreateShootables();
+	Tunnels.Add(Tunnel);
 	
 	ARailSection* NewSection = nullptr;
 	ARailSection* LastSection = FirstSection;
@@ -248,6 +265,14 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 		LastSection = NewSection;
 		RailSections.Add(NewSection);
 		FirstSection->SectionId = RailSections.Num();
+		
+		if (i%2 == 0)
+		{
+			FVector TunnelLocation = LastSection->GetActorLocation() - RailsOffset;
+			Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, TunnelLocation, Rotation);
+			Tunnel->CreateShootables();
+			Tunnels.Add(Tunnel);
+		}
 	}
 	
 	return FirstSection;

@@ -9,7 +9,7 @@
 enum class ERailNodeConnection : uint8;
 
 USTRUCT(Blueprintable)
-struct FPoint
+struct COUCHGAMEA3_API FPoint
 {
 	GENERATED_BODY()
 	
@@ -24,7 +24,7 @@ struct FPoint
 };
 
 USTRUCT(Blueprintable)
-struct FModule
+struct COUCHGAMEA3_API FModule
 {
 	GENERATED_BODY()
 	
@@ -33,7 +33,7 @@ struct FModule
 };
 
 USTRUCT(Blueprintable)
-struct FSectionObject
+struct COUCHGAMEA3_API FSectionObject
 {
 	GENERATED_BODY()
 	
@@ -44,7 +44,7 @@ struct FSectionObject
 };
 
 USTRUCT(Blueprintable)
-struct FSection
+struct COUCHGAMEA3_API FSection
 {
 	GENERATED_BODY()
 	

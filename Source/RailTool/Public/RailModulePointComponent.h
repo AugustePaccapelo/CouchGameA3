@@ -3,16 +3,15 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "RailSection.h"
+#include "Rails/RailSection.h"
 #include "Components/SphereComponent.h"
 #include "RailModulePointComponent.generated.h"
 
-class USphereComponent;
 /**
  * 
  */
 UCLASS()
-class COUCHGAMEA3_API URailModulePointComponent : public USphereComponent
+class RAILTOOL_API URailModulePointComponent : public USphereComponent
 {
 	GENERATED_BODY()
 	

@@ -10,7 +10,7 @@
  * 
  */
 UCLASS()
-class COUCHGAMEA3_API USectionSpawnerComponent : public USphereComponent
+class RAILTOOL_API USectionSpawnerComponent : public USphereComponent
 {
 	GENERATED_BODY()
 

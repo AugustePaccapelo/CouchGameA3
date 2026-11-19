@@ -1,9 +1,9 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "Rails/RailSectionEditor.h"
+#include "RailSectionEditor.h"
 #include "RailModulePointComponent.h"
-#include "LevelSectionsSettings.h"
+#include "Rails/LevelSectionsSettings.h"
 #include "Components/SplineComponent.h"
 #include "Data/SectionDataAsset.h"
 #include "Framework/Notifications/NotificationManager.h"

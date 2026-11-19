@@ -45,7 +45,7 @@ enum class ERailJunctionDirection : uint8
 };
 
 USTRUCT(Blueprintable)
-struct FRailModulePoint
+struct COUCHGAMEA3_API FRailModulePoint
 {
 	GENERATED_BODY()
 	

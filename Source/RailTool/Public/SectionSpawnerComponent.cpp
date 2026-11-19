@@ -1,7 +1,7 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "Rails/SectionSpawnerComponent.h"
+#include "SectionSpawnerComponent.h"
 
 USectionSpawnerComponent::USectionSpawnerComponent()
 {

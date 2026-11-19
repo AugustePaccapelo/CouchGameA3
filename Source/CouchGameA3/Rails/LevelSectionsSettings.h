@@ -7,6 +7,7 @@
 #include "Components/SplineMeshComponent.h"
 #include "LevelSectionsSettings.generated.h"
 
+class ATunnelActor;
 class ARailMerge;
 class URailSectionsDataAsset;
 class USectionDataAsset;
@@ -47,4 +48,9 @@ public:
 	TSubclassOf<ARailMerge> RailMerge;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
 	TSoftObjectPtr<USectionDataAsset> SectionsData;
+
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
+	FVector RailsOffset = FVector::ZeroVector;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
+	TArray<TSubclassOf<ATunnelActor>> StraightTunnels;
 };

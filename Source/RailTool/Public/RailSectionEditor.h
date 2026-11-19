@@ -4,7 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "EditorUtilityActor.h"
-#include "RailSection.h"
+#include "Rails/RailSection.h"
 #include "Components/SplineMeshComponent.h"
 #include "RailSectionEditor.generated.h"
 
@@ -23,7 +23,7 @@ class ULevelSectionsSettings;
  * 
  */
 UCLASS()
-class COUCHGAMEA3_API ARailSectionEditor : public AEditorUtilityActor
+class RAILTOOL_API ARailSectionEditor : public AEditorUtilityActor
 {
 	GENERATED_BODY()
 	

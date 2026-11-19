@@ -140,12 +140,15 @@ void ARailSection::UpdateSectionData()
 FVector ARailSection::GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex)
 {
 	const float ModuleLength = SectionLength / NumModules;
+	const int NumRailAtIndex = Modules[FMath::Clamp(ModuleIndex, 0, Modules.Num()-1)].Points.Num();
 	
-	const float AdaptedRailSpacing = MaxSectionWidth / (NumRails + 1);
+	const float AdaptedRailSpacing = MaxSectionWidth / (NumRailAtIndex + 1);
 	const float RailSpacing = FMath::Min(BaseRailSpacing, AdaptedRailSpacing);
 	
+	const float RailStart = (RailSpacing * (-NumRailAtIndex + 1)) / 2.0f;
+	
 	const float ModulePosition = ModuleLength * ModuleIndex;
-	const float RailPosition = RailSpacing * (RailIndex + 1);
+	const float RailPosition = RailStart + RailSpacing * (RailIndex);
 	
 	return FVector {
 		ModulePosition,
@@ -672,15 +675,6 @@ TArray<FRailModulePoint*> ARailSection::GetModulePoints(int ModuleIndex)
 
 void ARailSection::SetupSection()
 {
-	//TODO: Will be removed when decors are ready
-	TArray<USpawnerShootable*> Spawners;
-	GetComponents<USpawnerShootable>(Spawners);
-	
-	for (USpawnerShootable* Spawner : Spawners)
-	{
-		Spawner->CreateShootable();
-	}
-	
 	ClearOldSplines();
 	ClearOldSplineMesh();
 	UpdateSectionData();
