@@ -49,8 +49,6 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 	if (abs(verticalInput) >= PlayerSettings->MovementParameters.MinInputUpDown) InputDirection.Y = verticalInput;
 	else InputDirection.Y = 0;
-
-	if (PlayerState == EPlayerState::Respawning) InputDirection = FVector2D(0, 1);
 }
 
 float APlayerPawn::TryJump()
@@ -140,6 +138,31 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 	return false;
 }
 
+void APlayerPawn::Die()
+{
+	PlayerState = EPlayerState::Dead;
+
+	//choose a respawn Target
+	RespawnTargetRailPoint = CurrentRailStartPoint;
+
+	for (int i = 0; i < PlayerSettings->ModulesUntilRespawn; i++)
+	{
+		RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
+	}
+}
+
+void APlayerPawn::RespawnPlayer()
+{
+	APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
+
+	bIsIntangible = true;
+	PC->bCanShoot = false;
+	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
+	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
+
+	PlayerState = EPlayerState::None;
+}
+
 // Called when the game starts or when spawned
 void APlayerPawn::BeginPlay()
 {
@@ -161,14 +184,7 @@ void APlayerPawn::Tick(float DeltaTime)
 	{
 	case EPlayerState::Dead:
 
-		//TODO: explode or something (animation/vfx)
 
-		// VVVVV This bit of code should act like a 0.1 sec delay then execute the code in it VVVVV
-			//FTimerHandle TimerHandle;
-			//float delayTime = 0.1;
-			//GetWorld()->GetTimerManager().SetTimer(TimerHandle, {TryJump()}, delayTime);
-
-		//TODO: put the player back at the start of the right rail and put it's state to respawning (maybe normal)
 
 		break;
 	case EPlayerState::SideJumping:
@@ -318,14 +334,16 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 		{
 			PC->PlayerScore = 0;
 		}
+		if (ResetTimerHandle.IsValid())
+		{
+			ResetTimerHandle.Invalidate();
+		}
 		PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore);
 		bIsIntangible = true;
-		FTimerHandle ResetTimerHandle;
 		PC->bCanShoot = false;
 		PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
 		PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
-
 	}
 }
 

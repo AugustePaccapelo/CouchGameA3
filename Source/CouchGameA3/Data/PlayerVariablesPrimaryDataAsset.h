@@ -52,6 +52,10 @@ class COUCHGAMEA3_API UPlayerVariablesPrimaryDataAsset : public UPrimaryDataAsse
 {
 	GENERATED_BODY()
 public :
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "invincibility time on respawn", ClampMin = "0"), Category = "Respawn")
+	float RespawnInvincibilityTime = 2;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "how many modules will pass before the player respawns", ClampMin = "0", ClampMax = "10"), Category = "Respawn")
+	int ModulesUntilRespawn = 1;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FShootParameter ShootParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)

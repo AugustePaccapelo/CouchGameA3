@@ -19,8 +19,7 @@ enum class EPlayerState
 	Normal,
 	NormalJumping,
 	SideJumping,
-	Dead,
-	Respawning
+	Dead
 };
 
 UCLASS()
@@ -35,6 +34,8 @@ public:
 
 	TObjectPtr<FRailModulePoint> CurrentRailStartPoint;
 	TObjectPtr<FRailModulePoint> CurrentRailEndPoint;
+
+	TObjectPtr<FRailModulePoint> RespawnTargetRailPoint;
 
 	UPROPERTY()
 	TArray<ERailNodeConnection> LeftPriority;
@@ -67,6 +68,8 @@ public:
 	UPROPERTY(EditAnywhere)
 	FVector PosOffset = FVector::ZeroVector;
 	
+	FTimerHandle ResetTimerHandle;
+
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
@@ -90,6 +93,13 @@ public:
 	virtual bool NormalJump();
 
 	virtual bool SideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
+
+
+	UFUNCTION(BlueprintCallable)
+	virtual void Die();
+
+	UFUNCTION(BlueprintCallable)
+	void RespawnPlayer();
 
 	virtual float GetScore_Implementation() override;
 	
