@@ -69,6 +69,7 @@ public:
 	// Key : Section id
 	// Value : Array of number of rails 
 	TMap<int32, TArray<int32>> JunctionEvents;
+	TSet<int32> EventsTriggered;
 	
 	int32 NumPlayers;
 	

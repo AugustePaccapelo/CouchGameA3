@@ -216,6 +216,7 @@ void ARailMerge::CreateJunctionsSplines()
 	for (int i = 0; i < Modules[LastModuleIndex].Points.Num(); ++i)
 	{
 		Modules[LastModuleIndex].Points[i].SectionOwner = this;
+		Modules[LastModuleIndex].Points[i].RailIndex = i;
 		
 		if (RailsIndexSplitting.Contains(i))
 		{

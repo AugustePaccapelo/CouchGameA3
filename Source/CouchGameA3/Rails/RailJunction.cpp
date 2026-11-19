@@ -196,6 +196,7 @@ void ARailJunction::CreateJunctionsSplines()
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Right);
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Left);
 		Modules[0].Points[i].SectionOwner = this;
+		Modules[0].Points[i].RailIndex = i;
 		
 		if (RailsIndexSplitting.Contains(i))
 		{

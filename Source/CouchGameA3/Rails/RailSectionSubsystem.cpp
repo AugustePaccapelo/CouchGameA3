@@ -51,8 +51,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	ARailSection* NewSection = nullptr;
 	for (int i = 1; i < 20; ++i)
 	{
-		TMap<FRailPath*, int32> PathToAdd;
-		TArray<FRailPath> TempPaths;
+		TArray<FRailPath> PathsToInsert;
+		TArray<FRailPath> PathsToAppend;
 		
 		int NumPaths = RailPaths.Num();
 		for (int PathIndex = 0; PathIndex < NumPaths; ++PathIndex)
@@ -83,17 +83,18 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 				
 				if (NumRails[0] != 0)
 				{
-					TempPaths.Add({
-					NumRails[0], 1, NewJunction, false, ERailJunctionDirection::Left
+					PathsToInsert.Add({
+						NumRails[0], 1, NewJunction, false,
+						ERailJunctionDirection::Left
 					});
-					PathToAdd.Add(&TempPaths.Last(), -1);
 				}
+
 				if (NumRails[2] != 0)
 				{
-					TempPaths.Add({
-					NumRails[2], 1, NewJunction, false, ERailJunctionDirection::Right
+					PathsToAppend.Add({
+						NumRails[2], 1, NewJunction, false,
+						ERailJunctionDirection::Right
 					});
-					PathToAdd.Add(&TempPaths.Last(), 1);
 				}
 			}
 			else if (i == 4)
@@ -112,7 +113,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					Path.Direction = ERailJunctionDirection::Front;
 					RailSections.Add(NewMerge);
 					NewMerge->SectionId = RailSections.Num();
-					JunctionEvents.Add(NewMerge->SectionId, {4});
+					JunctionEvents.Add(NewMerge->SectionId+1, {4});
 					
 					if (NumRails[0] != 0)
 					{
@@ -192,9 +193,14 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			}
 		}
 		
-		for (TPair<FRailPath*, int32> Path : PathToAdd)
+		for (const FRailPath& Path : PathsToInsert)
 		{
-			Path.Value == 1 ? RailPaths.Add(*Path.Key) : RailPaths.Insert(*Path.Key, 0); 
+			RailPaths.Insert(Path, 0);
+		}
+
+		for (const FRailPath& Path : PathsToAppend)
+		{
+			RailPaths.Add(Path);
 		}
 		
 		NumPaths = RailPaths.Num();
@@ -282,24 +288,27 @@ void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoi
 	PlayersToSection[PlayerId] = SectionId;
 	PlayersRailIndex[PlayerId] = Point.RailIndex;
 	
-	if (!JunctionEvents.Contains(SectionId))
+	if (!JunctionEvents.Contains(SectionId) || EventsTriggered.Contains(SectionId))
 	{
 		return;
 	}
 	
-	for (int i = 0; i < NumPlayers; ++i)
+	for (int LoopPlayerId = 0; LoopPlayerId < NumPlayers; ++LoopPlayerId)
 	{
-		if (PlayersToSection[i] != SectionId)
+		if (PlayersToSection[LoopPlayerId] != SectionId)
 		{
 			return;
 		}
 		
-		int RailIndex = PlayersRailIndex[PlayerId];
-		for (int j = 0; j < JunctionEvents[SectionId].Num(); ++j)
+		int RailIndex = PlayersRailIndex[LoopPlayerId];
+		int Sum = 0;
+		for (int i = 0; i < JunctionEvents[SectionId].Num(); ++i)
 		{
-			if (RailIndex < JunctionEvents[SectionId][j])
+			Sum += JunctionEvents[SectionId][i];
+			
+			if (RailIndex < Sum)
 			{
-				PlayersToCamera[i] = j;
+				PlayersToCamera[LoopPlayerId] = i;
 				break;
 			}
 		}
@@ -309,5 +318,13 @@ void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoi
 	Info.Rails = JunctionEvents[SectionId];
 	Info.PlayersToCamera = PlayersToCamera;
 	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		PlayersToCamera[i] = -1;
+		PlayersRailIndex[i] = -1;
+		PlayersToSection[i] = -1;
+	}
+	
+	EventsTriggered.Add(SectionId);
 	OnJunctionEvent.Broadcast(Info);
 }
