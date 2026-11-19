@@ -125,3 +125,9 @@ void ACouchGameMode::UpdateMaxPlayerScreen_Implementation(int32 NbScreen)
 		GetGameInstance()->GetGameViewportClient()->UpdateActiveSplitscreenType();
 	}
 }
+
+
+void ACouchGameMode::DisplayEndScreen_Implementation()
+{
+	
+}

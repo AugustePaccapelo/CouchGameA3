@@ -14,7 +14,7 @@ UCLASS()
 class COUCHGAMEA3_API ACouchGameMode : public AGameModeBase
 {
 	GENERATED_BODY()
-	public:
+public:
 	ACouchGameMode();
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Minigame|Players",
@@ -44,6 +44,9 @@ class COUCHGAMEA3_API ACouchGameMode : public AGameModeBase
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void UpdateMaxPlayerScreen(int32 NbScreen);
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void DisplayEndScreen();
 
 protected:
 	

@@ -17,6 +17,8 @@ struct FShootParameter
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip="Delay between two shots"))
 	float FireRate = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite,  meta = (ToolTip="Speed of the projectile", ForceUnits="cm/s"))
+	float ProjectileSpeed = 1.0f;
 };
 USTRUCT(BlueprintType)
 struct FAimParameter
@@ -56,6 +58,8 @@ public :
 	UPlayerVariablesPrimaryDataAsset* PlayerVariables;
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TEnumAsByte<ECollisionChannel> ChannelToDetect;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	TEnumAsByte<ECollisionChannel> ChannelToShoot;
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
@@ -84,7 +88,10 @@ public :
 	// ---------- FUNCTIONS ---------- \\
 	
 	UFUNCTION(BlueprintCallable)
-	FHitResult CalculateLineTrace(); 
+	FHitResult CalculateLineTrace();
+	
+	UFUNCTION(BlueprintCallable)
+	FHitResult CalculateSphereTrace(FVector Position, float Radius); 
 	
 	// ----- Built-in ----- \\
 	
