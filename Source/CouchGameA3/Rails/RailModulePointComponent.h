@@ -22,7 +22,7 @@ protected:
 	bool bIsCurrentlyUsed = true;
 	
 public:
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Transient)
 	FRailModulePoint Infos;
 	
 	// ---------- FUNCTIONS ---------- \\

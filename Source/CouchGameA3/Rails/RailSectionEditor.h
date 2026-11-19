@@ -5,22 +5,18 @@
 #include "CoreMinimal.h"
 #include "EditorUtilityActor.h"
 #include "RailSection.h"
+#include "Components/SplineMeshComponent.h"
 //#include "IDetailRootObjectCustomization.h"
 #include "RailSectionEditor.generated.h"
 
 
-class USectionDataAsset;
-/*
-class FRailBlueprintDetailsCustomization
-	: public IDetailRootObjectCustomization
+namespace ESplineMeshAxis
 {
-public:
+	enum Type : int;
+}
 
-	virtual TSharedPtr<SWidget> CustomizeObjectHeader(
-		const FDetailsObjectSet& InRootObjectSet
-	) override;
-};
-*/
+struct FSectionObject;
+class USectionDataAsset;
 class USplineComponent;
 class URailModulePointComponent;
 class ULevelSectionsSettings;
@@ -37,9 +33,11 @@ class COUCHGAMEA3_API ARailSectionEditor : public AEditorUtilityActor
 protected:
 	UPROPERTY(BlueprintReadOnly)
 	const ULevelSectionsSettings* LoadedSettings;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	TArray<URailModulePointComponent*> Points;
 	
+	UPROPERTY(EditAnywhere, Transient)
+	bool bRefreshSettings;
 	UPROPERTY(EditAnywhere, Transient)
 	bool bResetSection;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
@@ -59,18 +57,32 @@ protected:
 	TObjectPtr<USceneComponent> SplinesContainer;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> SplinesMeshContainer;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> ObjectsContainer;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	TObjectPtr<USceneComponent> WallsContainer;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	int32 NumRails = 4;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
-	int32 NumModules = 10;
+	int32 NumModules = 5;
 
 	int32 MaxNumRails = 4;
 	int32 MaxNumModules = 10;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	float RandomWeight = 1.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FSectionObject> GameplayObjects;
+	
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> RailMesh;
 	float MeshLength;
+	UPROPERTY()
+	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> WallMesh;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;
@@ -83,11 +95,17 @@ protected:
 	TArray<USplineComponent*> Splines;
 	UPROPERTY()
 	TArray<USplineMeshComponent*> SplineMeshes;
+	UPROPERTY()
+	TArray<UStaticMeshComponent*> WallMeshes;
 	
 	TMap<ERailNodeConnection, int32> RailsIndexChanges {
 		{ERailNodeConnection::Left, -1},
 		{ERailNodeConnection::Front, 0},
 		{ERailNodeConnection::Right, 1}
+	};
+	TMap<ERailNodeConnection, FVector> ConnectionsRatios {
+		{ERailNodeConnection::HalfForward, {0.5f, 1, 1}},
+		{ERailNodeConnection::SmallForward, {0.25f, 1, 1}},
 	};
 	
 	// ---------- FUNCTIONS ---------- \\
@@ -98,6 +116,7 @@ public:
 	ARailSectionEditor();
 	virtual void OnConstruction(const FTransform& Transform) override;
 #if WITH_EDITOR
+public:
 	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
 #endif
 	
@@ -107,6 +126,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual FVector GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex);
 	virtual int GetPointIndex(int32 ModuleIndex, int32 RailIndex);
+	virtual void BuildSection();
 	
 protected:
 	// Constructor
@@ -120,13 +140,20 @@ protected:
 	virtual void SetUsedPoints();
 	virtual void ClearSplines();
 	virtual void ClearSplinesMesh();
+	virtual void ClearWalls();
 	virtual void CreateSplines();
 	virtual void CreateSplineBetweenPoint(int StartModuleIndex, int StartRailIndex, int EndModuleIndex, int EndRailIndex);
+	virtual void CreateSplinePerUnlinkedConnection(URailModulePointComponent* Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex);
+	virtual void CreateWalls(URailModulePointComponent* Point, TArray<ERailNodeConnection> Walls, int32 ModuleIndex, int32 RailIndex);
 	static void SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline);
-	USplineComponent* CreateSplineComponent(FName ComponentName);
-	void BuildMeshForSpline(const USplineComponent* Spline);
+	virtual USplineComponent* CreateSplineComponent(FName ComponentName);
+	virtual UStaticMeshComponent* CreateWallMeshComponent(FName ComponentName);
+	virtual void BuildMeshForSpline(const USplineComponent* Spline);
+	virtual void ShowGameplayObjects();
 	
 	// Utilities
+	static void ShowNotification(const FText& Message, bool bSuccess);
 	virtual void ResetConnections();
 	virtual void SaveToData();
+	virtual void LoadSectionData();
 };

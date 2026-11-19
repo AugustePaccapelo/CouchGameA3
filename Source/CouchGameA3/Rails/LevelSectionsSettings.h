@@ -9,6 +9,7 @@
 
 class ARailMerge;
 class URailSectionsDataAsset;
+class USectionDataAsset;
 class ARailJunction;
 class ARailSection;
 /**
@@ -31,12 +32,14 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
 	int MaxNumberOfModules = 15;
 	
-	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Assset")
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TSoftObjectPtr<UStaticMesh> RailMesh;
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	float RailMeshLength;
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
+	TSoftObjectPtr<UStaticMesh> WallMesh;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSubclassOf<ARailSection> RailSection;
@@ -53,6 +56,9 @@ public:
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TSoftObjectPtr<URailSectionsDataAsset> RailsData;
+	
+	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	TSoftObjectPtr<USectionDataAsset> SectionsData;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections")
 	TArray<TSubclassOf<ARailSection>> RailsSections;

@@ -26,6 +26,14 @@ class COUCHGAMEA3_API ARailJunction : public ARailSection
 	
 protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TSoftObjectPtr<USectionDataAsset> SectionDataAsset;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	FName SectionName;
+	
+	UPROPERTY(EditAnywhere, Transient, Category="Rails")
+	bool bBuildSection;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	TArray<TObjectPtr<USplineComponent>> JunctionsSplines; 
 	
 	TArray<FRailModulePoint*> RightPoints;
@@ -47,12 +55,16 @@ protected:
 public:
 	ARailJunction();
 	
+	// ----- Editor ----- \\
+	
+#if WITH_EDITOR
+	virtual void PostEditChangeProperty(struct FPropertyChangedEvent& PropertyChangedEvent) override;
+#endif
+	
 	// ----- ARailSection ----- \\
 	
 protected:
-	virtual void SetPointsPositions() override;
 	virtual void PrepareArrays() override;
-	virtual void CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex) override;
 	virtual void CreateSplines() override;
 	virtual void BuildSplineMeshes() override;
 	
@@ -63,6 +75,7 @@ protected:
 	virtual void FixModule();
 	
 public:
+	virtual bool FetchSectionData();
 	virtual TArray<int32> GetRailsSeperation();
 	virtual void ConnectSubModule(ARailSection* RailSection, ERailJunctionDirection Direction);
 };

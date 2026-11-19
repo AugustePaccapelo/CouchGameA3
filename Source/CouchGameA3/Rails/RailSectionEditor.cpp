@@ -6,67 +6,9 @@
 #include "LevelSectionsSettings.h"
 #include "Components/SplineComponent.h"
 #include "Data/SectionDataAsset.h"
-#include "Data/RailSectionsDataAsset.h"
+#include "Framework/Notifications/NotificationManager.h"
+#include "Widgets/Notifications/SNotificationList.h"
 
-/*
-#define LOCTEXT_NAMESPACE "RailBlueprintDetails"
-
-TSharedPtr<SWidget>
-FRailBlueprintDetailsCustomization::CustomizeObjectHeader(
-const FDetailsObjectSet& InRootObjectSet
-)
-{
-	const UObject* InRootObject = InRootObjectSet.RootObjects[0];
-	
-	// On ne veut afficher le bouton que sur
-	// le Class Default Object d'un RailSection.
-
-	if (!InRootObject)
-	{
-		return nullptr;
-	}
-
-	if (!InRootObject->IsA(ARailSection::StaticClass()))
-	{
-		return nullptr;
-	}
-
-	if (!InRootObject->HasAnyFlags(RF_ClassDefaultObject))
-	{
-		return nullptr;
-	}
-
-	TWeakObjectPtr<UObject> WeakObject(
-		const_cast<UObject*>(InRootObject)
-	);
-
-	return SNew(SButton)
-		.Text(LOCTEXT(
-			"ExportRailData",
-			"Export Rail Data"
-		))
-		.ToolTipText(LOCTEXT(
-			"ExportRailDataTooltip",
-			"Export the configuration of this Rail Blueprint"
-		))
-		.OnClicked_Lambda([WeakObject]()
-		{
-			if (UObject* Object = WeakObject.Get())
-			{
-				UE_LOG(
-					LogTemp,
-					Warning,
-					TEXT("Export button clicked for: %s"),
-					*Object->GetName()
-				);
-			}
-
-			return FReply::Handled();
-		});
-}
-
-#undef LOCTEXT_NAMESPACE
-*/
 // ----- Built-In ----- \\
 
 ARailSectionEditor::ARailSectionEditor()
@@ -83,6 +25,7 @@ void ARailSectionEditor::OnConstruction(const FTransform& Transform)
 	
 	ClearSplines();
 	ClearSplinesMesh();
+	ClearWalls();
 	
 	VerifyVariables();
 	SetUsedPoints();
@@ -96,6 +39,8 @@ void ARailSectionEditor::OnConstruction(const FTransform& Transform)
 			BuildMeshForSpline(Spline);
 		}
 	}
+	
+	ShowGameplayObjects();
 }
 
 #if WITH_EDITOR
@@ -103,9 +48,13 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 {
 	Super::PostEditChangeProperty(PropertyChangedEvent);
 	
-	if (!HasAnyFlags(RF_ClassDefaultObject) || PropertyChangedEvent.ChangeType == EPropertyChangeType::Unspecified)
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bRefreshSettings) && bRefreshSettings)
 	{
-		return;
+		bRefreshSettings = false;
+		
+		RefreshSettings();
+		
+		ShowNotification(FText::FromString("Data Refreshed"), true);
 	}
 	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bResetSection) && bResetSection)
@@ -115,16 +64,23 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 		ResetConnections();
 	}
 	
+	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bLoadSection) && bLoadSection)
+    {
+    	bLoadSection = false;
+    	
+    	LoadSectionData();
+    }
+	
+	if (!HasAnyFlags(RF_ClassDefaultObject) || PropertyChangedEvent.ChangeType == EPropertyChangeType::Unspecified)
+	{
+		return;
+	}
+	
 	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bSaveSection) && bSaveSection)
 	{
 		bSaveSection = false;
 		
 		SaveToData();
-	}
-	
-	if (PropertyChangedEvent.GetPropertyName() == GET_MEMBER_NAME_CHECKED(ARailSectionEditor, bLoadSection) && bLoadSection)
-	{
-		bLoadSection = false;
 	}
 }
 #endif
@@ -132,6 +88,11 @@ void ARailSectionEditor::PostEditChangeProperty(struct FPropertyChangedEvent& Pr
 int ARailSectionEditor::GetPointIndex(int32 ModuleIndex, int32 RailIndex)
 {
 	return ModuleIndex * MaxNumRails + RailIndex;
+}
+
+void ARailSectionEditor::BuildSection()
+{
+	
 }
 
 // ----- Constructor ----- \\
@@ -164,6 +125,8 @@ void ARailSectionEditor::RefreshSettings()
 	
 	RailMesh = LoadedSettings->RailMesh.LoadSynchronous();
 	MeshLength = LoadedSettings->RailMeshLength;
+	RailMeshAxis = LoadedSettings->RailMeshAxis;
+	WallMesh = LoadedSettings->WallMesh.LoadSynchronous();
 	
 	VerifyVariables();
 }
@@ -187,6 +150,12 @@ void ARailSectionEditor::CreateDefaultObjects()
 	
 	SplinesMeshContainer = CreateDefaultSubobject<USceneComponent>("SplinesMeshContainer");
 	SplinesMeshContainer->SetupAttachment(RootComponent);
+	
+	ObjectsContainer = CreateDefaultSubobject<USceneComponent>("ObjectsContainer");
+	ObjectsContainer->SetupAttachment(RootComponent);
+	
+	WallsContainer = CreateDefaultSubobject<USceneComponent>("WallsContainer");
+	WallsContainer->SetupAttachment(RootComponent);
 	
 	CreateDefaultPoints();
 }
@@ -223,6 +192,7 @@ void ARailSectionEditor::SetUsedPoints()
 		{
 			int PointIndex = ModuleIndex * MaxNumRails + RailIndex;
 			Points[PointIndex]->SetIsUsed(ModuleIndex < NumModules && RailIndex < NumRails);
+			Points[PointIndex]->SetRelativeLocation(GetLocalPositionForIndex(ModuleIndex, RailIndex));
 		}
 	}
 }
@@ -236,6 +206,8 @@ void ARailSectionEditor::ClearSplines()
 			Spline->DestroyComponent();
 		}
 	}
+	
+	Splines.Empty();
 }
 
 void ARailSectionEditor::ClearSplinesMesh()
@@ -247,6 +219,21 @@ void ARailSectionEditor::ClearSplinesMesh()
 			SplineMesh->DestroyComponent();
 		}
 	}
+	
+	SplineMeshes.Empty();
+}
+
+void ARailSectionEditor::ClearWalls()
+{
+	for (UStaticMeshComponent* WallMeshComp : WallMeshes)
+	{
+		if (IsValid(WallMeshComp))
+		{
+			WallMeshComp->DestroyComponent();
+		}
+	}
+	
+	WallMeshes.Empty();
 }
 
 void ARailSectionEditor::CreateSplines()
@@ -292,6 +279,24 @@ void ARailSectionEditor::CreateSplines()
 					ModuleIndex, RailIndex, 
 					ModuleIndex+1, NextRailIndex);
 			}
+			
+			// Uncomplete directions
+			
+			TArray<ERailNodeConnection> NodesConnection = Points[PointIndex]->Infos.GetConnectionsAsArray({
+				ERailNodeConnection::HalfForward,
+				ERailNodeConnection::SmallForward,
+			});
+			
+			CreateSplinePerUnlinkedConnection(Points[PointIndex], NodesConnection, ModuleIndex, RailIndex);
+			
+			// Walls
+			
+			TArray<ERailNodeConnection> Walls = Points[PointIndex]->Infos.GetConnectionsAsArray({
+				ERailNodeConnection::WallLeft,
+				ERailNodeConnection::WallRight,
+			});
+			
+			CreateWalls(Points[PointIndex], Walls, ModuleIndex, RailIndex);
 		}
 	}
 }
@@ -301,10 +306,54 @@ void ARailSectionEditor::CreateSplineBetweenPoint(int StartModuleIndex, int Star
 	FName CompName = FName(*FString::Printf(TEXT("Spline_%d"), Splines.Num()));
 	USplineComponent* Spline = CreateSplineComponent(CompName);
 	
+	if (!Spline)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Spline created is null."))
+		return;
+	}
+	
 	FVector StartPos = GetLocalPositionForIndex(StartModuleIndex, StartRailIndex);
 	FVector EndPos = GetLocalPositionForIndex(EndModuleIndex, EndRailIndex);
 	
 	SetSplinePointValues(StartPos, EndPos, Spline);
+}
+
+void ARailSectionEditor::CreateSplinePerUnlinkedConnection(URailModulePointComponent* Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex)
+{
+	FVector StartPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
+	
+	for (ERailNodeConnection Connection : Directions)
+	{
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			ModuleIndex, RailIndex, static_cast<int32>(Connection)));
+		USplineComponent* Spline = CreateSplineComponent(CompName);
+		
+		FVector NextPointPos = GetLocalPositionForIndex(ModuleIndex + 1, RailIndex);
+		FVector Offset = (NextPointPos - StartPos) * ConnectionsRatios[Connection];
+		FVector EndPos = StartPos + Offset;
+		
+		SetSplinePointValues(StartPos, EndPos, Spline);
+	}
+}
+
+void ARailSectionEditor::CreateWalls(URailModulePointComponent* Point, TArray<ERailNodeConnection> Walls, int32 ModuleIndex, int32 RailIndex)
+{
+	FVector PointPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
+	FVector NextFrontPointPos = GetLocalPositionForIndex(ModuleIndex + 1, RailIndex);
+	FVector NextRightPointPos = GetLocalPositionForIndex(ModuleIndex, RailIndex + 1);
+	
+	for (ERailNodeConnection Wall : Walls)
+	{
+		float Dir = Wall == ERailNodeConnection::WallLeft ? -1.0f : 1.0f;
+		
+		FVector WallPos = PointPos + (NextFrontPointPos - PointPos) * 0.5f + (NextRightPointPos - PointPos) * Dir * 0.5f;
+		
+		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
+			ModuleIndex, RailIndex, static_cast<int32>(Wall)));
+		UStaticMeshComponent* WallComp = CreateWallMeshComponent(CompName);
+		
+		WallComp->SetRelativeLocation(WallPos);
+	}
 }
 
 void ARailSectionEditor::SetSplinePointValues(FVector StartPos, FVector EndPos, USplineComponent* Spline)
@@ -386,6 +435,54 @@ USplineComponent* ARailSectionEditor::CreateSplineComponent(FName ComponentName)
 	return Spline;
 }
 
+UStaticMeshComponent* ARailSectionEditor::CreateWallMeshComponent(FName ComponentName)
+{
+	if (HasAnyFlags(RF_ClassDefaultObject))
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("CreateWallMeshComponent: called on the CDO."));
+		return nullptr;
+	}
+	
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		UE_LOG(LogTemp, Error,
+			TEXT("CreateWallMeshComponent: World is null."));
+		return nullptr;
+	}
+	
+	if (!IsValid(WallsContainer))
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateWallMeshComponent : Container is null."));
+		return nullptr;
+	}
+	
+	UStaticMeshComponent* Wall = 
+		NewObject<UStaticMeshComponent>(
+			this,
+			UStaticMeshComponent::StaticClass(),
+			ComponentName,
+			RF_Transactional
+		);
+	
+	if (!IsValid(Wall))
+	{
+		UE_LOG(LogTemp, Error, TEXT("RailSection : CreateWallMeshComponent : Wall created is null."));
+		return nullptr;
+	}
+	
+	Wall->SetupAttachment(SplinesContainer);
+	Wall->CreationMethod = EComponentCreationMethod::Instance;
+	AddInstanceComponent(Wall);
+	Wall->RegisterComponent();
+	Wall->SetStaticMesh(WallMesh);
+	
+	WallMeshes.Add(Wall);
+	
+	return Wall;
+}
+
 void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 {
 	if (!IsValid(Spline) || !IsValid(RailMesh))
@@ -435,8 +532,8 @@ void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 		NewMesh->SetStaticMesh(RailMesh);
 
 		// If the asset don't use the good forward axis
-		NewMesh->SetForwardAxis(ESplineMeshAxis::Z, false);
-
+		NewMesh->SetForwardAxis(RailMeshAxis, false);
+		
 		NewMesh->SetStartAndEnd(
 			StartPosition,
 			StartTangent,
@@ -453,12 +550,54 @@ void ARailSectionEditor::BuildMeshForSpline(const USplineComponent* Spline)
 	}
 }
 
+void ARailSectionEditor::ShowGameplayObjects()
+{
+	if (!GetWorld())
+	{
+		return;
+	}
+	
+	FlushPersistentDebugLines(GetWorld());
+	
+	for (FSectionObject Obj : GameplayObjects)
+	{
+		DrawDebugSphere(GetWorld(), Obj.Transform.GetLocation(), 50.0f,
+			8, FColor::Black, true, 0.0f, 0, 5.0f);
+	}
+}
+
 // Utilities
+
+void ARailSectionEditor::ShowNotification(
+	const FText& Message,
+	bool bSuccess)
+{
+#if WITH_EDITOR
+
+	FNotificationInfo Info(Message);
+
+	Info.ExpireDuration = 3.0f;
+	Info.FadeOutDuration = 1.0f;
+	Info.bFireAndForget = true;
+	Info.bUseSuccessFailIcons = true;
+
+	TSharedPtr<SNotificationItem> Notification =
+		FSlateNotificationManager::Get().AddNotification(Info);
+
+	if (Notification.IsValid())
+	{
+		Notification->SetCompletionState(
+			bSuccess
+			? SNotificationItem::CS_Success
+			: SNotificationItem::CS_Fail
+		);
+	}
+
+#endif
+}
 
 void ARailSectionEditor::ResetConnections()
 {
-	Modify();
-	
 	NumModules = 10;
 	NumRails = 4;
 	
@@ -466,12 +605,21 @@ void ARailSectionEditor::ResetConnections()
 	{
 		Point->Infos.Connections = static_cast<int>(ERailNodeConnection::Front);
 	}
+	
+	ClearSplines();
+	ClearSplinesMesh();
+	ClearWalls();
+	
+	GameplayObjects.Empty();
+	
+	ShowNotification(FText::FromString("Section reset."), true);
 }
 
 void ARailSectionEditor::SaveToData()
 {
 	if (!DataAsset)
 	{
+		ShowNotification(FText::FromString("Failed to save, data given is null."), false);
 		return;
 	}
 	
@@ -481,12 +629,16 @@ void ARailSectionEditor::SaveToData()
 	
 	if (!Asset)
 	{
+		ShowNotification(FText::FromString("Failed to save, data could not been loaded."), false);
 		return;
 	}
 	
 	Asset->Modify();
 	
 	FSection Section;
+	Section.NumModules = NumModules;
+	Section.NumRails = NumRails;
+	
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
 	{
 		FModule Module;
@@ -496,9 +648,42 @@ void ARailSectionEditor::SaveToData()
 			FPoint Point;
 			Point.Connections = Points[GetPointIndex(ModuleIndex, RailIndex)]->Infos.Connections;
 			Module.Points.Add(Point);
+			
+			if (Point.Connections != 0)
+			{
+				if (ModuleIndex == 0)
+				{
+					Section.IndexOfStartRails.Add(RailIndex);
+				}
+				else if (ModuleIndex == NumModules - 1)
+				{
+					TArray<ERailNodeConnection> Filter = {
+						ERailNodeConnection::Front,
+						ERailNodeConnection::Left,
+						ERailNodeConnection::Right
+					};
+					TArray<ERailNodeConnection> ConnectionResult = Point.GetConnectionsAsArray(Filter, true);
+					
+					for (ERailNodeConnection Connection : ConnectionResult)
+					{
+						int NewRailIndex = RailsIndexChanges[Connection] + RailIndex;
+						if (NewRailIndex < 0 || NewRailIndex >= NumRails || Section.IndexOfEndRails.Contains(NewRailIndex))
+						{
+							continue;
+						}
+						
+						Section.IndexOfEndRails.Add(NewRailIndex);
+					}
+				}
+			}
 		}
+		
 		Section.Modules.Add(Module);
 	}
+	
+	Section.RandomWeight = RandomWeight;
+	
+	Section.Objects = GameplayObjects;
 	
 	if (Asset->Sections.Contains(SectionName))
 	{
@@ -510,4 +695,34 @@ void ARailSectionEditor::SaveToData()
 	}
 	
 	Asset->MarkPackageDirty();
+	
+	ShowNotification(FText::FromString("Section saved."), true);
+}
+
+void ARailSectionEditor::LoadSectionData()
+{
+	if (!DataAsset || !DataAsset->Sections.Contains(SectionName))
+	{
+		ShowNotification(FText::FromString("Load failed. Data is null or does not contain SectionName."), false);
+		return;	
+	}
+	
+	FSection SectionToLoad = DataAsset->Sections[SectionName];
+	NumModules = SectionToLoad.NumModules;
+	NumRails = SectionToLoad.NumRails;
+	
+	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
+	{
+		for (int RailIndex = 0; RailIndex < NumRails; ++RailIndex)
+		{
+			int PointIndex = GetPointIndex(ModuleIndex, RailIndex);
+			Points[PointIndex]->Infos.Connections = SectionToLoad.Modules[ModuleIndex].Points[RailIndex].Connections;
+		}
+	}
+	
+	RandomWeight = SectionToLoad.RandomWeight;
+	
+	GameplayObjects = SectionToLoad.Objects;
+	
+	ShowNotification(FText::FromString("Section loaded."), true);
 }

@@ -26,7 +26,7 @@ public :
 	// ---------- FUNCTIONS ---------- \\
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	void GetSlotGeometryAndTranslation(FVector2D& SlotGeometry, FVector2D& Translation);
+	void GetSlotGeometryAndTranslation(USizeBox* SlotToGet, FVector2D& SlotGeometry, FVector2D& Translation);
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void UpdateSlotSizeAndTranslation(USizeBox* SlotToChange, FVector2D NewSize, FVector2D NewTranslation);
