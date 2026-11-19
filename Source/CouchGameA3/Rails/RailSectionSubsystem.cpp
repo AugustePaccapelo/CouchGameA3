@@ -272,6 +272,12 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 
 void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point)
 {
+	if (!Point.SectionOwner)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Section owner is null"))
+		return;
+	}
+	
 	int SectionId = Point.SectionOwner->SectionId;
 	PlayersToSection[PlayerId] = SectionId;
 	PlayersRailIndex[PlayerId] = Point.RailIndex;

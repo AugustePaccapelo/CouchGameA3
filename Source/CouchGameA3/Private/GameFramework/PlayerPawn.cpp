@@ -153,8 +153,6 @@ void APlayerPawn::Die()
 
 void APlayerPawn::RespawnPlayer()
 {
-	APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
-
 	bIsIntangible = true;
 	PC->bCanShoot = false;
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
@@ -313,7 +311,14 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 		break;
 	}
 	
-	CachedRailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint);
+	if (!CachedRailSubsystem)
+	{
+		CachedRailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
+	}
+	if (CachedRailSubsystem)
+	{
+		CachedRailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint);
+	}
 }
 
 // Called to bind functionality to input
