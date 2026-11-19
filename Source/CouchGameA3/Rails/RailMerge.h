@@ -59,6 +59,8 @@ protected:
 	virtual void PrepareArrays() override;
 	virtual void CreateSplines() override;
 	virtual void BuildSplineMeshes() override;
+	virtual void CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERailNodeConnection> Directions, int32 ModuleIndex, int32 RailIndex) override;
+
 	
 	// ----- ARailJunction ----- \\
 	

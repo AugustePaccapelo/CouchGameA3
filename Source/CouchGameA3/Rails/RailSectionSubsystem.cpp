@@ -6,6 +6,7 @@
 #include "RailJunction.h"
 #include "RailSection.h"
 #include "RailMerge.h"
+#include "Backend/LobbySubsystem.h"
 
 // TODO:
 // TRUC POUR DONNER LES SPLITS A SARAH
@@ -13,6 +14,15 @@
 
 ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 {
+	NumPlayers = GetWorld()->GetGameInstance()->GetSubsystem<ULobbySubsystem>()->GetJoinedPlayerCount();
+	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		PlayersToSection.Add(i, -1);
+		PlayersRailIndex.Add(i, -1);
+		PlayersToCamera.Add(i, -1);
+	}
+	
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
 	USectionDataAsset* LoadedSection = Settings->SectionsData.LoadSynchronous();
@@ -34,6 +44,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	float SectionWidth = FirstSection->GetSectionWidth();
 	
 	RailSections.Add(FirstSection);
+	FirstSection->SectionId = 1;
 	
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
 	
@@ -66,7 +77,9 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 				Path.LastSection = NewJunction;
 				Path.Direction = ERailJunctionDirection::Front;
 				
-				RailSections.Add(NewSection);
+				RailSections.Add(NewJunction);
+				NewJunction->SectionId = RailSections.Num();
+				JunctionEvents.Add(NewJunction->SectionId, {1, 1, 2});
 				
 				if (NumRails[0] != 0)
 				{
@@ -97,7 +110,9 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					TArray<int32> NumRails = NewMerge->GetRailsSeperation();
 					Path.LastSection = NewMerge;
 					Path.Direction = ERailJunctionDirection::Front;
-					RailSections.Add(NewSection);
+					RailSections.Add(NewMerge);
+					NewMerge->SectionId = RailSections.Num();
+					JunctionEvents.Add(NewMerge->SectionId, {4});
 					
 					if (NumRails[0] != 0)
 					{
@@ -172,6 +187,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					Path.Direction = ERailJunctionDirection::Front;
 					
 					RailSections.Add(NewSection);
+					NewSection->SectionId = RailSections.Num();
 				}
 			}
 		}
@@ -196,6 +212,15 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 
 ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 {
+	NumPlayers = GetWorld()->GetGameInstance()->GetSubsystem<ULobbySubsystem>()->GetJoinedPlayerCount();
+	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		PlayersToSection.Add(i, -1);
+		PlayersRailIndex.Add(i, -1);
+		PlayersToCamera.Add(i, -1);
+	}
+	
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
 	USectionDataAsset* LoadedSection = Settings->SectionsData.LoadSynchronous();
@@ -220,6 +245,8 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	
 	RailSections.Add(FirstSection);
 	
+	FirstSection->SectionId = 1;
+	
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
 	
 	ARailSection* NewSection = nullptr;
@@ -237,7 +264,44 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 
 		LastSection = NewSection;
 		RailSections.Add(NewSection);
+		FirstSection->SectionId = RailSections.Num();
 	}
 	
 	return FirstSection;
+}
+
+void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point)
+{
+	int SectionId = Point.SectionOwner->SectionId;
+	PlayersToSection[PlayerId] = SectionId;
+	PlayersRailIndex[PlayerId] = Point.RailIndex;
+	
+	if (!JunctionEvents.Contains(SectionId))
+	{
+		return;
+	}
+	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		if (PlayersToSection[i] != SectionId)
+		{
+			return;
+		}
+		
+		int RailIndex = PlayersRailIndex[PlayerId];
+		for (int j = 0; j < JunctionEvents[SectionId].Num(); ++j)
+		{
+			if (RailIndex < JunctionEvents[SectionId][j])
+			{
+				PlayersToCamera[i] = j;
+				break;
+			}
+		}
+	}
+	
+	FJunctionInfos Info;
+	Info.Rails = JunctionEvents[SectionId];
+	Info.PlayersToCamera = PlayersToCamera;
+	
+	OnJunctionEvent.Broadcast(Info);
 }

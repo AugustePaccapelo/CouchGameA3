@@ -169,8 +169,11 @@ void APlayerPawn::BeginPlay()
 	Super::BeginPlay();
 
 	URailSectionSubsystem* RailSubSys = GetWorld()->GetSubsystem<URailSectionSubsystem>();
-	int32 PlayerID = static_cast<APC_ShootRail*>(GetController())->GetLocalPlayer()->GetControllerId();
-	SetupRailPoints(RailSubSys->FirstSection->GetModulePoints(0)[PlayerID], ERailNodeConnection::Front);
+	PC = dynamic_cast<APC_ShootRail*>(GetController());
+	PlayerId = PC->GetLocalPlayer()->GetControllerId();
+	SetupRailPoints(RailSubSys->FirstSection->GetModulePoints(0)[PlayerId], ERailNodeConnection::Front);
+	
+	CachedRailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
 }
 
 // Called every frame
@@ -309,6 +312,8 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 
 		break;
 	}
+	
+	CachedRailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint);
 }
 
 // Called to bind functionality to input
@@ -328,7 +333,6 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 	ScoreToGive = 0;
 	if (!bIsIntangible)
 	{
-		APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
 		PC->PlayerScore -= GetScore_Implementation();
 		if (PC->PlayerScore<0)
 		{
@@ -350,7 +354,6 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 void APlayerPawn::TimerIntangible()
 {	
 	bIsIntangible = false;
-	APC_ShootRail* PC = dynamic_cast<APC_ShootRail*>(GetController());
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 1);
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(1);
 	PC->bCanShoot = true;

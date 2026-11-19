@@ -119,7 +119,7 @@ void ARailSection::UpdateSectionData()
 {
 	NumModules = SectionData.NumModules;
 	NumRails = SectionData.NumRails;
-
+	
 	PrepareArrays();
 	
 	for (int ModuleIndex = 0; ModuleIndex < NumModules; ++ModuleIndex)
@@ -132,6 +132,7 @@ void ARailSection::UpdateSectionData()
 		for (int RailIndex = 0; RailIndex < NumRailData && RailIndex < NumRailInstance; ++RailIndex)
 		{
 			Module.Points[RailIndex].Connections = ModuleData.Points[RailIndex].Connections;
+			Module.Points[RailIndex].RailIndex = RailIndex;
 		}
 	}
 }
@@ -259,17 +260,17 @@ void ARailSection::SetPointsPositions()
 	
 	LastPointsPos.Empty();
 	
-	int ModuleIndex = Modules.Num() - 1;
-	if (ModuleIndex < 0)
+	int LastModuleIndex = Modules.Num() - 1;
+	if (LastModuleIndex < 0)
 	{
 		UE_LOG(LogTemp, Error, TEXT("ModuleIndex < 0."))
 		return;
 	}
 	
-	int NumRail = Modules[ModuleIndex].Points.Num();
+	int NumRail = Modules[LastModuleIndex].Points.Num();
 	for (int RailIndex = 0; RailIndex < NumRail; ++RailIndex)
 	{
-		LastPointsPos.Add(GetLocalPositionForIndex(ModuleIndex+1, RailIndex));
+		LastPointsPos.Add(GetLocalPositionForIndex(LastModuleIndex+1, RailIndex));
 	}
 }
 
@@ -278,7 +279,7 @@ void ARailSection::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERa
 	for (ERailNodeConnection Connection : Directions)
 	{
 		int32 NewRailIndex = RailIndex + RailsIndexChanges[Connection].RailIndexChange;
-				
+		
 		if (NewRailIndex < 0 || NewRailIndex >= NumRails)
 		{
 			continue;
@@ -286,7 +287,7 @@ void ARailSection::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERa
 		if (ModuleIndex+1 < NumModules && NewRailIndex >= Modules[ModuleIndex+1].Points.Num())
 		{
 			continue;
-		}		
+		}
 		
 		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
 			ModuleIndex, RailIndex, RailsIndexChanges[Connection].RailIndexChange));
@@ -297,7 +298,7 @@ void ARailSection::CreateSplinePerConnection(FRailModulePoint& Point, TArray<ERa
 		{
 			NextPoint = &Modules[ModuleIndex+1].Points[NewRailIndex];
 		}
-
+		
 		FVector EndPos = NextPoint ? NextPoint->PointPosition : LastPointsPos[NewRailIndex];
 		
 		SetSplinePointValues(Point.PointPosition, EndPos, Spline);
@@ -380,6 +381,11 @@ void ARailSection::CreateSplines()
 				ERailNodeConnection::Left,
 				ERailNodeConnection::Right
 			}, true);
+			
+			if (ModuleIndex == NumModules - 1)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Num dirs last point : %d, rail index %d"), Directions.Num(), RailIndex);
+			}
 			
 			CreateSplinePerConnection(ExposedPoint, Directions, ModuleIndex, RailIndex);
 			
