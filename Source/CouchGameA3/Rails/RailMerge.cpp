@@ -293,7 +293,7 @@ void ARailMerge::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirect
 	TArray<FRailModulePoint*> LastModulePoints = RailSection->GetModulePoints(NumModules-1);
 	
 	FRailModule& ModuleToConnect = Direction == ERailJunctionDirection::Left ? LeftModule : RightModule;
-	int32 NumPoints = LastModulePoints.Num();
+	int32 NumPoints = FMath::Min(LastModulePoints.Num(), ModuleToConnect.Points.Num());
 	
 	for (int RailIndex = 0; RailIndex < NumPoints; ++RailIndex)
 	{
