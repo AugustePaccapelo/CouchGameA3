@@ -64,7 +64,9 @@ FHitResult APC_ShootRail::CalculateSphereTrace(FVector Position, float Radius)
 	FCollisionShape Shape = FCollisionShape::MakeSphere(Radius);
 	FQuat Rotation = FQuat(0);
 	
-	GetWorld()->SweepSingleByChannel(Hit, Position, Position, Rotation, ChannelToShoot, Shape);
+	FCollisionQueryParams CollisionIgnoreParam; 
+	CollisionIgnoreParam.AddIgnoredActor(GetPawn());
+	GetWorld()->SweepSingleByChannel(Hit, Position, Position, Rotation, ChannelToShoot, Shape, CollisionIgnoreParam);
 	
 	return Hit;
 }
