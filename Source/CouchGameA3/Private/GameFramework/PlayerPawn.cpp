@@ -140,15 +140,32 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 
 void APlayerPawn::Die()
 {
-	PlayerState = EPlayerState::Dead;
-
-	//choose a respawn Target
 	RespawnTargetRailPoint = CurrentRailStartPoint;
 
-	for (int i = 0; i < PlayerSettings->ModulesUntilRespawn; i++)
+	for (int i = 1; i < PlayerSettings->ModulesUntilRespawn; i++)
 	{
 		RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
 	}
+
+	bool canConnect = false;
+	int i = 0;
+	do
+	{
+		RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
+
+		TArray<ERailNodeConnection> NeededConnections = { ERailNodeConnection::Front,ERailNodeConnection::Left,ERailNodeConnection::Right };
+		TArray<ERailNodeConnection> Connections = RespawnTargetRailPoint->GetConnectionsAsArray(NeededConnections, true);
+
+		if (Connections.Num() > 0)
+		{
+			for (ERailNodeConnection Connection : Connections)
+			{
+				if (RespawnTargetRailPoint->Points[Connection]->GetConnectionsAsArray(NeededConnections, true).Num() > 0) canConnect = true;
+			}
+		}
+	} while (!canConnect);
+
+	PlayerState = EPlayerState::Dead;
 }
 
 void APlayerPawn::RespawnPlayer()
@@ -185,7 +202,11 @@ void APlayerPawn::Tick(float DeltaTime)
 	{
 	case EPlayerState::Dead:
 
+		//TODO: respawn thingy
+		//if the camera has caught up with the respawn pos then respawn
 
+		SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
+		RespawnPlayer();
 
 		break;
 	case EPlayerState::SideJumping:
