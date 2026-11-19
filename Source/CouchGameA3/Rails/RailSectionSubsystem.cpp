@@ -135,61 +135,40 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			}
 			else
 			{
-				TSubclassOf<ARailSection> SectionClass = nullptr;
-				switch (Path.NumRails)
+				FVector Offset = FVector::ZeroVector;
+				
+				bool bIsBranche = false;
+				if (Path.Direction == ERailJunctionDirection::Left)
 				{
-				case 1:
-					SectionClass = Settings->MonoRail;
-					break;
-				case 2:
-					SectionClass = Settings->DoubleRail;
-					break;
-				case 3:
-					SectionClass = Settings->RailSectionBis;
-					break;
-				case 4:
-					SectionClass = Settings->RailSection;
-					break;
-				default:
-					SectionClass = nullptr;
+					Offset.Y = -SectionWidth;
+					bIsBranche = true;
 				}
-				if (IsValid(SectionClass))
+				else if (Path.Direction == ERailJunctionDirection::Right)
 				{
-					FVector Offset = FVector::ZeroVector;
-					
-					bool bIsBranche = false;
-					if (Path.Direction == ERailJunctionDirection::Left)
-					{
-						Offset.Y = -SectionWidth;
-						bIsBranche = true;
-					}
-					else if (Path.Direction == ERailJunctionDirection::Right)
-					{
-						Offset.Y = SectionWidth;
-						bIsBranche = true;
-					}
-					
-					FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength + Offset;
-					NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
-					NewSection->GiveSectionData(TempSections[1]);
-					NewSection->SetupSection();
-					
-					if (bIsBranche)
-					{
-						static_cast<ARailJunction*>(Path.LastSection)->ConnectSubModule(NewSection, Path.Direction);
-					}
-					else
-					{
-						Path.LastSection->ConnectModules(NewSection);
-					}
-					
-					Path.NumSections++;
-					Path.LastSection = NewSection;
-					Path.Direction = ERailJunctionDirection::Front;
-					
-					RailSections.Add(NewSection);
-					NewSection->SectionId = RailSections.Num();
+					Offset.Y = SectionWidth;
+					bIsBranche = true;
 				}
+				
+				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength + Offset;
+				NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
+				NewSection->GiveSectionData(TempSections[1]);
+				NewSection->SetupSection();
+				
+				if (bIsBranche)
+				{
+					static_cast<ARailJunction*>(Path.LastSection)->ConnectSubModule(NewSection, Path.Direction);
+				}
+				else
+				{
+					Path.LastSection->ConnectModules(NewSection);
+				}
+				
+				Path.NumSections++;
+				Path.LastSection = NewSection;
+				Path.Direction = ERailJunctionDirection::Front;
+				
+				RailSections.Add(NewSection);
+				NewSection->SectionId = RailSections.Num();
 			}
 		}
 		
@@ -256,11 +235,9 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
 	
 	ARailSection* NewSection = nullptr;
-	TSubclassOf<ARailSection> SectionClass = nullptr;
 	ARailSection* LastSection = FirstSection;
 	for (int i = 1; i < NumSections; ++i)
 	{
-		SectionClass = Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)];
 		FVector Location = LastSection->GetActorLocation() + LevelDirection * SectionLength;
 		NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
 		NewSection->GiveSectionData(TempSections[1]);

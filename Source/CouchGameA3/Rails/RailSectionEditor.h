@@ -31,7 +31,7 @@ class COUCHGAMEA3_API ARailSectionEditor : public AEditorUtilityActor
 	// ---------- VARIABLES ---------- \\
 	
 protected:
-	UPROPERTY(BlueprintReadOnly)
+	UPROPERTY(BlueprintReadOnly, Transient)
 	const ULevelSectionsSettings* LoadedSettings;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	TArray<URailModulePointComponent*> Points;
@@ -40,9 +40,9 @@ protected:
 	bool bRefreshSettings;
 	UPROPERTY(EditAnywhere, Transient)
 	bool bResetSection;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	TObjectPtr<USectionDataAsset> DataAsset;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	FName SectionName;
 	UPROPERTY(EditAnywhere, Transient)
 	bool bSaveSection;
@@ -62,18 +62,18 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly)
 	TObjectPtr<USceneComponent> WallsContainer;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	int32 NumRails = 4;
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	int32 NumModules = 5;
 
 	int32 MaxNumRails = 4;
 	int32 MaxNumModules = 10;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadOnly)
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Transient)
 	float RandomWeight = 1.0f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Transient)
 	TArray<FSectionObject> GameplayObjects;
 	
 	UPROPERTY()
