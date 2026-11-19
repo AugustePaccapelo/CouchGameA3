@@ -36,6 +36,14 @@ enum class ERailNodeConnection : uint8
 };
 ENUM_CLASS_FLAGS(ERailNodeConnection)
 
+UENUM(BlueprintType, Category="Rails")
+enum class ERailJunctionDirection : uint8
+{
+	Left,
+	Right,
+	Front UMETA(Hidden)
+};
+
 USTRUCT(Blueprintable)
 struct FRailModulePoint
 {
@@ -53,6 +61,9 @@ struct FRailModulePoint
 	TObjectPtr<FRailModulePoint> NextPoint;
 	TObjectPtr<FRailModulePoint> LeftPoint;
 	TObjectPtr<FRailModulePoint> RightPoint;
+	
+	ERailJunctionDirection Direction = ERailJunctionDirection::Front;
+	int32 RailIndex;
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	FVector PointPosition = FVector::ZeroVector;
@@ -115,6 +126,7 @@ class COUCHGAMEA3_API ARailSection : public AActor
 	
 public:
 	FSection SectionData;
+	int32 SectionId;
 	
 protected:
 	TMap<ERailNodeConnection, FRailSplineConnectionInfo> RailsIndexChanges = {

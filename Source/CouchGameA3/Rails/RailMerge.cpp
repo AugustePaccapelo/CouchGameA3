@@ -215,13 +215,17 @@ void ARailMerge::CreateJunctionsSplines()
 	{
 		if (RailsIndexSplitting.Contains(i))
 		{
+			FRailModulePoint* Point = &Modules[LastModuleIndex].Points[i];
+			
 			if (RailsIndexSplitting[i] == ERailJunctionDirection::Right)
 			{
-				RightPoints.Add(&Modules[LastModuleIndex].Points[i]);
+				Point->Direction = ERailJunctionDirection::Right;
+				RightPoints.Add(Point);
 			}
 			else
 			{
-				LeftPoints.Add(&Modules[LastModuleIndex].Points[i]);
+				Point->Direction = ERailJunctionDirection::Left;
+				LeftPoints.Add(Point);
 			}
 		}
 	}
@@ -306,6 +310,7 @@ void ARailMerge::ConnectSubModule(ARailSection* RailSection, ERailJunctionDirect
 				continue;
 			}
 			
+			ModuleToConnect.Points[RailIndex].RailIndex = RailIndex;
 			LastModulePoints[RailIndex]->Points[PointPair.Key] = &ModuleToConnect.Points[RailIndex];
 			LastModulePoints[RailIndex]->NextPoint = &ModuleToConnect.Points[RailIndex];
 		}

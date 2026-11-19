@@ -132,6 +132,7 @@ void ARailSection::UpdateSectionData()
 		for (int RailIndex = 0; RailIndex < NumRailData && RailIndex < NumRailInstance; ++RailIndex)
 		{
 			Module.Points[RailIndex].Connections = ModuleData.Points[RailIndex].Connections;
+			Module.Points[RailIndex].RailIndex = RailIndex;
 		}
 	}
 }

@@ -10,6 +10,7 @@
 #include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
+class URailSectionSubsystem;
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
 
@@ -35,6 +36,12 @@ public:
 	TObjectPtr<FRailModulePoint> CurrentRailStartPoint;
 	TObjectPtr<FRailModulePoint> CurrentRailEndPoint;
 
+	UPROPERTY()
+	TObjectPtr<URailSectionSubsystem> CachedRailSubsystem;
+	int32 PlayerId;
+	UPROPERTY()
+	TObjectPtr<APC_ShootRail> PC;
+	
 	UPROPERTY()
 	TArray<ERailNodeConnection> LeftPriority;
 	UPROPERTY()

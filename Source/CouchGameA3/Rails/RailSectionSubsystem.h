@@ -23,6 +23,19 @@ struct FRailPath
 	bool bIsPathFinished = false;
 };
 
+USTRUCT(Blueprintable)
+struct FJunctionInfos
+{
+	GENERATED_BODY()
+	
+	TArray<int32> Rails;
+	
+	// Camera 0 far left and max 3 far right
+	TMap<int32, int32> PlayersToCamera;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnJunctionEvent, FJunctionInfos, SplitInfos);
+
 /**
  * 
  */
@@ -34,6 +47,9 @@ class COUCHGAMEA3_API URailSectionSubsystem : public UWorldSubsystem
 	// ---------- VARIABLES ---------- \\
 	
 public:
+	UPROPERTY(BlueprintAssignable, Category = "Events") 
+	FOnJunctionEvent OnJunctionEvent; 
+	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<TObjectPtr<ARailSection>> RailSections;
 	
@@ -45,6 +61,16 @@ public:
 	
 	UPROPERTY()
 	TMap<FName, FSection> SectionsMap;
+	
+	TMap<int32, int32> PlayersToSection;
+	TMap<int32, int32> PlayersToCamera;
+	TMap<int32, int32> PlayersRailIndex;
+	
+	// Key : Section id
+	// Value : Array of number of rails 
+	TMap<int32, TArray<int32>> JunctionEvents;
+	
+	int32 NumPlayers;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -58,4 +84,6 @@ public:
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* CreateSectionsLinear(int NumSections = 50);
+	
+	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
 };

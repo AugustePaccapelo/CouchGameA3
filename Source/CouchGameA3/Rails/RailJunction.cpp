@@ -70,6 +70,7 @@ void ARailJunction::CreateSplines()
 		if (Point)
 		{
 			Point->Connections &= ~static_cast<int32>(ERailNodeConnection::Front);
+			Point->Direction = ERailJunctionDirection::Left;
 		}
 	}
 
@@ -78,6 +79,7 @@ void ARailJunction::CreateSplines()
 		if (Point)
 		{
 			Point->Connections &= ~static_cast<int32>(ERailNodeConnection::Front);
+			Point->Direction = ERailJunctionDirection::Right;
 		}
 	}
 	
@@ -287,5 +289,6 @@ void ARailJunction::ConnectSubModule(ARailSection* RailSection, ERailJunctionDir
 	for (int RailIndex = 0; RailIndex < NumPoints; ++RailIndex)
 	{
 		ModuleToConnect.Points[RailIndex] = *FirstModulePoints[RailIndex];
+		ModuleToConnect.Points[RailIndex].RailIndex = RailIndex;
 	}
 }
