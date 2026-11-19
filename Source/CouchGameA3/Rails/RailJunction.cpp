@@ -110,6 +110,7 @@ void ARailJunction::CreateSplines()
 		}
 		
 		FRailModulePoint* PointPtr = i < NumLeft ? LeftPoints[PointIndex] : RightPoints[PointIndex];
+		PointPtr->SectionOwner = this;
 		
 		FVector FirstPointPos = PointPtr->PointPosition;
 		
@@ -130,6 +131,7 @@ void ARailJunction::CreateSplines()
 		LastPointPos.Y += MaxSectionWidth * (i < NumLeft ? -1.0f : 1.0f);
 		
 		LastPoint->PointPosition = LastPointPos;
+		LastPoint->SectionOwner = this;
 		
 		if (Spline->GetNumberOfSplinePoints() < 2)
 		{
@@ -193,6 +195,7 @@ void ARailJunction::CreateJunctionsSplines()
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Front);
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Right);
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Left);
+		Modules[0].Points[i].SectionOwner = this;
 		
 		if (RailsIndexSplitting.Contains(i))
 		{
@@ -212,14 +215,6 @@ void ARailJunction::CreateJunctionsSplines()
 			Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Splitting);
 		}
 	}
-	
-	/*
-	for (int i = 1; i < NumModules; ++i)
-	{
-		FRailModule& Module = Modules[i];
-		Module.Points.SetNum(NumRails - NumTotalSplit);
-	}
-	*/
 	
 	LeftModule.Points.SetNum(NumLeftSplit);
 	RightModule.Points.SetNum(NumRightSplit);

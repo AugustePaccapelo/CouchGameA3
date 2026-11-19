@@ -274,7 +274,7 @@ void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoi
 {
 	if (!Point.SectionOwner)
 	{
-		UE_LOG(LogTemp, Error, TEXT("Section owner is null"))
+		UE_LOG(LogTemp, Error, TEXT("Section owner is null for player %d"), PlayerId);
 		return;
 	}
 	

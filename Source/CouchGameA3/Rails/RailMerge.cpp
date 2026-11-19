@@ -75,6 +75,7 @@ void ARailMerge::CreateSplines()
 		FRailModulePoint* FirstPointPtr = i < NumLeft ?
 			&LeftModule.Points[PointIndex] : 
 			&RightModule.Points[PointIndex];
+		FirstPointPtr->SectionOwner = this;
 		
 		FVector FirstPointPos = GetLocalPositionForIndex(0, PointIndex);
 		FirstPointPos.Y += MaxSectionWidth * (i < NumLeft ? -1.0f : 1.0f);
@@ -91,6 +92,7 @@ void ARailMerge::CreateSplines()
 		}
 		
 		FRailModulePoint* LastPointPtr = i < NumLeft ? LeftPoints[PointIndex] : RightPoints[PointIndex];
+		LastPointPtr->SectionOwner = this;
 		
 		FVector LastPointPos = LastPointPtr->PointPosition;
 		
@@ -213,6 +215,8 @@ void ARailMerge::CreateJunctionsSplines()
 
 	for (int i = 0; i < Modules[LastModuleIndex].Points.Num(); ++i)
 	{
+		Modules[LastModuleIndex].Points[i].SectionOwner = this;
+		
 		if (RailsIndexSplitting.Contains(i))
 		{
 			FRailModulePoint* Point = &Modules[LastModuleIndex].Points[i];

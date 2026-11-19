@@ -382,11 +382,6 @@ void ARailSection::CreateSplines()
 				ERailNodeConnection::Right
 			}, true);
 			
-			if (ModuleIndex == NumModules - 1)
-			{
-				UE_LOG(LogTemp, Warning, TEXT("Num dirs last point : %d, rail index %d"), Directions.Num(), RailIndex);
-			}
-			
 			CreateSplinePerConnection(ExposedPoint, Directions, ModuleIndex, RailIndex);
 			
 			// Uncomplete directions
