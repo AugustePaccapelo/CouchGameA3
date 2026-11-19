@@ -6,7 +6,6 @@
 #include "EditorUtilityActor.h"
 #include "RailSection.h"
 #include "Components/SplineMeshComponent.h"
-//#include "IDetailRootObjectCustomization.h"
 #include "RailSectionEditor.generated.h"
 
 
