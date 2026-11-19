@@ -176,6 +176,11 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 		
 		for (TPair<ERailNodeConnection, FRailModulePoint*> PointPair : Point.Points)
 		{
+			if (!RailsIndexChanges.Contains(PointPair.Key))
+			{
+				continue;
+			}
+			
 			int32 ConnectedRailIndex = RailIndex + RailsIndexChanges[PointPair.Key].RailIndexChange;
 			if (ConnectedRailIndex < 0 || ConnectedRailIndex >= RailSection->Modules[0].Points.Num())
 			{

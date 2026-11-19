@@ -88,10 +88,13 @@ public:
 	 * @return The first section
 	 */
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSections(int NumSections = 50);
+	ARailSection* CreateSections(int NumSections = 40);
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSectionsLinear(int NumSections = 50);
+	ARailSection* CreateSectionsLinear(int NumSections = 40);
+	
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	ARailSection* CreateSectionsLinearPhases(int NumSections = 40);
 	
 	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
 };

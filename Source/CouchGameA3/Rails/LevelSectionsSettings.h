@@ -48,7 +48,12 @@ public:
 	TSubclassOf<ARailMerge> RailMerge;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
 	TSoftObjectPtr<USectionDataAsset> SectionsData;
-
+	
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign|Phases")
+	TArray<int32> PhasesSizes;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign|Phases")
+	TArray<TSoftObjectPtr<USectionDataAsset>> PhasesSectionsData;
+	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
 	FVector RailsOffset = FVector::ZeroVector;
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
