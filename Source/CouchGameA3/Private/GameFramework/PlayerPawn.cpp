@@ -56,7 +56,6 @@ float APlayerPawn::TryJump()
 	if (!(CurrentRailStartPoint->Splines.Contains(ERailNodeConnection::Front))) return -PlayerSettings->MovementParameters.JumpCoolDown;
 	
 	float thisJumpDuration = 0;
-
 	if (canJump && PlayerState == EPlayerState::Normal && CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
 	{
 		switch (ChoosenDirection)
@@ -79,6 +78,15 @@ float APlayerPawn::TryJump()
 bool APlayerPawn::NormalJump()
 {
 	//TODO: literally just an animation and a state change
+	if (CurrentDirection != ERailNodeConnection::Front)
+	{
+		return false;
+	}
+	
+	StartHeight = GetActorLocation().Z;
+	CurrentJumpTimer = 0;
+	PlayerState = EPlayerState::NormalJumping;
+	
 	return true;
 }
 
@@ -172,6 +180,8 @@ void APlayerPawn::BeginPlay()
 	SetupRailPoints(RailSubSys->FirstSection->GetModulePoints(0)[PlayerId], ERailNodeConnection::Front);
 	
 	CachedRailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
+	
+	canJump = true;
 }
 
 // Called every frame
@@ -184,8 +194,6 @@ void APlayerPawn::Tick(float DeltaTime)
 	switch (PlayerState)
 	{
 	case EPlayerState::Dead:
-
-
 
 		break;
 	case EPlayerState::SideJumping:
@@ -203,7 +211,9 @@ void APlayerPawn::Tick(float DeltaTime)
 
 		break;
 	case EPlayerState::NormalJumping:
-		CurrentSpeedMod = PlayerSettings->MovementParameters.AirSpeedMod;
+		//CurrentSpeedMod = PlayerSettings->MovementParameters.AirSpeedMod;
+		HandleJump(DeltaTime);
+		break;
 	default:
 		if (CurrentRailStartPoint)
 		{
@@ -275,6 +285,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 				CurrentRailSpline = splines[LeftPriority[i]];
 				CurrentRailStartPoint = RailPoint;
 				CurrentRailEndPoint = points[LeftPriority[i]];
+				CurrentDirection = LeftPriority[i];
 				i = LeftPriority.Num();
 			}
 			i++;
@@ -289,6 +300,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 				CurrentRailSpline = splines[RightPriority[i]];
 				CurrentRailStartPoint = RailPoint;
 				CurrentRailEndPoint = points[RightPriority[i]];
+				CurrentDirection = RightPriority[i];
 				i = RightPriority.Num();
 			}
 			i++;
@@ -303,6 +315,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 				CurrentRailSpline = splines[MiddlePriority[i]];
 				CurrentRailStartPoint = RailPoint;
 				CurrentRailEndPoint = points[MiddlePriority[i]];
+				CurrentDirection = MiddlePriority[i];
 				i = MiddlePriority.Num();
 			}
 			i++;
@@ -362,4 +375,38 @@ void APlayerPawn::TimerIntangible()
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 1);
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(1);
 	PC->bCanShoot = true;
+}
+
+void APlayerPawn::RailHit()
+{
+	PlayerState = EPlayerState::Normal;
+	
+	float ErrorOffset = 50.0f;
+	FVector Dir = FVector::ForwardVector;
+	
+	
+}
+
+void APlayerPawn::HandleJump(float DeltaTime)
+{
+	FVector CurrentLocation = GetActorLocation();
+	
+	CurrentJumpTimer += DeltaTime;
+	float Weight = CurrentJumpTimer / PlayerSettings->MovementParameters.JumpDuration;
+	float HeightOffset = PlayerSettings->MovementParameters.JumpCurve->GetFloatValue(Weight);
+	float Height = StartHeight + HeightOffset * PlayerSettings->MovementParameters.MaxJumpHeight;
+	
+	FVector Dir = FVector::ForwardVector;
+	float Speed = PlayerSettings->MovementParameters.PhaseSpeeds[0];
+	FVector Vel = Dir * Speed;
+	
+	CurrentLocation += Vel * DeltaTime;
+	CurrentLocation.Z = Height;
+	
+	SetActorLocation(CurrentLocation);
+	
+	if (Height < StartHeight)
+	{
+		Die();
+	}
 }

@@ -119,4 +119,13 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
+	
+	virtual void HandleJump(float DeltaTime);
+	ERailNodeConnection CurrentDirection;
+	UFUNCTION(BlueprintCallable)
+	virtual void RailHit();
+	float StartHeight;
+	UPROPERTY()
+	TObjectPtr<UCurveFloat> JumpCurve;
+	float CurrentJumpTimer;
 };

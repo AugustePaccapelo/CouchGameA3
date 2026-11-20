@@ -34,6 +34,10 @@ struct FMovementParameter
 	float MinInputSide = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
 	float MinInputUpDown = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm"))
+	float MaxJumpHeight = 100;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UCurveFloat> JumpCurve;
 };
 
 USTRUCT(BlueprintType)
