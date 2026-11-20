@@ -20,7 +20,12 @@ void USplitCameraSubsystem::PlaceScreenOnSplit(FSplitInfo SplitInfo)
 		NbRailOnScreen += OldNbRailPerScreen[i];
 		if (SlotWidget)
 		{
-			SlotWidget->UpdateSlotSizeAndTranslation(SlotWidget->Slots[i], NewSize, NewTranslation);
+			FVector2D OldS = FVector2D{0,0};
+			FVector2D OldT = FVector2D{0,0};
+			
+			SlotWidget->GetSlotGeometryAndTranslation(SlotWidget->Slots[i], OldS, OldT);
+			OnLerp.Broadcast(OldS, NewSize, OldT, NewTranslation, i);
+			//SlotWidget->UpdateSlotSizeAndTranslation(SlotWidget->Slots[i], NewSize, NewTranslation);
 			if (RenderTargets[i])
 			{
 				RenderTargets[i]->ResizeTarget(NewSize.X, NewSize.Y);

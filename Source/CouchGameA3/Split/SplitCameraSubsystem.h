@@ -12,6 +12,8 @@
  * 
  */
 
+class UTimelineComponent;
+
 USTRUCT(BlueprintType)
 struct FSplitInfo
 {
@@ -20,6 +22,9 @@ struct FSplitInfo
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<int32> NbRailPerScreen;
 };
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_FiveParams(FOnLerp, FVector2D, OldSize, FVector2D, NewSize, FVector2D, OldTrans, FVector2D, NewTrans, int32, index);
+
 
 UCLASS()
 class COUCHGAMEA3_API USplitCameraSubsystem : public UWorldSubsystem
@@ -40,6 +45,7 @@ public:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<TObjectPtr<USceneCaptureComponent2D>> SceneCapts;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<TObjectPtr<UTextureRenderTarget2D>> RenderTargets;
 
@@ -51,4 +57,7 @@ public:
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TMap<int32, int32> PlayersToCamera;
+	
+	UPROPERTY(BlueprintAssignable)
+	FOnLerp OnLerp;
 };

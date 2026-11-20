@@ -10,6 +10,28 @@ class APlayerPawn;
 /**
  * 
  */
+
+
+
+USTRUCT(BlueprintType)
+struct FSlotsParams
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FVector2D OldS = FVector2D(0.0f, 0.0f);	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FVector2D NewS = FVector2D(0.0f, 0.0f);	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FVector2D OldT = FVector2D(0.0f, 0.0f);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FVector2D NewT = FVector2D(0.0f, 0.0f);
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	int32 index = 0; 
+
+};
+
+
 UCLASS()
 class COUCHGAMEA3_API ACouchGameMode : public AGameModeBase
 {
@@ -47,6 +69,9 @@ public:
 	
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	void DisplayEndScreen();
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<FSlotsParams> SlotsInfos;
 
 protected:
 	
