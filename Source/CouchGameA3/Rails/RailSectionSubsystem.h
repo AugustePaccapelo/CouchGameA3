@@ -80,6 +80,21 @@ public:
 	
 	int32 NumPlayers;
 	
+	int32 NumSectionsBehind = 1;
+	int32 NumSectionsAhead = 3;
+	
+	TMap<FName, FSection> SectionsMapToUse;
+	TArray<FName> GeneratedLevel;
+	int32 IndexOfNextSection;
+	
+	float SectionLength;
+	FVector LevelDirection;
+	
+	TSet<int32> SectionsGenerated;
+	
+	UPROPERTY()
+	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
+	
 	// ---------- FUNCTIONS ---------- \\
 	
 	/**
@@ -97,4 +112,6 @@ public:
 	ARailSection* CreateSectionsLinearPhases(int NumSections = 40);
 	
 	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
+	virtual void CheckForSplitEvents(int32 SectionId);
+	virtual void UpdateSectionsActors(int32 SectionId);
 };
