@@ -90,7 +90,7 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 	switch (jumpDirection)
 	{
 	case ERailNodeConnection::Left:
-		if (CurrentRailStartPoint->LeftPoint &&	CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Front))
+		if (CurrentRailStartPoint->LeftPoint &&	CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft))
 		{
 			PlayerState = EPlayerState::SideJumping;
 
@@ -112,7 +112,7 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 		}
 		break;
 	case ERailNodeConnection::Right:
-		if (CurrentRailStartPoint->RightPoint && CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::Front))
+		if (CurrentRailStartPoint->RightPoint && CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight))
 		{
 			PlayerState = EPlayerState::SideJumping;
 
@@ -144,14 +144,24 @@ void APlayerPawn::Die()
 
 	for (int i = 1; i < PlayerSettings->ModulesUntilRespawn; i++)
 	{
-		RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
+		if (RespawnTargetRailPoint && RespawnTargetRailPoint->NextPoint) RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
+		else 
+		{
+			RespawnTargetRailPoint = nullptr;
+		}
 	}
 
 	bool canConnect = false;
 	int i = 0;
 	do
 	{
-		RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
+		if (RespawnTargetRailPoint && RespawnTargetRailPoint->NextPoint) RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
+		else
+		{
+			RespawnTargetRailPoint = nullptr;
+		}
+
+		if (RespawnTargetRailPoint) break;
 
 		TArray<ERailNodeConnection> NeededConnections = { ERailNodeConnection::Front,ERailNodeConnection::Left,ERailNodeConnection::Right };
 		TArray<ERailNodeConnection> Connections = RespawnTargetRailPoint->GetConnectionsAsArray(NeededConnections, true);
@@ -176,6 +186,14 @@ void APlayerPawn::RespawnPlayer()
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 
 	PlayerState = EPlayerState::None;
+
+	if (ResetTimerHandle.IsValid())
+	{
+		ResetTimerHandle.Invalidate();
+	}
+
+	GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
+
 }
 
 // Called when the game starts or when spawned
@@ -205,8 +223,14 @@ void APlayerPawn::Tick(float DeltaTime)
 		//TODO: respawn thingy
 		//if the camera has caught up with the respawn pos then respawn
 
-		SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
-		RespawnPlayer();
+		this->SetActorLocation({ this->GetActorLocation().X, this->GetActorLocation().Y, -1000 });
+
+		if (RespawnTargetRailPoint && RespawnTargetRailPoint->PointPosition.Y > Camera->GetTargetLocation().Y)
+		{
+
+			SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
+			RespawnPlayer();
+		}
 
 		break;
 	case EPlayerState::SideJumping:
