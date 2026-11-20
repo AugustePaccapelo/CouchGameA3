@@ -49,4 +49,6 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FCameraParameter CameraParameters;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TMap<int32, int32> PlayersToCamera;
 };
