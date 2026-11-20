@@ -28,5 +28,6 @@ protected:
 public:	
 	ATunnelActor();
 	
+	UFUNCTION(BlueprintCallable)
 	virtual void CreateShootables();
 };
