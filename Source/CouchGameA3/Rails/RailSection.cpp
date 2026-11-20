@@ -107,6 +107,7 @@ void ARailSection::FetchDevSettings()
 	MeshLength = LoadedSettings->RailMeshLength;
 	RailMeshAxis = LoadedSettings->RailMeshAxis;
 	WallMesh = LoadedSettings->WallMesh.LoadSynchronous();
+	RailChannel = LoadedSettings->RailChannel;
 }
 
 void ARailSection::GiveSectionData(FSection NewSection)
@@ -501,7 +502,13 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 		NewMesh->SetupAttachment(SplinesMeshContainer);
 		NewMesh->SetMobility(EComponentMobility::Movable);
 		NewMesh->SetStaticMesh(RailMesh);
-
+		
+		NewMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		NewMesh->SetCollisionObjectType(RailChannel);
+		NewMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+		NewMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+		NewMesh->SetGenerateOverlapEvents(true);
+		
 		// If the asset don't use the good forward axis
 		NewMesh->SetForwardAxis(RailMeshAxis, false);
 
@@ -512,11 +519,11 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 			EndTangent,
 			false
 		);
-
+		
 		AddInstanceComponent(NewMesh);
 		NewMesh->RegisterComponent();
 		NewMesh->UpdateMesh();
-
+		
 		SplinesMeshs.Add(NewMesh);
 	}
 }

@@ -53,11 +53,19 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 float APlayerPawn::TryJump()
 {
-	if (!(CurrentRailStartPoint->Splines.Contains(ERailNodeConnection::Front))) return -PlayerSettings->MovementParameters.JumpCoolDown;
+	UE_LOG(LogTemp, Warning, TEXT("Input jump"))
+	//if (!(CurrentRailStartPoint->Splines.Contains(ERailNodeConnection::Front))) return -PlayerSettings->MovementParameters.JumpCoolDown;
+	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
+		&& CurrentDirection != ERailNodeConnection::SmallForward)
+	{
+		return -PlayerSettings->MovementParameters.JumpCoolDown;
+	}
 	
 	float thisJumpDuration = 0;
-	if (canJump && PlayerState == EPlayerState::Normal && CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
+	UE_LOG(LogTemp, Warning, TEXT("Test can jump"))
+	if (canJump && PlayerState == EPlayerState::Normal) //&& CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Look for jump"))
 		switch (ChoosenDirection)
 		{
 		case ERailNodeConnection::Left:
@@ -78,8 +86,10 @@ float APlayerPawn::TryJump()
 bool APlayerPawn::NormalJump()
 {
 	//TODO: literally just an animation and a state change
-	if (CurrentDirection != ERailNodeConnection::Front)
+	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
+		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("Cant jump"))
 		return false;
 	}
 	
@@ -225,7 +235,7 @@ void APlayerPawn::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	
 	float OutOfBoundsSpeedMod = 1;
-
+/*
 	if (Camera->GetActorLocation().Y + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().Y)
 	{
 		InputDirection.Y = 1;
@@ -236,7 +246,7 @@ void APlayerPawn::Tick(float DeltaTime)
 		InputDirection.Y = -1;
 		OutOfBoundsSpeedMod += (this->GetActorLocation().Y - (Camera->GetActorLocation().Y + PlayerSettings->MovementParameters.BoundMax)) / 100.0f;
 	}
-
+*/
 	float CurrentSpeedMod = 1;
 
 	switch (PlayerState)
@@ -441,7 +451,39 @@ void APlayerPawn::RailHit()
 	float ErrorOffset = 50.0f;
 	FVector Dir = FVector::ForwardVector;
 	
+	// used as a while loop secured 
+	for (int i = 0; i < 10; ++i)
+	{
+		FVector PointPos = CurrentRailStartPoint->NextPoint->PointPosition;
+		FVector PointWorld = CurrentRailStartPoint->NextPoint->SectionOwner->GetActorTransform().TransformPosition(PointPos);
+		PointWorld -= Dir * ErrorOffset;
+		FVector DirToPlayer = (PointWorld - GetActorLocation()).GetSafeNormal();
+		float DotResult = FVector::DotProduct(Dir, DirToPlayer);
+		
+		if (DotResult > 0)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Found point at index %d"), i)
+			break;
+		}
+		
+		CurrentRailStartPoint = CurrentRailStartPoint->NextPoint;
+	}
 	
+	if (!CurrentRailStartPoint)
+	{
+		return;
+	}
+	
+	TArray<ERailNodeConnection> PointConnection = CurrentRailStartPoint->GetConnectionsAsArray({
+		ERailNodeConnection::Front,
+		ERailNodeConnection::HalfForward,
+		ERailNodeConnection::SmallForward
+	}, true);
+	
+	if (PointConnection.Num() > 0)
+	{
+		SetupRailPoints(CurrentRailStartPoint, PointConnection[0]);
+	}
 }
 
 void APlayerPawn::HandleJump(float DeltaTime)
@@ -462,7 +504,8 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	
 	SetActorLocation(CurrentLocation);
 	
-	if (Height < StartHeight)
+	//if (Height < StartHeight)
+	if (Height < StartHeight - 25.0f)
 	{
 		Die();
 	}
