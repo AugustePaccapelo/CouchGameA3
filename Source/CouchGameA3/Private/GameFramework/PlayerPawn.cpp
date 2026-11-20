@@ -193,16 +193,17 @@ void APlayerPawn::Die()
 		}
 	} while (!canConnect);
 
-	PlayerState = EPlayerState::Dead;
-}
-
-void APlayerPawn::RespawnPlayer()
-{
 	bIsIntangible = true;
 	PC->bCanShoot = false;
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 
+	PlayerState = EPlayerState::Dead;
+}
+
+void APlayerPawn::RespawnPlayer()
+{
+	
 	PlayerState = EPlayerState::None;
 
 	if (ResetTimerHandle.IsValid())
@@ -235,18 +236,22 @@ void APlayerPawn::Tick(float DeltaTime)
 	Super::Tick(DeltaTime);
 	
 	float OutOfBoundsSpeedMod = 1;
-/*
-	if (Camera->GetActorLocation().Y + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().Y)
+
+	if (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X)
 	{
 		InputDirection.Y = 1;
-		OutOfBoundsSpeedMod += ((Camera->GetActorLocation().Y + PlayerSettings->MovementParameters.BoundMin) - this->GetActorLocation().Y) / 100.0f;
+		float x = ((Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin) - this->GetActorLocation().X) / 100.0f;
+		x = FMath::Min(x, 0);
+		OutOfBoundsSpeedMod += log(1 + x) * log(1 + x) * x;
 	}
-	if (Camera->GetActorLocation().Y + PlayerSettings->MovementParameters.BoundMax < this->GetActorLocation().Y)
+	if (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMax < this->GetActorLocation().X)
 	{
 		InputDirection.Y = -1;
-		OutOfBoundsSpeedMod += (this->GetActorLocation().Y - (Camera->GetActorLocation().Y + PlayerSettings->MovementParameters.BoundMax)) / 100.0f;
+		float x = (this->GetActorLocation().X - (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMax)) / 100.0f;
+		x = FMath::Min(x, 0);
+		OutOfBoundsSpeedMod += log(1 + x) * log(1 + x) * x;
 	}
-*/
+
 	float CurrentSpeedMod = 1;
 
 	switch (PlayerState)
@@ -256,9 +261,10 @@ void APlayerPawn::Tick(float DeltaTime)
 		//TODO: respawn thingy
 		//if the camera has caught up with the respawn pos then respawn
 
-		this->SetActorLocation({ this->GetActorLocation().X, this->GetActorLocation().Y, -1000 });
+		//this->SetActorLocation({ this->GetActorLocation().X, this->GetActorLocation().Y, -1000 });
+		this->SetActorLocation(Camera->GetActorLocation());
 
-		if (RespawnTargetRailPoint && RespawnTargetRailPoint->PointPosition.Y > Camera->GetActorLocation().Y)
+		//if (RespawnTargetRailPoint && RespawnTargetRailPoint->PointPosition.X > Camera->GetActorLocation().X)
 		{
 
 			SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
@@ -327,6 +333,8 @@ void APlayerPawn::Tick(float DeltaTime)
 
 		break;
 	}
+
+	InputDirection = { 0,0 };
 }
 
 void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction)
