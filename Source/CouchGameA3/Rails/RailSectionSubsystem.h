@@ -54,6 +54,8 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<TObjectPtr<ARailSection>> RailSections;
 	
+	TQueue<ARailSection*> RailSectionsQueue;
+	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<FRailPath> RailPaths;
 	
@@ -64,6 +66,8 @@ public:
 	TSubclassOf<ATunnelActor> StraightEmptyTunnel;
 	
 	TArray<TObjectPtr<ATunnelActor>> Tunnels;
+	TQueue<ATunnelActor*> TunnelQueue;
+	
 	FVector RailsOffset;
 	
 	UPROPERTY()
@@ -80,8 +84,8 @@ public:
 	
 	int32 NumPlayers;
 	
-	int32 NumSectionsBehind = 1;
-	int32 NumSectionsAhead = 3;
+	int32 NumSectionsLoaded = 6;
+	FVector LastTunnelLocation;
 	
 	TMap<FName, FSection> SectionsMapToUse;
 	TArray<FName> GeneratedLevel;
@@ -94,6 +98,8 @@ public:
 	
 	UPROPERTY()
 	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
+	
+	int32 TunnelCounter = 0;
 	
 	// ---------- FUNCTIONS ---------- \\
 	

@@ -313,7 +313,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 	LevelDirection = FVector::ForwardVector;
 	FRotator Rotation = LevelDirection.Rotation();
 	
-	FVector LastTunnelLocation = StartPosition - LevelDirection * SectionLength;
+	LastTunnelLocation = StartPosition - LevelDirection * SectionLength;
 	FVector StartRails = StartPosition - LevelDirection * SectionLength + RailsOffset;
 	
 	for (int SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
@@ -330,19 +330,10 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 		
 		SectionsMapToUse.Add(SectionToUse, SectionsData[CurrentPhase]->Sections[SectionToUse]);
 		GeneratedLevel.Add(SectionToUse);
-		
-		if (SectionIndex % 2 == 0)
-		{
-			FVector TunnelLocation = LastTunnelLocation + LevelDirection * SectionLength;
-			ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, TunnelLocation, Rotation);
-			Tunnel->CreateShootables();
-			Tunnels.Add(Tunnel);
-			LastTunnelLocation = TunnelLocation;
-		}
 	}
 	
 	IndexOfNextSection = 0;
-	for (int SectionIndex = 0; SectionIndex < NumSectionsBehind + NumSectionsAhead + 1; ++SectionIndex)
+	for (int SectionIndex = 0; SectionIndex < NumSectionsLoaded; ++SectionIndex)
 	{
 		FVector Location = (CurrentLastSection ? CurrentLastSection->GetActorLocation() : StartRails) + LevelDirection * SectionLength;
 		ARailSection* NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
@@ -354,14 +345,29 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 			CurrentLastSection->ConnectModules(NewSection);
 		}
 		
-		RailSections.Push(NewSection);
+		RailSectionsQueue.Enqueue(NewSection);
 		NewSection->SectionId = IndexOfNextSection;
-		SectionsGenerated.Add(IndexOfNextSection);
+		
+		if (SectionIndex == 0 || SectionIndex == 1)
+		{
+			SectionsGenerated.Add(IndexOfNextSection);
+		}
+		
+		//SectionsGenerated.Add(IndexOfNextSection);
 		CurrentLastSection = NewSection;
 		IndexOfNextSection++;
+		
+		if (SectionIndex % 2 == 0)
+		{
+			FVector TunnelLocation = LastTunnelLocation + LevelDirection * SectionLength;
+			ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, TunnelLocation, Rotation);
+			Tunnel->CreateShootables();
+			TunnelQueue.Enqueue(Tunnel);
+			LastTunnelLocation = TunnelLocation;
+		}
 	}
 	
-	FirstSection = RailSections.Num() > 0 ? RailSections[0] : nullptr;
+	FirstSection = RailSectionsQueue.IsEmpty() ? nullptr : *RailSectionsQueue.Peek();
 	return FirstSection;
 }
 
@@ -388,7 +394,8 @@ void URailSectionSubsystem::UpdateSectionsActors(int32 SectionId)
 		return;
 	}
 	UE_LOG(LogTemp, Warning, TEXT("Move section"));
-	ARailSection* SectionToMove = RailSections.Pop();
+	ARailSection* SectionToMove;
+	RailSectionsQueue.Dequeue(SectionToMove);
 	SectionToMove->SetActorLocation(CurrentLastSection->GetActorLocation() + LevelDirection * SectionLength);
 	SectionToMove->GiveSectionData(SectionsMapToUse[GeneratedLevel[IndexOfNextSection]]);
 	SectionToMove->SetupSection();
@@ -398,8 +405,23 @@ void URailSectionSubsystem::UpdateSectionsActors(int32 SectionId)
 	SectionToMove->SectionId = IndexOfNextSection;
 	SectionsGenerated.Add(IndexOfNextSection);
 	CurrentLastSection = SectionToMove;
-	RailSections.Push(SectionToMove);
+	RailSectionsQueue.Enqueue(SectionToMove);
 	IndexOfNextSection++;
+
+	TunnelCounter++;
+	if (TunnelCounter == 2)
+	{
+		TunnelCounter = 0;
+		
+		FVector TunnelLocation = LastTunnelLocation + LevelDirection * SectionLength;
+		ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, TunnelLocation, LevelDirection.Rotation());
+		Tunnel->CreateShootables();
+		TunnelQueue.Enqueue(Tunnel);
+		LastTunnelLocation = TunnelLocation;
+		
+		TunnelQueue.Dequeue(Tunnel);
+		Tunnel->Destroy();
+	}
 }
 
 void URailSectionSubsystem::CheckForSplitEvents(int32 SectionId)
