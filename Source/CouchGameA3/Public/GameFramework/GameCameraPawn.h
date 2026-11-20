@@ -20,7 +20,7 @@ public:
 	TObjectPtr < UPlayerVariablesPrimaryDataAsset> PlayerData;
 
 	UPROPERTY(BlueprintReadOnly, EditAnywhere)
-	TObjectPtr<UCameraComponent> Camera;
+	TObjectPtr<USceneCaptureComponent2D> Camera;
 
 	AGameCameraPawn();
 	

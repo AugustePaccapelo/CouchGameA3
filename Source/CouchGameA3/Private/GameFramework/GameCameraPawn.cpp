@@ -3,6 +3,7 @@
 
 #include "GameFramework/GameCameraPawn.h"
 
+#include "Components/SceneCaptureComponent2D.h"
 #include "CouchGameA3/Backend/Subsystem/CameraSubsystem.h"
 
 // Sets default values
@@ -11,7 +12,7 @@ AGameCameraPawn::AGameCameraPawn()
  	// Set this pawn to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
-	Camera = CreateDefaultSubobject<UCameraComponent>("Camera");
+	Camera = CreateDefaultSubobject<USceneCaptureComponent2D>("Camera");
 }
 
 // Called when the game starts or when spawned

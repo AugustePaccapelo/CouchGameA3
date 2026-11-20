@@ -6,15 +6,23 @@
 #include "RailJunction.h"
 #include "RailSection.h"
 #include "RailMerge.h"
-
-// TODO:
-// TRUC POUR DONNER LES SPLITS A SARAH
-// LISTE DE NOMBRE DE RAIL DE GAUCHE -> DROITE
+#include "Backend/LobbySubsystem.h"
+#include "TunnelActor.h"
 
 ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 {
+	NumPlayers = GetWorld()->GetGameInstance()->GetSubsystem<ULobbySubsystem>()->GetJoinedPlayerCount();
+	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		PlayersToSection.Add(i, -1);
+		PlayersRailIndex.Add(i, -1);
+		PlayersToCamera.Add(i, -1);
+	}
+	
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
+	RailsOffset = Settings->RailsOffset;
 	USectionDataAsset* LoadedSection = Settings->SectionsData.LoadSynchronous();
 	SectionsMap = LoadedSection->Sections;
 	TArray<FSection> TempSections;
@@ -26,7 +34,7 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	
 	FirstSection = nullptr;
 	
-	FirstSection = GetWorld()->SpawnActor<ARailSection>(StartPosition, Rotation);
+	FirstSection = GetWorld()->SpawnActor<ARailSection>(StartPosition + RailsOffset, Rotation);
 	FirstSection->GiveSectionData(TempSections[0]);
 	FirstSection->SetupSection();
 	
@@ -34,14 +42,19 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	float SectionWidth = FirstSection->GetSectionWidth();
 	
 	RailSections.Add(FirstSection);
+	FirstSection->SectionId = 1;
 	
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
+	
+	ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel ,StartPosition, Rotation);
+	Tunnel->CreateShootables();
+	Tunnels.Add(Tunnel);
 	
 	ARailSection* NewSection = nullptr;
 	for (int i = 1; i < 20; ++i)
 	{
-		TMap<FRailPath*, int32> PathToAdd;
-		TArray<FRailPath> TempPaths;
+		TArray<FRailPath> PathsToInsert;
+		TArray<FRailPath> PathsToAppend;
 		
 		int NumPaths = RailPaths.Num();
 		for (int PathIndex = 0; PathIndex < NumPaths; ++PathIndex)
@@ -50,6 +63,14 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			if (Path.bIsPathFinished)
 			{
 				continue;
+			}
+			
+			if (i%2 == 0)
+			{
+				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength - RailsOffset;
+				Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, Location, Rotation);
+				Tunnel->CreateShootables();
+				Tunnels.Add(Tunnel);
 			}
 			
 			if (i == 2 && Path.bIsMainPath)
@@ -66,21 +87,24 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 				Path.LastSection = NewJunction;
 				Path.Direction = ERailJunctionDirection::Front;
 				
-				RailSections.Add(NewSection);
+				RailSections.Add(NewJunction);
+				NewJunction->SectionId = RailSections.Num();
+				JunctionEvents.Add(NewJunction->SectionId, {1, 1, 2});
 				
 				if (NumRails[0] != 0)
 				{
-					TempPaths.Add({
-					NumRails[0], 1, NewJunction, false, ERailJunctionDirection::Left
+					PathsToInsert.Add({
+						NumRails[0], 1, NewJunction, false,
+						ERailJunctionDirection::Left
 					});
-					PathToAdd.Add(&TempPaths.Last(), -1);
 				}
+
 				if (NumRails[2] != 0)
 				{
-					TempPaths.Add({
-					NumRails[2], 1, NewJunction, false, ERailJunctionDirection::Right
+					PathsToAppend.Add({
+						NumRails[2], 1, NewJunction, false,
+						ERailJunctionDirection::Right
 					});
-					PathToAdd.Add(&TempPaths.Last(), 1);
 				}
 			}
 			else if (i == 4)
@@ -97,7 +121,9 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 					TArray<int32> NumRails = NewMerge->GetRailsSeperation();
 					Path.LastSection = NewMerge;
 					Path.Direction = ERailJunctionDirection::Front;
-					RailSections.Add(NewSection);
+					RailSections.Add(NewMerge);
+					NewMerge->SectionId = RailSections.Num();
+					JunctionEvents.Add(NewMerge->SectionId+1, {4});
 					
 					if (NumRails[0] != 0)
 					{
@@ -119,66 +145,51 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 			}
 			else
 			{
-				TSubclassOf<ARailSection> SectionClass = nullptr;
-				switch (Path.NumRails)
+				FVector Offset = FVector::ZeroVector;
+				
+				bool bIsBranche = false;
+				if (Path.Direction == ERailJunctionDirection::Left)
 				{
-				case 1:
-					SectionClass = Settings->MonoRail;
-					break;
-				case 2:
-					SectionClass = Settings->DoubleRail;
-					break;
-				case 3:
-					SectionClass = Settings->RailSectionBis;
-					break;
-				case 4:
-					SectionClass = Settings->RailSection;
-					break;
-				default:
-					SectionClass = nullptr;
+					Offset.Y = -SectionWidth;
+					bIsBranche = true;
 				}
-				if (IsValid(SectionClass))
+				else if (Path.Direction == ERailJunctionDirection::Right)
 				{
-					FVector Offset = FVector::ZeroVector;
-					
-					bool bIsBranche = false;
-					if (Path.Direction == ERailJunctionDirection::Left)
-					{
-						Offset.Y = -SectionWidth;
-						bIsBranche = true;
-					}
-					else if (Path.Direction == ERailJunctionDirection::Right)
-					{
-						Offset.Y = SectionWidth;
-						bIsBranche = true;
-					}
-					
-					FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength + Offset;
-					NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
-					NewSection->GiveSectionData(TempSections[1]);
-					NewSection->SetupSection();
-					
-					if (bIsBranche)
-					{
-						static_cast<ARailJunction*>(Path.LastSection)->ConnectSubModule(NewSection, Path.Direction);
-					}
-					else
-					{
-						Path.LastSection->ConnectModules(NewSection);
-					}
-					
-					Path.NumSections++;
-					Path.LastSection = NewSection;
-					Path.Direction = ERailJunctionDirection::Front;
-					
-					RailSections.Add(NewSection);
+					Offset.Y = SectionWidth;
+					bIsBranche = true;
 				}
+				
+				FVector Location = Path.LastSection->GetActorLocation() + LevelDirection * SectionLength + Offset;
+				NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
+				NewSection->GiveSectionData(TempSections[1]);
+				NewSection->SetupSection();
+				
+				if (bIsBranche)
+				{
+					static_cast<ARailJunction*>(Path.LastSection)->ConnectSubModule(NewSection, Path.Direction);
+				}
+				else
+				{
+					Path.LastSection->ConnectModules(NewSection);
+				}
+				
+				Path.NumSections++;
+				Path.LastSection = NewSection;
+				Path.Direction = ERailJunctionDirection::Front;
+				
+				RailSections.Add(NewSection);
+				NewSection->SectionId = RailSections.Num();
 			}
 		}
 		
-		for (TPair<FRailPath*, int32> Path : PathToAdd)
+		for (const FRailPath& Path : PathsToInsert)
 		{
-			Path.Value == 1 ? RailPaths.Add(*Path.Key) : RailPaths.Insert(*Path.Key, 0); 
+			RailPaths.Insert(Path, 0);
+		}
+
+		for (const FRailPath& Path : PathsToAppend)
+		{
+			RailPaths.Add(Path);
 		}
 		
 		NumPaths = RailPaths.Num();
@@ -196,12 +207,24 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 
 ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 {
+	NumPlayers = GetWorld()->GetGameInstance()->GetSubsystem<ULobbySubsystem>()->GetJoinedPlayerCount();
+	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		PlayersToSection.Add(i, -1);
+		PlayersRailIndex.Add(i, -1);
+		PlayersToCamera.Add(i, -1);
+	}
+	
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
 	USectionDataAsset* LoadedSection = Settings->SectionsData.LoadSynchronous();
 	SectionsMap = LoadedSection->Sections;
 	TArray<FSection> TempSections;
 	SectionsMap.GenerateValueArray(TempSections);
+	
+	RailsOffset = Settings->RailsOffset;
+	StraightEmptyTunnel = Settings->StraightTunnels[0];
 	
 	FVector StartPosition = FVector::ZeroVector;
 	FVector LevelDirection = FVector::ForwardVector;
@@ -211,7 +234,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	
 	FirstSection = GetWorld()->SpawnActor<ARailSection>(
 		//Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)],
-		StartPosition, Rotation);
+		StartPosition + RailsOffset, Rotation);
 	FirstSection->GiveSectionData(TempSections[0]);
 	FirstSection->SetupSection();
 	
@@ -220,14 +243,18 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 	
 	RailSections.Add(FirstSection);
 	
+	FirstSection->SectionId = 1;
+	
 	RailPaths.Add({4, 1, FirstSection, true, ERailJunctionDirection::Front});
 	
+	ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel ,StartPosition, Rotation);
+	Tunnel->CreateShootables();
+	Tunnels.Add(Tunnel);
+	
 	ARailSection* NewSection = nullptr;
-	TSubclassOf<ARailSection> SectionClass = nullptr;
 	ARailSection* LastSection = FirstSection;
 	for (int i = 1; i < NumSections; ++i)
 	{
-		SectionClass = Settings->RailsSections[FMath::RandRange(0, Settings->RailsSections.Num() - 1)];
 		FVector Location = LastSection->GetActorLocation() + LevelDirection * SectionLength;
 		NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
 		NewSection->GiveSectionData(TempSections[1]);
@@ -237,7 +264,145 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinear(int NumSections)
 
 		LastSection = NewSection;
 		RailSections.Add(NewSection);
+		NewSection->SectionId = RailSections.Num();
+		
+		if (i%2 == 0)
+		{
+			FVector TunnelLocation = LastSection->GetActorLocation() - RailsOffset;
+			Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, TunnelLocation, Rotation);
+			Tunnel->CreateShootables();
+			Tunnels.Add(Tunnel);
+		}
 	}
 	
 	return FirstSection;
+}
+
+ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
+{
+	NumPlayers = GetWorld()->GetGameInstance()->GetSubsystem<ULobbySubsystem>()->GetJoinedPlayerCount();
+	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		PlayersToSection.Add(i, -1);
+		PlayersRailIndex.Add(i, -1);
+		PlayersToCamera.Add(i, -1);
+	}
+	
+	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
+	
+	TArray<int32> PhaseSize = Settings->PhasesSizes;
+	
+	TArray<TObjectPtr<USectionDataAsset>> SectionsData;
+	for (TSoftObjectPtr<USectionDataAsset> SoftData : Settings->PhasesSectionsData)
+	{
+		SectionsData.Add(SoftData.LoadSynchronous());
+	}
+	
+	RailsOffset = Settings->RailsOffset;
+	StraightEmptyTunnel = Settings->StraightTunnels[0];
+	
+	float SectionLength = Settings->SectionLength * 100;
+	float SectionWidth = Settings->MaxSectionWidth * 100;
+	
+	int CurrentPhase = -1;
+	TArray<FName> SectionsName;
+	int SumSections = 0;
+	
+	FVector StartPosition = FVector::ZeroVector + RailsOffset;
+	FVector LevelDirection = FVector::ForwardVector;
+	FRotator Rotation = LevelDirection.Rotation();
+	
+	FVector LastPosition = StartPosition - LevelDirection * SectionLength;
+	
+	for (int SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
+	{
+		if (SectionIndex % 2 == 0)
+		{
+			FVector TunnelLocation = LastPosition - RailsOffset;
+			ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, TunnelLocation, Rotation);
+			Tunnel->CreateShootables();
+			Tunnels.Add(Tunnel);
+		}
+		
+		if (SectionIndex >= SumSections && CurrentPhase+1 < PhaseSize.Num())
+		{
+			CurrentPhase++;
+			SumSections += PhaseSize[CurrentPhase];
+			SectionsData[CurrentPhase]->Sections.GenerateKeyArray(SectionsName);
+		}
+		
+		int RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+		FName SectionToUse = SectionsName[RandomSectionIndex];
+		
+		FVector Location = LastPosition + LevelDirection * SectionLength;
+		ARailSection* NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
+		NewSection->GiveSectionData(SectionsData[CurrentPhase]->Sections[SectionToUse]);
+		NewSection->SetupSection();
+
+		if (SectionIndex > 0)
+		{
+			RailSections[SectionIndex - 1]->ConnectModules(NewSection);
+		}
+		
+		LastPosition = Location;
+		RailSections.Add(NewSection);
+		NewSection->SectionId = RailSections.Num();
+	}
+	
+	FirstSection = RailSections.Num() > 0 ? RailSections[0] : nullptr;
+	return FirstSection;
+}
+
+void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point)
+{
+	if (!Point.SectionOwner)
+	{
+		UE_LOG(LogTemp, Error, TEXT("Section owner is null for player %d"), PlayerId);
+		return;
+	}
+	
+	int SectionId = Point.SectionOwner->SectionId;
+	PlayersToSection[PlayerId] = SectionId;
+	PlayersRailIndex[PlayerId] = Point.RailIndex;
+	
+	if (!JunctionEvents.Contains(SectionId) || EventsTriggered.Contains(SectionId))
+	{
+		return;
+	}
+	
+	for (int LoopPlayerId = 0; LoopPlayerId < NumPlayers; ++LoopPlayerId)
+	{
+		if (PlayersToSection[LoopPlayerId] != SectionId)
+		{
+			return;
+		}
+		
+		int RailIndex = PlayersRailIndex[LoopPlayerId];
+		int Sum = 0;
+		for (int i = 0; i < JunctionEvents[SectionId].Num(); ++i)
+		{
+			Sum += JunctionEvents[SectionId][i];
+			
+			if (RailIndex < Sum)
+			{
+				PlayersToCamera[LoopPlayerId] = i;
+				break;
+			}
+		}
+	}
+	
+	FJunctionInfos Info;
+	Info.Rails = JunctionEvents[SectionId];
+	Info.PlayersToCamera = PlayersToCamera;
+	
+	for (int i = 0; i < NumPlayers; ++i)
+	{
+		PlayersToCamera[i] = -1;
+		PlayersRailIndex[i] = -1;
+		PlayersToSection[i] = -1;
+	}
+	
+	EventsTriggered.Add(SectionId);
+	OnJunctionEvent.Broadcast(Info);
 }

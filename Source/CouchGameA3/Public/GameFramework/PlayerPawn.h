@@ -10,16 +10,17 @@
 #include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
+class URailSectionSubsystem;
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
 
 enum class EPlayerState
 {
 	None,
+	Normal,
 	NormalJumping,
 	SideJumping,
-	Dead,
-	Respawning
+	Dead
 };
 
 UCLASS()
@@ -35,6 +36,14 @@ public:
 	TObjectPtr<FRailModulePoint> CurrentRailStartPoint;
 	TObjectPtr<FRailModulePoint> CurrentRailEndPoint;
 
+	TObjectPtr<FRailModulePoint> RespawnTargetRailPoint;
+
+	UPROPERTY()
+	TObjectPtr<URailSectionSubsystem> CachedRailSubsystem;
+	int32 PlayerId;
+	UPROPERTY()
+	TObjectPtr<APC_ShootRail> PC;
+	
 	UPROPERTY()
 	TArray<ERailNodeConnection> LeftPriority;
 	UPROPERTY()
@@ -49,7 +58,14 @@ public:
 	ERailNodeConnection ChoosenDirection;
 	ERailNodeConnection CurrentJumpDirection;
 
-	EPlayerState PlayerState;
+	EPlayerState PlayerState = EPlayerState::Normal;
+
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool canJump;
+
+	FVector SideJumpStart;
+	FVector SideJumpEnd;
+	float SideJumpAlpha;
 
 	float SplineAdvencementThisTick;
 	int currentGamePhase;
@@ -59,6 +75,8 @@ public:
 	UPROPERTY(EditAnywhere)
 	FVector PosOffset = FVector::ZeroVector;
 	
+	FTimerHandle ResetTimerHandle;
+
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
@@ -77,11 +95,18 @@ public:
 	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 
 	UFUNCTION(BlueprintCallable)
-	virtual void TryJump();
+	virtual float TryJump();
 
-	virtual void NormalJump();
+	virtual bool NormalJump();
 
-	virtual void SideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
+	virtual bool SideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
+
+
+	UFUNCTION(BlueprintCallable)
+	virtual void Die();
+
+	UFUNCTION(BlueprintCallable)
+	void RespawnPlayer();
 
 	virtual float GetScore_Implementation() override;
 	

@@ -4,6 +4,7 @@
 
 #include "CoreMinimal.h"
 #include "CouchGameA3/UI/SlotCrosshair.h"
+#include "Data/PlayerVariablesPrimaryDataAsset.h"
 #include "Subsystems/WorldSubsystem.h"
 #include "SplitCameraSubsystem.generated.h"
 
@@ -36,5 +37,16 @@ public:
 	
 	UFUNCTION(BlueprintCallable)
 	void PlaceScreenOnSplit(FSplitInfo SplitInfo);
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<TObjectPtr<USceneCaptureComponent2D>> SceneCapts;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TArray<TObjectPtr<UTextureRenderTarget2D>> RenderTargets;
+
+	UFUNCTION(BlueprintCallable)
+	void SetRenderTargets();
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FCameraParameter CameraParameters;
 	
 };

@@ -20,10 +20,12 @@ struct FMovementParameter
 	float BackwardSpeed = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
 	float AirSpeedMod = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the basic jump"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the basic jump", ClampMin = "0.01"))
 	float JumpDuration = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump", ClampMin = "0.01"))
 	float SideJumpDuration = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "cooldown after landing until you can jump again", ClampMin = "0.01"))
+	float JumpCoolDown = 0.1f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "minimum distance from cam"))
 	float BoundMin = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "maximum distance from cam"))
@@ -34,6 +36,13 @@ struct FMovementParameter
 	float MinInputUpDown = 1.0f;
 };
 
+USTRUCT(BlueprintType)
+struct FCameraParameter
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "FOV for each screen possible based on number of rails"))
+	TMap<int32, float> FOVParameters;
+};
 
 /**
  * 
@@ -43,6 +52,10 @@ class COUCHGAMEA3_API UPlayerVariablesPrimaryDataAsset : public UPrimaryDataAsse
 {
 	GENERATED_BODY()
 public :
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "invincibility time on respawn", ClampMin = "0"), Category = "Respawn")
+	float RespawnInvincibilityTime = 2;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "how many modules will pass before the player respawns", ClampMin = "0", ClampMax = "10"), Category = "Respawn")
+	int ModulesUntilRespawn = 1;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FShootParameter ShootParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -53,4 +66,6 @@ public :
 	float ScoreToLoose;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Time during which the player is intangible"), Category="Shooted")
 	float IntangibleTimer;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FCameraParameter CameraParameters;
 };

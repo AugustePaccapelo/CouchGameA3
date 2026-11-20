@@ -8,7 +8,7 @@ void USlotCrosshair::UpdateSlotSizeAndTranslation_Implementation(USizeBox* SlotT
 	
 }
 
-void USlotCrosshair::GetSlotGeometryAndTranslation_Implementation(FVector2D& SlotGeometry, FVector2D& Translation)
+void USlotCrosshair::GetSlotGeometryAndTranslation_Implementation(USizeBox* SlotToGet, FVector2D& SlotGeometry, FVector2D& Translation)
 {
 	return; 
 }

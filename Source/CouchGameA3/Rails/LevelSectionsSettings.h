@@ -7,6 +7,7 @@
 #include "Components/SplineMeshComponent.h"
 #include "LevelSectionsSettings.generated.h"
 
+class ATunnelActor;
 class ARailMerge;
 class URailSectionsDataAsset;
 class USectionDataAsset;
@@ -38,26 +39,23 @@ public:
 	float RailMeshLength;
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
+	TSoftObjectPtr<UStaticMesh> WallMesh;
 	
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TSubclassOf<ARailSection> RailSection;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TSubclassOf<ARailSection> RailSectionBis;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
 	TSubclassOf<ARailJunction> RailJunction;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TSubclassOf<ARailSection> MonoRail;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TSubclassOf<ARailSection> DoubleRail;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
 	TSubclassOf<ARailMerge> RailMerge;
-	
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TSoftObjectPtr<URailSectionsDataAsset> RailsData;
-	
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
 	TSoftObjectPtr<USectionDataAsset> SectionsData;
 	
-	UPROPERTY(Config, EditAnywhere, Category = "Sections")
-	TArray<TSubclassOf<ARailSection>> RailsSections;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign|Phases")
+	TArray<int32> PhasesSizes;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign|Phases")
+	TArray<TSoftObjectPtr<USectionDataAsset>> PhasesSectionsData;
+	
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
+	FVector RailsOffset = FVector::ZeroVector;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
+	TArray<TSubclassOf<ATunnelActor>> StraightTunnels;
 };

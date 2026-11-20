@@ -7,6 +7,7 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "RailSectionSubsystem.generated.h"
 
+class ATunnelActor;
 class ARailSection;
 
 USTRUCT(Blueprintable)
@@ -23,6 +24,19 @@ struct FRailPath
 	bool bIsPathFinished = false;
 };
 
+USTRUCT(Blueprintable)
+struct FJunctionInfos
+{
+	GENERATED_BODY()
+	
+	TArray<int32> Rails;
+	
+	// Camera 0 far left and max 3 far right
+	TMap<int32, int32> PlayersToCamera;
+};
+
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnJunctionEvent, FJunctionInfos, SplitInfos);
+
 /**
  * 
  */
@@ -34,6 +48,9 @@ class COUCHGAMEA3_API URailSectionSubsystem : public UWorldSubsystem
 	// ---------- VARIABLES ---------- \\
 	
 public:
+	UPROPERTY(BlueprintAssignable, Category = "Events") 
+	FOnJunctionEvent OnJunctionEvent; 
+	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TArray<TObjectPtr<ARailSection>> RailSections;
 	
@@ -44,7 +61,24 @@ public:
 	TObjectPtr<ARailSection> FirstSection;
 	
 	UPROPERTY()
+	TSubclassOf<ATunnelActor> StraightEmptyTunnel;
+	
+	TArray<TObjectPtr<ATunnelActor>> Tunnels;
+	FVector RailsOffset;
+	
+	UPROPERTY()
 	TMap<FName, FSection> SectionsMap;
+	
+	TMap<int32, int32> PlayersToSection;
+	TMap<int32, int32> PlayersToCamera;
+	TMap<int32, int32> PlayersRailIndex;
+	
+	// Key : Section id
+	// Value : Array of number of rails 
+	TMap<int32, TArray<int32>> JunctionEvents;
+	TSet<int32> EventsTriggered;
+	
+	int32 NumPlayers;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -54,8 +88,13 @@ public:
 	 * @return The first section
 	 */
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSections(int NumSections = 50);
+	ARailSection* CreateSections(int NumSections = 40);
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSectionsLinear(int NumSections = 50);
+	ARailSection* CreateSectionsLinear(int NumSections = 40);
+	
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	ARailSection* CreateSectionsLinearPhases(int NumSections = 40);
+	
+	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
 };

@@ -28,7 +28,7 @@ void ARailJunction::PostEditChangeProperty(struct FPropertyChangedEvent& Propert
 		Modify();
 		
 		bBuildSection = false;
-		
+
 		FetchDevSettings();
 
 		if (!FetchSectionData())
@@ -65,6 +65,24 @@ void ARailJunction::PrepareArrays()
 
 void ARailJunction::CreateSplines()
 {
+	for (FRailModulePoint* Point : LeftPoints)
+	{
+		if (Point)
+		{
+			Point->Connections &= ~static_cast<int32>(ERailNodeConnection::Front);
+			Point->Direction = ERailJunctionDirection::Left;
+		}
+	}
+
+	for (FRailModulePoint* Point : RightPoints)
+	{
+		if (Point)
+		{
+			Point->Connections &= ~static_cast<int32>(ERailNodeConnection::Front);
+			Point->Direction = ERailJunctionDirection::Right;
+		}
+	}
+	
 	Super::CreateSplines();
 	
 	// Assign & place splines for junctions
@@ -76,7 +94,13 @@ void ARailJunction::CreateSplines()
 		// Do first the left rails, when finished do the right rails
 		int PointIndex = i < NumLeft ? i : i - NumLeft;
 		
-		int SplineIndex = i < NumLeft ? i : NumRails - NumRight + i - NumLeft;
+		int SplineIndex = i < NumLeft ? i : NumRails + i;
+		
+		if (!JunctionsSplines.IsValidIndex(SplineIndex))
+		{
+			continue;
+		}
+		
 		USplineComponent* Spline = JunctionsSplines[SplineIndex];
 		
 		if (!IsValid(Spline))
@@ -86,6 +110,7 @@ void ARailJunction::CreateSplines()
 		}
 		
 		FRailModulePoint* PointPtr = i < NumLeft ? LeftPoints[PointIndex] : RightPoints[PointIndex];
+		PointPtr->SectionOwner = this;
 		
 		FVector FirstPointPos = PointPtr->PointPosition;
 		
@@ -106,6 +131,7 @@ void ARailJunction::CreateSplines()
 		LastPointPos.Y += MaxSectionWidth * (i < NumLeft ? -1.0f : 1.0f);
 		
 		LastPoint->PointPosition = LastPointPos;
+		LastPoint->SectionOwner = this;
 		
 		if (Spline->GetNumberOfSplinePoints() < 2)
 		{
@@ -148,12 +174,29 @@ void ARailJunction::CreateJunctionsSplines()
 {
 	const int NumTotalSplit = RailsIndexSplitting.Num();
 	
+	for (TPair<int, ERailJunctionDirection> SplitPair : RailsIndexSplitting)
+	{
+		if (SplitPair.Value == ERailJunctionDirection::Right)
+		{
+			NumRightSplit++;
+		}
+		else
+		{
+			NumLeftSplit++;
+		}
+	}
+	
+	int BaseNum = Modules[0].Points.Num();
+	Modules[0].Points.SetNum(NumLeftSplit + NumRightSplit + BaseNum);
+	
 	for (int i = 0; i < Modules[0].Points.Num(); ++i)
 	{
 		// Remove connection to make it by hand later so it's well aligned
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Front);
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Right);
 		Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Left);
+		Modules[0].Points[i].SectionOwner = this;
+		Modules[0].Points[i].RailIndex = i;
 		
 		if (RailsIndexSplitting.Contains(i))
 		{
@@ -161,12 +204,10 @@ void ARailJunction::CreateJunctionsSplines()
 			
 			if (RailsIndexSplitting[i] == ERailJunctionDirection::Right)
 			{
-				NumRightSplit++;
 				RightPoints.Add(&Modules[0].Points[i]);
 			}
 			else
 			{
-				NumLeftSplit++;
 				LeftPoints.Add(&Modules[0].Points[i]);
 			}
 		}
@@ -174,12 +215,6 @@ void ARailJunction::CreateJunctionsSplines()
 		{
 			Modules[0].Points[i].Connections &= ~static_cast<int32>(ERailNodeConnection::Splitting);
 		}
-	}
-	
-	for (int i = 1; i < NumModules; ++i)
-	{
-		FRailModule& Module = Modules[i];
-		Module.Points.SetNum(NumRails - NumTotalSplit);
 	}
 	
 	LeftModule.Points.SetNum(NumLeftSplit);
@@ -211,7 +246,7 @@ void ARailJunction::FixModule()
 			NextPoint->PointPosition,
 			Spline
 		);
-		
+
 		Point.Splines.Add(ERailNodeConnection::Front, Spline);
 		Point.Points.Add(ERailNodeConnection::Front, NextPoint);
 		Point.NextPoint = NextPoint;
@@ -250,5 +285,6 @@ void ARailJunction::ConnectSubModule(ARailSection* RailSection, ERailJunctionDir
 	for (int RailIndex = 0; RailIndex < NumPoints; ++RailIndex)
 	{
 		ModuleToConnect.Points[RailIndex] = *FirstModulePoints[RailIndex];
+		ModuleToConnect.Points[RailIndex].RailIndex = RailIndex;
 	}
 }

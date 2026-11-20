@@ -6,6 +6,7 @@
 #include "Backend/Subsystem/CameraSubsystem.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Kismet/GameplayStatics.h"
+#include "Split/SplitCameraSubsystem.h"
 #include "UI/Crosshair.h"
 
 
@@ -22,26 +23,50 @@ void APC_ShootRail::BeginPlay()
 
 FHitResult APC_ShootRail::CalculateLineTrace()
 {
+	USceneCaptureComponent2D* Camera = GetWorld()->GetSubsystem<USplitCameraSubsystem>()->SceneCapts[0];
 	FHitResult Hit;
 	FVector2D ViewportGeo = UWidgetLayoutLibrary::GetViewportWidgetGeometry(GetWorld()).GetLocalSize();
 	
 	FVector2D CursorScreenPos = FVector2D(0,0);
+	FVector2D CursorScreenPosNorm = FVector2D(0,0);
 	FVector Start = FVector(0,0,0);
 	FVector End = FVector(0,0,0);
+	FVector2D SlotSize = FVector2D(0,0);
+	FVector2D SlotTranslation = FVector2D(0,0);
 	if (HUDShootRail)
 	{
-		CursorScreenPos = (HUDShootRail->CrossHair->RenderTransform.Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)))
-		/ViewportGeo* UWidgetLayoutLibrary::GetViewportSize(GetWorld());
+		CursorScreenPos = (HUDShootRail->CrossHair->GetRenderTransform().Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)));
+		HUDShootRail->SlotCrosshair->GetSlotGeometryAndTranslation(HUDShootRail->SlotCrosshair->Slots[0], SlotSize, SlotTranslation); 
+		
+		CursorScreenPosNorm = ((CursorScreenPos - SlotTranslation) / SlotSize);
+		
+		//ViewportGeo* UWidgetLayoutLibrary::GetViewportSize(GetWorld());
 	}
 	
-	UGameplayStatics::DeprojectScreenToWorld(UGameplayStatics::GetPlayerController(GetWorld(),0), CursorScreenPos, Start, End);
+	UGameplayStatics::DeprojectSceneCaptureComponentToWorld(Camera, CursorScreenPosNorm, Start, End);
+	
+	//OLD DEPROJECT WITH CAMERA
+	//UGameplayStatics::DeprojectScreenToWorld(UGameplayStatics::GetPlayerController(GetWorld(),0), CursorScreenPos, Start, End);
 	
 	End = Start + (End * 10000);
-	FCollisionQueryParams ColisionIgnoreParam; 
-	ColisionIgnoreParam.AddIgnoredActor(GetPawn());
-	
-		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToShoot, ColisionIgnoreParam);
-		//DrawDebugLine(GetWorld(), Start, End, FColor::Yellow, true, 50);
+	FCollisionQueryParams CollisionIgnoreParam; 
+	CollisionIgnoreParam.AddIgnoredActor(GetPawn());
+		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToDetect, CollisionIgnoreParam);
+		DrawDebugLine(GetWorld(), Start, End, FColor::Yellow, true, 50);
 	return Hit;
 
+}
+
+
+FHitResult APC_ShootRail::CalculateSphereTrace(FVector Position, float Radius)
+{
+	FHitResult Hit;
+	FCollisionShape Shape = FCollisionShape::MakeSphere(Radius);
+	FQuat Rotation = FQuat(0);
+	
+	FCollisionQueryParams CollisionIgnoreParam; 
+	CollisionIgnoreParam.AddIgnoredActor(GetPawn());
+	GetWorld()->SweepSingleByChannel(Hit, Position, Position, Rotation, ChannelToShoot, Shape, CollisionIgnoreParam);
+	
+	return Hit;
 }

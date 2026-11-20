@@ -6,14 +6,6 @@
 #include "RailSection.h"
 #include "RailJunction.generated.h"
 
-UENUM(BlueprintType, Category="Rails")
-enum class ERailJunctionDirection : uint8
-{
-	Left,
-	Right,
-	Front UMETA(Hidden)
-};
-
 /**
  * 
  */
