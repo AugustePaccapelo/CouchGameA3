@@ -38,6 +38,8 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void PlaceScreenOnSplit(FSplitInfo SplitInfo);
 	
+	virtual void OnWorldBeginPlay(UWorld& InWorld) override;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TArray<TObjectPtr<USceneCaptureComponent2D>> SceneCapts;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
