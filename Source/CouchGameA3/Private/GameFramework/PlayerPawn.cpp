@@ -462,7 +462,6 @@ void APlayerPawn::RailHit()
 		
 		if (DotResult > 0)
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Found point at index %d"), i)
 			break;
 		}
 		
