@@ -28,6 +28,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	TArray<FSection> TempSections;
 	SectionsMap.GenerateValueArray(TempSections);
 	
+	StraightEmptyTunnel = Settings->StraightTunnels[0];
+	
 	FVector StartPosition = FVector::ZeroVector;
 	FVector LevelDirection = FVector::ForwardVector;
 	FRotator Rotation = LevelDirection.Rotation();
