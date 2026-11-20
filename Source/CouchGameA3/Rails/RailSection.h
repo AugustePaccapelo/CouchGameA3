@@ -162,6 +162,7 @@ protected:
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> WallMesh;
+	TEnumAsByte<ECollisionChannel> RailChannel;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;
