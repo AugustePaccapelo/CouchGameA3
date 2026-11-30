@@ -38,6 +38,8 @@ struct FMovementParameter
 	float MaxJumpHeight = 100;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UCurveFloat> JumpCurve;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm", ToolTip="Distance offset allowed to get back up on rails"))
+	float JumpDistanceError = 50.0f;
 };
 
 USTRUCT(BlueprintType)

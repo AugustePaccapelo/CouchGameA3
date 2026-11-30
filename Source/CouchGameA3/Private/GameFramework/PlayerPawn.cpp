@@ -607,7 +607,6 @@ void APlayerPawn::RailHit()
 {
 	PlayerState = EPlayerState::Normal;
 	
-	float ErrorOffset = 50.0f;
 	FVector Dir = FVector::ForwardVector;
 	
 	// used as a while loop secured 
@@ -615,7 +614,7 @@ void APlayerPawn::RailHit()
 	{
 		FVector PointPos = CurrentRailStartPoint->NextPoint->PointPosition;
 		FVector PointWorld = CurrentRailStartPoint->NextPoint->SectionOwner->GetActorTransform().TransformPosition(PointPos);
-		PointWorld -= Dir * ErrorOffset;
+		PointWorld -= Dir * PlayerSettings->MovementParameters.JumpDistanceError;
 		FVector DirToPlayer = (PointWorld - GetActorLocation()).GetSafeNormal();
 		float DotResult = FVector::DotProduct(Dir, DirToPlayer);
 		
