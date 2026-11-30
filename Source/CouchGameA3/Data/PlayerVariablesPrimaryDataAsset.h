@@ -72,4 +72,6 @@ public :
 	float IntangibleTimer;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FCameraParameter CameraParameters;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"))
+	float RespawnDelay = 2.0f;
 };

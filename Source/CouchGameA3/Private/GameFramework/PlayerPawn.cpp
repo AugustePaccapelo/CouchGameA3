@@ -158,6 +158,35 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 
 void APlayerPawn::Die()
 {
+	bIsIntangible = true;
+	PC->bCanShoot = false;
+	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
+	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
+
+	PlayerState = EPlayerState::Dead;
+}
+
+void APlayerPawn::RespawnPlayer()
+{
+	GetWorldTimerManager().ClearTimer(RespawnTimerHandle);
+	
+	FindRespawnPoint();
+	
+	SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
+	
+	PlayerState = EPlayerState::Normal;
+
+	if (ResetTimerHandle.IsValid())
+	{
+		ResetTimerHandle.Invalidate();
+	}
+
+	GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
+
+}
+
+void APlayerPawn::FindRespawnPoint()
+{
 	RespawnTargetRailPoint = CurrentRailStartPoint;
 
 	for (int i = 1; i < PlayerSettings->ModulesUntilRespawn; i++)
@@ -173,14 +202,21 @@ void APlayerPawn::Die()
 	int i = 0;
 	do
 	{
+		UE_LOG(LogTemp, Warning, TEXT("While iteration"))
 		if (RespawnTargetRailPoint && RespawnTargetRailPoint->NextPoint) RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
 		else
 		{
 			RespawnTargetRailPoint = nullptr;
 		}
 
-		if (RespawnTargetRailPoint) break;
+		//if (RespawnTargetRailPoint) break;
 
+		if (!RespawnTargetRailPoint)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Respawn failed, giving up for player %d"), PlayerId);
+			break;
+		}
+		
 		TArray<ERailNodeConnection> NeededConnections = { ERailNodeConnection::Front,ERailNodeConnection::Left,ERailNodeConnection::Right };
 		TArray<ERailNodeConnection> Connections = RespawnTargetRailPoint->GetConnectionsAsArray(NeededConnections, true);
 
@@ -191,28 +227,22 @@ void APlayerPawn::Die()
 				if (RespawnTargetRailPoint->Points[Connection]->GetConnectionsAsArray(NeededConnections, true).Num() > 0) canConnect = true;
 			}
 		}
+		
+		i++;
+		if (i >= 100)
+		{
+			UE_LOG(LogTemp, Warning, TEXT("Too many iteration."))
+			break;
+		}
 	} while (!canConnect);
-
-	bIsIntangible = true;
-	PC->bCanShoot = false;
-	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
-	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
-
-	PlayerState = EPlayerState::Dead;
-}
-
-void APlayerPawn::RespawnPlayer()
-{
-	
-	PlayerState = EPlayerState::None;
-
-	if (ResetTimerHandle.IsValid())
+	if (canConnect)
 	{
-		ResetTimerHandle.Invalidate();
+		UE_LOG(LogTemp, Warning, TEXT("Found a point"))
 	}
-
-	GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
-
+	else
+	{
+		UE_LOG(LogTemp, Warning, TEXT("No point"))
+	}
 }
 
 // Called when the game starts or when spawned
@@ -265,11 +295,15 @@ void APlayerPawn::Tick(float DeltaTime)
 		this->SetActorLocation(Camera->GetActorLocation());
 
 		//if (RespawnTargetRailPoint && RespawnTargetRailPoint->PointPosition.X > Camera->GetActorLocation().X)
+		//{
+			//RespawnPlayer();
+		//}
+		
+		if (!GetWorldTimerManager().IsTimerActive(RespawnTimerHandle))
 		{
-
-			SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
-			RespawnPlayer();
+			GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnDelay);
 		}
+		
 
 		break;
 	case EPlayerState::SideJumping:

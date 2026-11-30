@@ -22,7 +22,8 @@ public class RailTool : ModuleRules
 			"UnrealEd",
 			"EditorSubsystem",
 			"Slate",
-			"SlateCore"
+			"SlateCore",
+			"SequencerCore"
 		});
 	}
 }

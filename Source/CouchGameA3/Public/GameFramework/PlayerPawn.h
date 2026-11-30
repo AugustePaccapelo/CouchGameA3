@@ -76,7 +76,8 @@ public:
 	FVector PosOffset = FVector::ZeroVector;
 	
 	FTimerHandle ResetTimerHandle;
-
+	FTimerHandle RespawnTimerHandle;
+	
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
@@ -107,7 +108,9 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void RespawnPlayer();
-
+	UFUNCTION(BlueprintCallable)
+	void FindRespawnPoint();
+	
 	virtual float GetScore_Implementation() override;
 	
 	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
