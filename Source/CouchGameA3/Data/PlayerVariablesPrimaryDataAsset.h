@@ -60,6 +60,8 @@ public :
 	float RespawnInvincibilityTime = 2;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "how many modules will pass before the player respawns", ClampMin = "0", ClampMax = "10"), Category = "Respawn")
 	int ModulesUntilRespawn = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"), Category="Respawn")
+	float RespawnDelay = 2.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FShootParameter ShootParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
@@ -72,6 +74,4 @@ public :
 	float IntangibleTimer;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FCameraParameter CameraParameters;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"))
-	float RespawnDelay = 2.0f;
 };

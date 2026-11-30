@@ -10,6 +10,21 @@
 #include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
+#define CHECK_PTR(Pointer) { \
+	if (!Pointer) { \
+		UE_LOG(LogTemp, Error, TEXT("%hs : %d : %s is null."), \
+		__FILE__, __LINE__, TEXT(#Pointer)); \
+		return; \
+	} \
+}
+#define CHECK_PTR_UOBJECT(Pointer) { \
+	if (!IsValid(Pointer)) { \
+		UE_LOG(LogTemp, Error, TEXT("%hs : %d : %s is null."), \
+		__FILE__, __LINE__, TEXT(#Pointer)); \
+		return; \
+	} \
+}
+
 class URailSectionSubsystem;
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
@@ -20,7 +35,8 @@ enum class EPlayerState
 	Normal,
 	NormalJumping,
 	SideJumping,
-	Dead
+	Dead,
+	Respawning
 };
 
 UCLASS()
@@ -77,6 +93,7 @@ public:
 	
 	FTimerHandle ResetTimerHandle;
 	FTimerHandle RespawnTimerHandle;
+	FTimerHandle FinishRespawnTimerHandle;
 	
 	// Sets default values for this pawn's properties
 	APlayerPawn();
@@ -110,6 +127,12 @@ public:
 	void RespawnPlayer();
 	UFUNCTION(BlueprintCallable)
 	void FindRespawnPoint();
+	UFUNCTION(BlueprintCallable)
+	void RespawnMovements(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	float ComputeSpeedBoundsMultiplier();
+	UFUNCTION(BlueprintCallable)
+	void FinishRespawn();
 	
 	virtual float GetScore_Implementation() override;
 	
