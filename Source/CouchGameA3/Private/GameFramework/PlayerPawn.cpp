@@ -7,6 +7,8 @@
 #include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "..\Rails/RailSectionSubsystem.h"
+#include "Backend/CouchUtilities.h"
+#include "Backend/Subsystem/EffectSubsystem.h"
 
 // Sets default values
 APlayerPawn::APlayerPawn()
@@ -97,6 +99,11 @@ bool APlayerPawn::NormalJump()
 	CurrentJumpTimer = 0;
 	PlayerState = EPlayerState::NormalJumping;
 	
+	CHECK_PTR(EffectSubsystem, true)
+	
+	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
+	
 	return true;
 }
 
@@ -166,6 +173,11 @@ void APlayerPawn::Die()
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 
 	PlayerState = EPlayerState::Dead;
+	
+	CHECK_PTR(EffectSubsystem)
+	
+	EffectSubsystem->TriggerEffect(EEffects::PlayerDie, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
 }
 
 void APlayerPawn::RespawnPlayer()
@@ -359,6 +371,10 @@ void APlayerPawn::BeginPlay()
 	CachedRailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
 	
 	canJump = true;
+	
+	CHECK_PTR_UOBJECT(GetGameInstance())
+	
+	EffectSubsystem = GetGameInstance()->GetSubsystem<UEffectSubsystem>();
 }
 
 // Called every frame

@@ -1,0 +1,150 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+
+#include "EffectSubsystem.h"
+#include "NiagaraFunctionLibrary.h"
+#include "Backend/CouchUtilities.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundCue.h"
+
+// ----- Built-in ----- \\
+
+void UEffectSubsystem::Initialize(FSubsystemCollectionBase& Collection)
+{
+	Super::Initialize(Collection);
+	
+	LoadAssets();
+}
+
+void UEffectSubsystem::Deinitialize()
+{
+	UnloadAssets();
+	
+	Super::Deinitialize();
+}
+
+// ----- Setup ----- \\
+
+void UEffectSubsystem::LoadAssets()
+{
+	const UEffectDevSettings* EffectsSettings = GetDefault<UEffectDevSettings>();
+	
+	Effects = EffectsSettings->Effects;
+	
+	EFFECT_LOAD_ARRAY(EFFECT_NIAGARA)
+	EFFECT_LOAD_ARRAY(EFFECT_SOUND)
+	EFFECT_LOAD_ARRAY(EFFECT_CONTROLLER_VIBRATION)
+	
+	CameraShakeEffects = EffectsSettings->CameraShakeEffects;
+}
+
+void UEffectSubsystem::UnloadAssets()
+{
+	Effects.Empty();
+	NiagaraEffects.Empty();
+	SoundEffects.Empty();
+	HapticEffects.Empty();
+	CameraShakeEffects.Empty();
+}
+
+// ----- Triggers ----- \\
+
+void UEffectSubsystem::TriggerEffect(EEffects EffectToTrigger, FVector Location, FRotator Rotation, int32 PlayerControllerId, USceneComponent* Target, bool bIsSound2D)
+{
+	if (!Effects.Contains(EffectToTrigger))
+	{
+		COUCH_LOG_ERROR("EffectToTrigger to trigger is not set.")
+		return;
+	}
+	
+	FEffectInfo EffectInfo = Effects[EffectToTrigger];
+	
+	EFFECT_TRIGGER(EFFECT_NIAGARA, Location, Rotation, Target)
+	EFFECT_TRIGGER(EFFECT_SOUND, Location, bIsSound2D)
+	EFFECT_TRIGGER(EFFECT_CAMERA_SHAKE, PlayerControllerId)
+	EFFECT_TRIGGER(EFFECT_CONTROLLER_VIBRATION, PlayerControllerId)
+}
+
+void UEffectSubsystem::TriggerNiagara(FString NiagaraToTrigger, FVector Location, FRotator Rotation, USceneComponent* Target)
+{
+	CHECK_WORLD()
+	
+	if (!NiagaraEffects.Contains(NiagaraToTrigger))
+	{
+		COUCH_LOG_ERROR("Niagara effect to trigger is not set.")
+		return;
+	}
+	
+ 	TObjectPtr<UNiagaraSystem> NiagaraToSpawn = NiagaraEffects[NiagaraToTrigger];
+	
+	CHECK_PTR_UOBJECT(NiagaraToSpawn)
+	
+	if (IsValid(Target))
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAttached(NiagaraToSpawn, Target, NAME_None, Location, Rotation, EAttachLocation::KeepRelativeOffset, true); 
+	}
+	else
+	{
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), NiagaraToSpawn, Location, Rotation);
+	}
+}
+void UEffectSubsystem::TriggerSound(FString SoundToTrigger, FVector Location, bool bIsSound2D)
+{
+	CHECK_WORLD()
+	
+	if (!SoundEffects.Contains(SoundToTrigger))
+	{
+		COUCH_LOG_ERROR("SoundToTrigger effect to trigger is not set.")
+		return;
+	}
+	
+	TObjectPtr<USoundCue> SoundToPlay = SoundEffects[SoundToTrigger];
+	
+	CHECK_PTR_UOBJECT(SoundToPlay)
+	
+	UGameplayStatics::PlaySoundAtLocation(GetWorld(), SoundToPlay, Location);
+}
+void UEffectSubsystem::TriggerCameraShake(FString CameraShakeToTrigger, int32 PlayerControllerId)
+{
+	if (!CameraShakeEffects.Contains(CameraShakeToTrigger))
+	{
+		COUCH_LOG_ERROR("Camera shake effect to trigger is not set.")
+		return;
+	}
+	
+	TSubclassOf<UCameraShakeBase> CameraShake = CameraShakeEffects[CameraShakeToTrigger];
+
+	CHECK_PTR_UOBJECT(CameraShake)
+	
+	APlayerController* PlayerController = GetPlayerController(PlayerControllerId);
+	
+	CHECK_PTR_UOBJECT(PlayerController)
+	
+	PlayerController->ClientStartCameraShake(CameraShake);
+}
+
+void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerControllerId)
+{
+	if (!HapticEffects.Contains(HapticToTrigger))
+	{
+		COUCH_LOG_ERROR("Haptic effect to trigger is not set.")
+		return;
+	}
+	
+	TObjectPtr<UForceFeedbackEffect> HapticEffect = HapticEffects[HapticToTrigger];
+	
+	CHECK_PTR_UOBJECT(HapticEffect)
+	
+	APlayerController* PlayerController = GetPlayerController(PlayerControllerId);
+	
+	CHECK_PTR_UOBJECT(PlayerController)
+	
+	PlayerController->ClientPlayForceFeedback(HapticEffect);
+}
+
+APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerId)
+{
+	CHECK_WORLD(nullptr)
+	
+	return UGameplayStatics::GetPlayerController(GetWorld(), PlayerControllerId);
+}
