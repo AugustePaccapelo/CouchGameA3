@@ -12,7 +12,7 @@ inline DEFINE_LOG_CATEGORY(LogCouchGame);
 #define PRINT_ERRORS
 
 #ifdef PRINT_ERRORS
-	#define COUCH_LOG_ERROR(Message) UE_LOG(LogCouchGame, Error, TEXT("%hs : %d : %s"), __FILE__, __LINE__, TEXT(#Message))
+	#define COUCH_LOG_ERROR(Message) UE_LOG(LogCouchGame, Error, TEXT("%s : Line %d : %s"), *CouchGetRelativeFilePath(__FILE__), __LINE__, TEXT(#Message))
 #else
 	#define COUCH_LOG_ERROR(Message)
 #endif
@@ -32,6 +32,18 @@ inline DEFINE_LOG_CATEGORY(LogCouchGame);
 }
 
 #define CHECK_WORLD(...) CHECK_PTR_UOBJECT(GetWorld(), __VA_ARGS__)
+
+inline FString CouchGetRelativeFilePath(const ANSICHAR* FilePath)
+{
+	FString Path = ANSI_TO_TCHAR(FilePath);
+
+	FPaths::MakePathRelativeTo(
+		Path,
+		*FPaths::ProjectDir()
+	);
+
+	return Path;
+}
 
 /**
  * 

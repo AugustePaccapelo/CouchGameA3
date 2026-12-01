@@ -55,7 +55,6 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 float APlayerPawn::TryJump()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Input jump"))
 	//if (!(CurrentRailStartPoint->Splines.Contains(ERailNodeConnection::Front))) return -PlayerSettings->MovementParameters.JumpCoolDown;
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
@@ -64,10 +63,9 @@ float APlayerPawn::TryJump()
 	}
 	
 	float thisJumpDuration = 0;
-	UE_LOG(LogTemp, Warning, TEXT("Test can jump"))
+
 	if (canJump && PlayerState == EPlayerState::Normal) //&& CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Look for jump"))
 		switch (ChoosenDirection)
 		{
 		case ERailNodeConnection::Left:
@@ -91,7 +89,6 @@ bool APlayerPawn::NormalJump()
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Cant jump"))
 		return false;
 	}
 	
@@ -165,8 +162,6 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 
 void APlayerPawn::Die()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Killing player %d"), PlayerId)
-	
 	bIsIntangible = true;
 	PC->bCanShoot = false;
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
@@ -216,7 +211,6 @@ void APlayerPawn::FindRespawnPoint()
 	int i = 0;
 	do
 	{
-		UE_LOG(LogTemp, Warning, TEXT("While iteration"))
 		if (RespawnTargetRailPoint && RespawnTargetRailPoint->NextPoint) RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
 		else
 		{
@@ -249,14 +243,6 @@ void APlayerPawn::FindRespawnPoint()
 			break;
 		}
 	} while (!canConnect);
-	if (canConnect)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Found a point"))
-	}
-	else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("No point"))
-	}
 }
 
 void APlayerPawn::RespawnMovements(float DeltaTime)
@@ -312,7 +298,6 @@ void APlayerPawn::RespawnMovements(float DeltaTime)
 		FVector PlayerToStartPoint = CurrentRailStartPoint->PointPosition - GetActorLocation();
 		if (PlayerToStartPoint.SquaredLength() >= StartToEndPoint.SquaredLength())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Setup new rail point in respawn"))
 			SetupRailPoints(CurrentRailEndPoint, ERailNodeConnection::Front);
 		}
 	}
