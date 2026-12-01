@@ -98,12 +98,13 @@ void UEffectSubsystem::TriggerSound(FString SoundToTrigger, FVector Location, bo
 		return;
 	}
 	
-	TObjectPtr<USoundCue> SoundToPlay = SoundEffects[SoundToTrigger];
+	TObjectPtr<USoundBase> SoundToPlay = SoundEffects[SoundToTrigger];
 	
 	CHECK_PTR_UOBJECT(SoundToPlay)
 	
 	UGameplayStatics::PlaySoundAtLocation(GetWorld(), SoundToPlay, Location);
 }
+
 void UEffectSubsystem::TriggerCameraShake(FString CameraShakeToTrigger, int32 PlayerControllerId)
 {
 	if (!CameraShakeEffects.Contains(CameraShakeToTrigger))

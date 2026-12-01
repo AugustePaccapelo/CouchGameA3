@@ -33,6 +33,10 @@ enum class EEffects : uint8
 	MineExplose,
 	PlayerHit,
 	PlayerDie,
+	PlayerCollision,
+	Puddle,
+	Accelerate,
+	Decelerate,
 };
 
 USTRUCT(BlueprintType)
@@ -72,7 +76,7 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="Sound")
 	TSoftObjectPtr<UUserDefinedEnum> SoundEnum;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="Sound", meta=(GetOptions="GetSoundEnumOptions"))
-	TMap<FString, TSoftObjectPtr<USoundCue>> SoundEffects;
+	TMap<FString, TSoftObjectPtr<USoundBase>> SoundEffects;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config, Category="CameraShake")
 	TSoftObjectPtr<UUserDefinedEnum> CameraShakeEnum;

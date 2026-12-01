@@ -40,7 +40,7 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Effects")
 	TMap<FString, TObjectPtr<UNiagaraSystem>> NiagaraEffects;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Effects")
-	TMap<FString, TObjectPtr<USoundCue>> SoundEffects;
+	TMap<FString, TObjectPtr<USoundBase>> SoundEffects;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Effects")
 	TMap<FString, TSubclassOf<UCameraShakeBase>> CameraShakeEffects;
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Effects")
