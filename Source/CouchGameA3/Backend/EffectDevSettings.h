@@ -22,9 +22,13 @@ enum class EEffects : uint8
 {
 	None,
 	Shoot,
+	ShootMiss,
 	JumpStart,
 	JumpEnd,
 	CrystalHit,
+	CrystalHitSmall,
+	CrystalHitMedium,
+	CrystalHitLarge,
 	CrystalDestroyed,
 	ChestHit,
 	ChestOpen,
