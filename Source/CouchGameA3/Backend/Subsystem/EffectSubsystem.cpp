@@ -5,7 +5,6 @@
 #include "NiagaraFunctionLibrary.h"
 #include "Backend/CouchUtilities.h"
 #include "Kismet/GameplayStatics.h"
-#include "Sound/SoundCue.h"
 
 // ----- Built-in ----- \\
 
@@ -28,14 +27,18 @@ void UEffectSubsystem::Deinitialize()
 void UEffectSubsystem::LoadAssets()
 {
 	const UEffectDevSettings* EffectsSettings = GetDefault<UEffectDevSettings>();
+	UEffectBank* EffectBank = EffectsSettings->EffectBank.LoadSynchronous();
 	
-	Effects = EffectsSettings->Effects;
+	CHECK_PTR_UOBJECT(EffectBank)
+	
+	Effects = EffectBank->Effects;
 	
 	EFFECT_LOAD_ARRAY(EFFECT_NIAGARA)
 	EFFECT_LOAD_ARRAY(EFFECT_SOUND)
 	EFFECT_LOAD_ARRAY(EFFECT_CONTROLLER_VIBRATION)
 	
-	CameraShakeEffects = EffectsSettings->CameraShakeEffects;
+	CHECK_PTR_UOBJECT(EffectBank->CameraShakeBank)
+	CameraShakeEffects = EffectBank->CameraShakeBank->CameraShakeEffects;
 }
 
 void UEffectSubsystem::UnloadAssets()

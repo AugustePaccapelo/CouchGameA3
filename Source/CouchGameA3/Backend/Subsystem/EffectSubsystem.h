@@ -3,7 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Backend/EffectDevSettings.h"
+#include "Data/Effects/EffectBank.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "EffectSubsystem.generated.h"
 
@@ -17,7 +17,8 @@
 
 #define EFFECT_LOAD_ARRAY(EffectName) EFFECT_LOAD_ARRAY_EXPAND(EffectName)
 #define EFFECT_LOAD_ARRAY_EXPAND(EffectName) { \
-for (auto EffectName##Pair : EffectsSettings->EffectName##Effects) \
+	CHECK_PTR(EffectBank->EffectName##Bank) \
+	for (auto EffectName##Pair : EffectBank->EffectName##Bank->EffectName##Effects) \
 	{ \
 		EffectName##Effects.Add(EffectName##Pair.Key, EffectName##Pair.Value.LoadSynchronous()); \
 	} \
