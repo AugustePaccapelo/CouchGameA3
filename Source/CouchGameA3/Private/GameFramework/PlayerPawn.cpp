@@ -587,7 +587,7 @@ float APlayerPawn::GetScore_Implementation()
 	return dynamic_cast<APC_ShootRail*>(GetController())->ScoreToLoose;
 }
 
-void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive)
+void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive)
 {
 	GiveScore = false;
 	ScoreToGive = 0;
@@ -608,6 +608,13 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 		PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
 		PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
+		
+		CHECK_PTR(EffectSubsystem)
+	
+		EffectSubsystem->TriggerEffect(EEffects::PlayerGotHit, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
+		EffectSubsystem->TriggerEffect(EEffects::PlayerHitPlayer, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerLobbyId);
 	}
 }
 
@@ -657,6 +664,13 @@ void APlayerPawn::RailHit()
 	{
 		SetupRailPoints(CurrentRailStartPoint, PointConnection[0]);
 	}
+	else
+	{
+		CHECK_PTR(EffectSubsystem)
+	
+		EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
+	}
 }
 
 void APlayerPawn::HandleJump(float DeltaTime)
@@ -682,4 +696,9 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	{
 		Die();
 	}
+}
+
+int32 APlayerPawn::GetPlayerId()
+{
+	return PlayerId;
 }

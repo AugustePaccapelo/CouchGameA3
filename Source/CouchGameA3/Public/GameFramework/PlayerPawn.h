@@ -125,12 +125,15 @@ public:
 	
 	virtual float GetScore_Implementation() override;
 	
-	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
+	virtual void BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive) override;
 
 	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
 	
 	UFUNCTION(BlueprintCallable)
 	void TimerIntangible();
+	
+	UFUNCTION(BlueprintCallable)
+	int32 GetPlayerId();
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;

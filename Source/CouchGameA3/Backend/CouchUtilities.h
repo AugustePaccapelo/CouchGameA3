@@ -12,9 +12,9 @@ inline DEFINE_LOG_CATEGORY(LogCouchGame);
 #define PRINT_ERRORS
 
 #ifdef PRINT_ERRORS
-#define COUCH_LOG_ERROR(Message) UE_LOG(LogCouchGame, Error, TEXT("%hs : %d : %s"), __FILE__, __LINE__, TEXT(#Message))
+	#define COUCH_LOG_ERROR(Message) UE_LOG(LogCouchGame, Error, TEXT("%hs : %d : %s"), __FILE__, __LINE__, TEXT(#Message))
 #else
-#define COUCH_LOG_ERROR(Message)
+	#define COUCH_LOG_ERROR(Message)
 #endif
 
 #define CHECK_PTR(Pointer, ...) { \

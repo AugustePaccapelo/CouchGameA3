@@ -21,26 +21,30 @@ UENUM(BlueprintType)
 enum class EEffects : uint8
 {
 	None,
-	Shoot,
-	ShootMiss,
-	JumpStart,
-	JumpEnd,
-	CrystalHit,
-	CrystalHitSmall,
-	CrystalHitMedium,
-	CrystalHitLarge,
-	CrystalDestroyed,
-	ChestHit,
-	ChestOpen,
-	GoodChestOpen,
-	BadChestOpen,
-	MineExplose,
-	PlayerHit,
-	PlayerDie,
-	PlayerCollision,
-	Puddle,
-	Accelerate,
-	Decelerate,
+	Shoot, // Dans le BP PC_ShootRail
+	ShootMiss, // Dans le BP PC_ShootRail
+	JumpStart, // Dans le PlayerPawn.cpp
+	JumpEnd, // Dans le PlayerPawn.cpp
+	CrystalHit, // Dans BP_CrystalParent
+	CrystalHitSmall, // Dans BP_WeakCrystal
+	CrystalHitMedium, // Dans BP_MediumCrystal
+	CrystalHitLarge, // Dans BP_StrongCrystal
+	CrystalDestroyed, // Dans BP_CrystalParent
+	ChestHit, // Dans BP_Coffre
+	ChestOpen, // Dans BP_Coffre
+	GoodChestOpen, // Dans BP_Coffre
+	BadChestOpen, // Dans BP_Coffre
+	MineExplose, // BP_Mine => TriggerExplosionEffect
+	PlayerDieFromMine, // BP_Mine
+	PlayerFeelMineExplosion, // BP_Mine => TriggerMineFeel
+	PlayerShotMine, // BP_Mine => BehaviorOnHit
+	PlayerGotHit, // PlayerPawn.cpp => BehaviorOnHit_Implementation
+	PlayerHitPlayer, // PlayerPawn.cpp => BehaviorOnHit_Implementation
+	PlayerDie, // PlayerPawn.cpp => Die
+	PlayerCollision, // TODO
+	Puddle, // TODO
+	Accelerate, // TODO
+	Decelerate, // TODO
 };
 
 USTRUCT(BlueprintType)
