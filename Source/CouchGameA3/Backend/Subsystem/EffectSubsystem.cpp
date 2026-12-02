@@ -4,6 +4,7 @@
 #include "EffectSubsystem.h"
 #include "NiagaraFunctionLibrary.h"
 #include "Backend/CouchUtilities.h"
+#include "Backend/LobbySubsystem.h"
 #include "Data/Effects/EffectBank.h"
 #include "Kismet/GameplayStatics.h"
 
@@ -49,6 +50,18 @@ void UEffectSubsystem::UnloadAssets()
 	SoundEffects.Empty();
 	HapticEffects.Empty();
 	CameraShakeEffects.Empty();
+}
+
+void UEffectSubsystem::EnsureLobbySubsystem()
+{
+	if (IsValid(LobbySubsystem))
+	{
+		return;
+	}
+	
+	CHECK_PTR_UOBJECT(GetGameInstance())
+	
+	LobbySubsystem = GetGameInstance()->GetSubsystem<ULobbySubsystem>();
 }
 
 // ----- Triggers ----- \\
@@ -151,5 +164,11 @@ APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerI
 {
 	CHECK_WORLD(nullptr)
 	
-	return UGameplayStatics::GetPlayerController(GetWorld(), PlayerControllerId);
+	EnsureLobbySubsystem();
+	
+	CHECK_PTR_UOBJECT(LobbySubsystem, nullptr);
+	
+	return LobbySubsystem->GetPlayerControllerForPlayerIndex(PlayerControllerId);
+	
+	//return UGameplayStatics::GetPlayerController(GetWorld(), PlayerControllerId);
 }

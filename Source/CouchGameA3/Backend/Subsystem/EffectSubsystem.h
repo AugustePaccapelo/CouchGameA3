@@ -28,6 +28,7 @@
 	} \
 }
 
+class ULobbySubsystem;
 class UNiagaraSystem;
 
 UENUM(BlueprintType)
@@ -98,6 +99,9 @@ protected:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Effects")
 	TMap<FString, TObjectPtr<UForceFeedbackEffect>> HapticEffects;
 	
+	UPROPERTY(BlueprintReadOnly, Category="Effects")
+	TObjectPtr<ULobbySubsystem> LobbySubsystem;
+	
 	// ---------- FUNCTIONS ---------- \\
 	
 	// ----- Built-in ----- \\
@@ -113,6 +117,9 @@ protected:
 	virtual void LoadAssets();
 	UFUNCTION(BlueprintCallable, Category="Effects")
 	virtual void UnloadAssets();
+	
+	UFUNCTION(BlueprintCallable, Category="Effects")
+	virtual void EnsureLobbySubsystem(); 
 	
 	// ----- Triggers ----- \\
 	
