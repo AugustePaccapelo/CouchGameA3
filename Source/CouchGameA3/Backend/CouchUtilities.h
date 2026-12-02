@@ -12,21 +12,28 @@ inline DEFINE_LOG_CATEGORY(LogCouchGame);
 #define PRINT_ERRORS
 
 #ifdef PRINT_ERRORS
-	#define COUCH_LOG_ERROR(Message) UE_LOG(LogCouchGame, Error, TEXT("%s : Line %d : %s"), *CouchGetRelativeFilePath(__FILE__), __LINE__, TEXT(#Message))
+	#define COUCH_LOG_ERROR(Message, bPrint) if (bPrint){ \
+		UE_LOG(LogCouchGame, Error, TEXT("%s : Line %d : %s"), *CouchGetRelativeFilePath(__FILE__), __LINE__, TEXT(#Message)); \
+	}
+
+
+
+
+
 #else
 	#define COUCH_LOG_ERROR(Message)
 #endif
 
 #define CHECK_PTR(Pointer, ...) { \
 	if (!Pointer) { \
-		COUCH_LOG_ERROR(Pointer) \
+		COUCH_LOG_ERROR(Pointer, true) \
 		return __VA_ARGS__; \
 	} \
 }
 
 #define CHECK_PTR_UOBJECT(Pointer, ...) { \
 	if (!IsValid(Pointer)) { \
-		COUCH_LOG_ERROR(Pointer) \
+		COUCH_LOG_ERROR(Pointer, true) \
 		return __VA_ARGS__; \
 	} \
 }

@@ -70,7 +70,7 @@ void UEffectSubsystem::TriggerEffect(EEffects EffectToTrigger, FVector Location,
 {
 	if (!Effects.Contains(EffectToTrigger))
 	{
-		COUCH_LOG_ERROR("EffectToTrigger to trigger is not set.")
+		COUCH_LOG_ERROR("EffectToTrigger to trigger is not set.", SHOW_EFFECTS_ERRORS)
 		return;
 	}
 	
@@ -88,7 +88,7 @@ void UEffectSubsystem::TriggerNiagara(FString NiagaraToTrigger, FVector Location
 	
 	if (!NiagaraEffects.Contains(NiagaraToTrigger))
 	{
-		COUCH_LOG_ERROR("Niagara effect to trigger is not set.")
+		COUCH_LOG_ERROR("Niagara effect to trigger is not set.", SHOW_EFFECTS_ERRORS)
 		return;
 	}
 	
@@ -111,7 +111,7 @@ void UEffectSubsystem::TriggerSound(FString SoundToTrigger, FVector Location, bo
 	
 	if (!SoundEffects.Contains(SoundToTrigger))
 	{
-		COUCH_LOG_ERROR("SoundToTrigger effect to trigger is not set.")
+		COUCH_LOG_ERROR("SoundToTrigger effect to trigger is not set.", SHOW_EFFECTS_ERRORS)
 		return;
 	}
 	
@@ -126,7 +126,7 @@ void UEffectSubsystem::TriggerCameraShake(FString CameraShakeToTrigger, int32 Pl
 {
 	if (!CameraShakeEffects.Contains(CameraShakeToTrigger))
 	{
-		COUCH_LOG_ERROR("Camera shake effect to trigger is not set.")
+		COUCH_LOG_ERROR("Camera shake effect to trigger is not set.", SHOW_EFFECTS_ERRORS)
 		return;
 	}
 	
@@ -145,7 +145,7 @@ void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerContro
 {
 	if (!HapticEffects.Contains(HapticToTrigger))
 	{
-		COUCH_LOG_ERROR("Haptic effect to trigger is not set.")
+		COUCH_LOG_ERROR("Haptic effect to trigger is not set.", SHOW_EFFECTS_ERRORS)
 		return;
 	}
 	

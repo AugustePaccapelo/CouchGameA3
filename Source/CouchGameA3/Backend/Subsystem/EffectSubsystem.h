@@ -11,6 +11,8 @@
 #define EFFECT_CAMERA_SHAKE CameraShake
 #define EFFECT_CONTROLLER_VIBRATION Haptic
 
+#define SHOW_EFFECTS_ERRORS false
+
 #define EFFECT_TRIGGER(EffectName, ...) EFFECT_TRIGGER_EXPAND(EffectName __VA_OPT__(,) __VA_ARGS__)
 #define EFFECT_TRIGGER_EXPAND(EffectName, ...) { \
 	for (FString EffectName##EffectName : EffectInfo.EffectName##Effects) \
