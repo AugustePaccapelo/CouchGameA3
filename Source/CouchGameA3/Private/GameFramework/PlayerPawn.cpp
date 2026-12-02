@@ -642,7 +642,9 @@ void APlayerPawn::RailHit()
 	TArray<ERailNodeConnection> PointConnection = CurrentRailStartPoint->GetConnectionsAsArray({
 		ERailNodeConnection::Front,
 		ERailNodeConnection::HalfForward,
-		ERailNodeConnection::SmallForward
+		ERailNodeConnection::SmallForward,
+		ERailNodeConnection::Left,
+		ERailNodeConnection::Right
 	}, true);
 	
 	if (PointConnection.Num() > 0)
