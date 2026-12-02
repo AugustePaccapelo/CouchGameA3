@@ -13,5 +13,4 @@ UCLASS(Blueprintable)
 class COUCHGAMEA3_API UMainMenu : public UUserWidget
 {
 	GENERATED_BODY()
-	
 };
