@@ -4,6 +4,7 @@
 #include "RailSection.h"
 
 #include "LevelSectionsSettings.h"
+#include "Backend/CouchUtilities.h"
 #include "Components/SplineComponent.h"
 #include "Components/SplineMeshComponent.h"
 #include "GameFramework/SpawnerShootable.h"
@@ -550,6 +551,23 @@ void ARailSection::BuildSplineMeshes()
     }
 }
 
+void ARailSection::CreateObjects()
+{
+	CHECK_WORLD()
+	
+	for (FSectionObject& SectionObj : SectionData.Objects)
+	{
+		FTransform ObjDataTransform = SectionObj.Transform;
+		FVector Pos = ObjDataTransform.GetLocation();
+		Pos = GetLocalPositionForIndex(0, 0) + Pos;
+		ObjDataTransform.SetLocation(Pos);
+		
+		FTransform Transform = GetTransform() * ObjDataTransform;
+		
+		GetWorld()->SpawnActor<AActor>(SectionObj.ActorClassToSpawn, Transform);
+	} 
+}
+
 USplineComponent* ARailSection::CreateSplineComponent(FName ComponentName)
 {
 	if (HasAnyFlags(RF_ClassDefaultObject))
@@ -693,4 +711,5 @@ void ARailSection::SetupSection()
 	SetPointsPositions();
 	CreateSplines();
 	BuildSplineMeshes();
+	CreateObjects();
 }

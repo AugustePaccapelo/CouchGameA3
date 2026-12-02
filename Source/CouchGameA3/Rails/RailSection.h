@@ -242,6 +242,8 @@ protected:
 	virtual void BuildMeshForSpline(USplineComponent* Spline);
 	virtual void BuildSplineMeshes();
 	
+	virtual void CreateObjects();
+	
 	// ----- Cleaning ----- \\
 	
 	virtual void ClearOldSplines();
