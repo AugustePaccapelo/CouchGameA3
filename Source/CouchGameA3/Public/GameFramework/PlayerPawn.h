@@ -10,21 +10,7 @@
 #include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
-#define CHECK_PTR(Pointer) { \
-	if (!Pointer) { \
-		UE_LOG(LogTemp, Error, TEXT("%hs : %d : %s is null."), \
-		__FILE__, __LINE__, TEXT(#Pointer)); \
-		return; \
-	} \
-}
-#define CHECK_PTR_UOBJECT(Pointer) { \
-	if (!IsValid(Pointer)) { \
-		UE_LOG(LogTemp, Error, TEXT("%hs : %d : %s is null."), \
-		__FILE__, __LINE__, TEXT(#Pointer)); \
-		return; \
-	} \
-}
-
+class UEffectSubsystem;
 class URailSectionSubsystem;
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
@@ -95,6 +81,9 @@ public:
 	FTimerHandle RespawnTimerHandle;
 	FTimerHandle FinishRespawnTimerHandle;
 	
+	UPROPERTY(BlueprintReadWrite)
+	TObjectPtr<UEffectSubsystem> EffectSubsystem;
+	
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
@@ -136,12 +125,15 @@ public:
 	
 	virtual float GetScore_Implementation() override;
 	
-	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
+	virtual void BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive) override;
 
 	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
 	
 	UFUNCTION(BlueprintCallable)
 	void TimerIntangible();
+	
+	UFUNCTION(BlueprintCallable)
+	int32 GetPlayerId();
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;

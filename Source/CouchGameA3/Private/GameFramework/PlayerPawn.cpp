@@ -7,6 +7,8 @@
 #include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "..\Rails/RailSectionSubsystem.h"
+#include "Backend/CouchUtilities.h"
+#include "Backend/Subsystem/EffectSubsystem.h"
 
 // Sets default values
 APlayerPawn::APlayerPawn()
@@ -53,7 +55,6 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 float APlayerPawn::TryJump()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Input jump"))
 	//if (!(CurrentRailStartPoint->Splines.Contains(ERailNodeConnection::Front))) return -PlayerSettings->MovementParameters.JumpCoolDown;
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
@@ -62,10 +63,9 @@ float APlayerPawn::TryJump()
 	}
 	
 	float thisJumpDuration = 0;
-	UE_LOG(LogTemp, Warning, TEXT("Test can jump"))
+
 	if (canJump && PlayerState == EPlayerState::Normal) //&& CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Look for jump"))
 		switch (ChoosenDirection)
 		{
 		case ERailNodeConnection::Left:
@@ -89,13 +89,17 @@ bool APlayerPawn::NormalJump()
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
-		UE_LOG(LogTemp, Warning, TEXT("Cant jump"))
 		return false;
 	}
 	
 	StartHeight = GetActorLocation().Z;
 	CurrentJumpTimer = 0;
 	PlayerState = EPlayerState::NormalJumping;
+	
+	CHECK_PTR(EffectSubsystem, true)
+	
+	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
 	
 	return true;
 }
@@ -158,14 +162,17 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 
 void APlayerPawn::Die()
 {
-	UE_LOG(LogTemp, Warning, TEXT("Killing player %d"), PlayerId)
-	
 	bIsIntangible = true;
 	PC->bCanShoot = false;
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 
 	PlayerState = EPlayerState::Dead;
+	
+	CHECK_PTR(EffectSubsystem)
+	
+	EffectSubsystem->TriggerEffect(EEffects::PlayerDie, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
 }
 
 void APlayerPawn::RespawnPlayer()
@@ -204,7 +211,6 @@ void APlayerPawn::FindRespawnPoint()
 	int i = 0;
 	do
 	{
-		UE_LOG(LogTemp, Warning, TEXT("While iteration"))
 		if (RespawnTargetRailPoint && RespawnTargetRailPoint->NextPoint) RespawnTargetRailPoint = RespawnTargetRailPoint->NextPoint;
 		else
 		{
@@ -237,14 +243,6 @@ void APlayerPawn::FindRespawnPoint()
 			break;
 		}
 	} while (!canConnect);
-	if (canConnect)
-	{
-		UE_LOG(LogTemp, Warning, TEXT("Found a point"))
-	}
-	else
-	{
-		UE_LOG(LogTemp, Warning, TEXT("No point"))
-	}
 }
 
 void APlayerPawn::RespawnMovements(float DeltaTime)
@@ -300,7 +298,6 @@ void APlayerPawn::RespawnMovements(float DeltaTime)
 		FVector PlayerToStartPoint = CurrentRailStartPoint->PointPosition - GetActorLocation();
 		if (PlayerToStartPoint.SquaredLength() >= StartToEndPoint.SquaredLength())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("Setup new rail point in respawn"))
 			SetupRailPoints(CurrentRailEndPoint, ERailNodeConnection::Front);
 		}
 	}
@@ -359,6 +356,10 @@ void APlayerPawn::BeginPlay()
 	CachedRailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
 	
 	canJump = true;
+	
+	CHECK_PTR_UOBJECT(GetGameInstance())
+	
+	EffectSubsystem = GetGameInstance()->GetSubsystem<UEffectSubsystem>();
 }
 
 // Called every frame
@@ -571,7 +572,7 @@ float APlayerPawn::GetScore_Implementation()
 	return dynamic_cast<APC_ShootRail*>(GetController())->ScoreToLoose;
 }
 
-void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive)
+void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive)
 {
 	GiveScore = false;
 	ScoreToGive = 0;
@@ -592,6 +593,13 @@ void APlayerPawn::BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGi
 		PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
 		PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
+		
+		CHECK_PTR(EffectSubsystem)
+	
+		EffectSubsystem->TriggerEffect(EEffects::PlayerGotHit, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
+		EffectSubsystem->TriggerEffect(EEffects::PlayerHitPlayer, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerLobbyId);
 	}
 }
 
@@ -641,6 +649,13 @@ void APlayerPawn::RailHit()
 	{
 		SetupRailPoints(CurrentRailStartPoint, PointConnection[0]);
 	}
+	else
+	{
+		CHECK_PTR(EffectSubsystem)
+	
+		EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(), 
+		FRotator::ZeroRotator, PlayerId);
+	}
 }
 
 void APlayerPawn::HandleJump(float DeltaTime)
@@ -666,4 +681,9 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	{
 		Die();
 	}
+}
+
+int32 APlayerPawn::GetPlayerId()
+{
+	return PlayerId;
 }

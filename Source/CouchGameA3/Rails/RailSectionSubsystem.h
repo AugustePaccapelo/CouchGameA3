@@ -53,11 +53,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Events") 
 	FOnJunctionEvent OnJunctionEvent; 
 	
-	UPROPERTY(BlueprintReadOnly, Category="Rails")
-	TArray<TObjectPtr<ARailSection>> RailSections;
-	
-	UPROPERTY(BlueprintReadOnly, Category="Rails")
-	TArray<FRailPath> RailPaths;
+	TQueue<ARailSection*> RailSectionsQueue;
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TObjectPtr<ARailSection> FirstSection;
@@ -66,10 +62,9 @@ public:
 	TSubclassOf<ATunnelActor> StraightEmptyTunnel;
 	
 	TArray<TObjectPtr<ATunnelActor>> Tunnels;
-	FVector RailsOffset;
+	TQueue<ATunnelActor*> TunnelQueue;
 	
-	UPROPERTY()
-	TMap<FName, FSection> SectionsMap;
+	FVector RailsOffset;
 	
 	TMap<int32, int32> PlayersToSection;
 	TMap<int32, int32> PlayersToCamera;
@@ -82,21 +77,29 @@ public:
 	
 	int32 NumPlayers;
 	
+	int32 NumSectionsLoaded = 6;
+	FVector LastTunnelLocation;
+	
+	TArray<TPair<FName, FSection>> SectionsPairToUse;
+	TArray<FName> GeneratedLevel;
+	int32 IndexOfNextSection;
+	
+	float SectionLength;
+	FVector LevelDirection;
+	
+	TSet<int32> SectionsReached;
+	
+	UPROPERTY()
+	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
+	
+	int32 TunnelCounter = 0;
+	
 	// ---------- FUNCTIONS ---------- \\
-	
-	/**
-	 * Create a certain amount of sections
-	 * @param NumSections Number of sections to generate
-	 * @return The first section
-	 */
-	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSections(int NumSections = 40);
-	
-	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSectionsLinear(int NumSections = 40);
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* CreateSectionsLinearPhases(int NumSections = 40);
 	
 	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
+	virtual void CheckForSplitEvents(int32 SectionId);
+	virtual void UpdateSectionsActors(int32 SectionId);
 };

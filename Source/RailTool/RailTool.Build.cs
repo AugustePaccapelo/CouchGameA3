@@ -13,7 +13,7 @@ public class RailTool : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
-			"CouchGameA3"
+			"CouchGameA3",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]

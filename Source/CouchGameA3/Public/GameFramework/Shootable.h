@@ -27,5 +27,5 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
 	float GetScore();
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
-	void BehaviorOnHit(bool& GiveScore, float& ScoreToGive);
+	void BehaviorOnHit(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive);
 };
