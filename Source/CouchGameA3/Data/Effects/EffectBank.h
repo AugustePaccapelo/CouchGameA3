@@ -9,57 +9,8 @@
 #include "EffectSoundBank.h"
 #include "EffectCameraShakeBank.h"
 #include "EffectHapticBank.h"
+#include "Backend/Subsystem/EffectSubsystem.h"
 #include "EffectBank.generated.h"
-
-#define EFFECT_NIAGARA Niagara
-#define EFFECT_SOUND Sound
-#define EFFECT_CAMERA_SHAKE CameraShake
-#define EFFECT_CONTROLLER_VIBRATION Haptic
-
-UENUM(BlueprintType)
-enum class EEffects : uint8
-{
-	None,
-	Shoot, // Dans le BP PC_ShootRail
-	ShootMiss, // Dans le BP PC_ShootRail
-	JumpStart, // Dans le PlayerPawn.cpp
-	JumpEnd, // Dans le PlayerPawn.cpp
-	CrystalHit, // Dans BP_CrystalParent
-	CrystalHitSmall, // Dans BP_WeakCrystal
-	CrystalHitMedium, // Dans BP_MediumCrystal
-	CrystalHitLarge, // Dans BP_StrongCrystal
-	CrystalDestroyed, // Dans BP_CrystalParent
-	ChestHit, // Dans BP_Coffre
-	ChestOpen, // Dans BP_Coffre
-	GoodChestOpen, // Dans BP_Coffre
-	BadChestOpen, // Dans BP_Coffre
-	MineExplose, // BP_Mine => TriggerExplosionEffect
-	PlayerDieFromMine, // BP_Mine
-	PlayerFeelMineExplosion, // BP_Mine => TriggerMineFeel
-	PlayerShotMine, // BP_Mine => BehaviorOnHit
-	PlayerGotHit, // PlayerPawn.cpp => BehaviorOnHit_Implementation
-	PlayerHitPlayer, // PlayerPawn.cpp => BehaviorOnHit_Implementation
-	PlayerDie, // PlayerPawn.cpp => Die
-	PlayerCollision, // TODO
-	Puddle, // TODO
-	Accelerate, // TODO
-	Decelerate, // TODO
-};
-
-USTRUCT(BlueprintType)
-struct FEffectInfo
-{
-	GENERATED_BODY()
-	
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetNiagaraOptions"))
-	TArray<FString> NiagaraEffects;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetSoundOptions"))
-	TArray<FString> SoundEffects;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetCameraShakeOptions"))
-	TArray<FString> CameraShakeEffects;
-	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetHapticOptions"))
-	TArray<FString> HapticEffects;
-};
 
 /**
  * 

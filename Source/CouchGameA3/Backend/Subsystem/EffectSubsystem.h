@@ -3,9 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Data/Effects/EffectBank.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "EffectSubsystem.generated.h"
+
+#define EFFECT_NIAGARA Niagara
+#define EFFECT_SOUND Sound
+#define EFFECT_CAMERA_SHAKE CameraShake
+#define EFFECT_CONTROLLER_VIBRATION Haptic
 
 #define EFFECT_TRIGGER(EffectName, ...) EFFECT_TRIGGER_EXPAND(EffectName __VA_OPT__(,) __VA_ARGS__)
 #define EFFECT_TRIGGER_EXPAND(EffectName, ...) { \
@@ -23,6 +27,53 @@
 		EffectName##Effects.Add(EffectName##Pair.Key, EffectName##Pair.Value.LoadSynchronous()); \
 	} \
 }
+
+class UNiagaraSystem;
+
+UENUM(BlueprintType)
+enum class EEffects : uint8
+{
+	None,
+	Shoot, // BP PC_ShootRail
+	ShootMiss, // BP PC_ShootRail
+	JumpStart, // PlayerPawn.cpp
+	JumpEnd, // PlayerPawn.cpp
+	CrystalHit, // BP_CrystalParent
+	CrystalHitSmall, // BP_WeakCrystal
+	CrystalHitMedium, // BP_MediumCrystal
+	CrystalHitLarge, // BP_StrongCrystal
+	CrystalDestroyed, // BP_CrystalParent
+	ChestHit, // BP_Coffre
+	ChestOpen, // BP_Coffre
+	GoodChestOpen, // BP_Coffre
+	BadChestOpen, // BP_Coffre
+	MineExplose, // BP_Mine => TriggerExplosionEffect
+	PlayerDieFromMine, // BP_Mine
+	PlayerFeelMineExplosion, // BP_Mine => TriggerMineFeel
+	PlayerShotMine, // BP_Mine => BehaviorOnHit
+	PlayerGotHit, // PlayerPawn.cpp => BehaviorOnHit_Implementation
+	PlayerHitPlayer, // PlayerPawn.cpp => BehaviorOnHit_Implementation
+	PlayerDie, // PlayerPawn.cpp => Die
+	PlayerCollision, // TODO
+	Puddle, // TODO
+	Accelerate, // TODO
+	Decelerate, // TODO
+};
+
+USTRUCT(BlueprintType)
+struct FEffectInfo
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetNiagaraOptions"))
+	TArray<FString> NiagaraEffects;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetSoundOptions"))
+	TArray<FString> SoundEffects;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetCameraShakeOptions"))
+	TArray<FString> CameraShakeEffects;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetHapticOptions"))
+	TArray<FString> HapticEffects;
+};
 
 /**
  * 

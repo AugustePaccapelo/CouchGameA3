@@ -4,6 +4,7 @@
 #include "EffectSubsystem.h"
 #include "NiagaraFunctionLibrary.h"
 #include "Backend/CouchUtilities.h"
+#include "Data/Effects/EffectBank.h"
 #include "Kismet/GameplayStatics.h"
 
 // ----- Built-in ----- \\
