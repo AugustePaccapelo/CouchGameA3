@@ -112,10 +112,17 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 	switch (jumpDirection)
 	{
 	case ERailNodeConnection::Left:
-		if (CurrentRailStartPoint->LeftPoint &&	CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft))
+		if (CurrentRailStartPoint->LeftPoint &&	CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft) && !CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight))
 		{
 			PlayerState = EPlayerState::SideJumping;
 
+			if (!CurrentRailStartPoint->DoesConnectionsInclude(CurrentDirection))
+			{
+				return false;
+			}
+			
+			CHECK_PTR_UOBJECT(CurrentRailStartPoint->Splines[CurrentDirection], false)
+			
 			SideJumpStart = this->GetActorLocation();
 			SideJumpEnd = CurrentRailStartPoint->LeftPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
 			SideJumpAlpha = 0;
@@ -134,13 +141,18 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 		}
 		break;
 	case ERailNodeConnection::Right:
-		if (CurrentRailStartPoint->RightPoint && CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight))
+		if (CurrentRailStartPoint->RightPoint && CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight) && !CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft))
 		{
 			PlayerState = EPlayerState::SideJumping;
 
-			CHECK_PTR_UOBJECT(CurrentRailStartPoint->Splines[ERailNodeConnection::Front], false)
+			if (!CurrentRailStartPoint->DoesConnectionsInclude(CurrentDirection))
+			{
+				return false;
+			}
 			
-			SideJumpStart = CurrentRailStartPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
+			CHECK_PTR_UOBJECT(CurrentRailStartPoint->Splines[CurrentDirection], false)
+			
+			SideJumpStart = CurrentRailStartPoint->Splines[CurrentDirection]->FindLocationClosestToWorldLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
 			SideJumpEnd = CurrentRailStartPoint->RightPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
 			SideJumpAlpha = 0;
 

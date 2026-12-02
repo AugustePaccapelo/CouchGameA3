@@ -77,8 +77,13 @@ public:
 	APlayerController* GetPlayerControllerForPlayerIndex(int32 PartyPlayerIndex) const;
 	
 	bool NotifyGamepadInput(const FKey& Key, FInputDeviceId Device);
+
+	UFUNCTION(BlueprintCallable)
 	APlayerController* GetPlayerControllerForGamepadDevice(int32 DeviceId) const;
 
+	UFUNCTION(BlueprintCallable)
+	int32 GetPlayerIdForControllerId(int32 ControllerId) const;
+	
 #if WITH_EDITOR
 	bool EnsurePIEPlayers();
 #endif

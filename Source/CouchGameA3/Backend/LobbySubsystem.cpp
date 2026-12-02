@@ -135,6 +135,16 @@ APlayerController* ULobbySubsystem::GetPlayerControllerForGamepadDevice(int32 De
 	return nullptr;
 }
 
+int32 ULobbySubsystem::GetPlayerIdForControllerId(int32 ControllerId) const
+{
+	if (!GamepadDeviceToPlayerIndex.Contains(ControllerId))
+	{
+		return INDEX_NONE;
+	}
+	
+	return GamepadDeviceToPlayerIndex[ControllerId];
+}
+
 APlayerController* ULobbySubsystem::GetPlayerControllerForScheme(EInputScheme Scheme) const
 {
 	for (const TPair<int32, FPartyPlayerInfo>& Pair : JoinedPlayers)
