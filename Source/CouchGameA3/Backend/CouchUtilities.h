@@ -16,10 +16,6 @@ inline DEFINE_LOG_CATEGORY(LogCouchGame);
 		UE_LOG(LogCouchGame, Error, TEXT("%s : Line %d : %s"), *CouchGetRelativeFilePath(__FILE__), __LINE__, TEXT(#Message)); \
 	}
 
-
-
-
-
 #else
 	#define COUCH_LOG_ERROR(Message)
 #endif

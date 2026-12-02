@@ -64,7 +64,7 @@ float APlayerPawn::TryJump()
 	
 	float thisJumpDuration = 0;
 
-	if (canJump && PlayerState == EPlayerState::Normal) //&& CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
+	if (canJump && (PlayerState == EPlayerState::Normal || PlayerState == EPlayerState::Respawning)) //&& CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
 	{
 		switch (ChoosenDirection)
 		{
@@ -106,7 +106,7 @@ bool APlayerPawn::NormalJump()
 
 bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
 {
-	if (PlayerState != EPlayerState::Normal) return false;
+	if (PlayerState != EPlayerState::Normal && PlayerState != EPlayerState::Respawning) return false;
 	//TODO: forcedMovement
 
 	switch (jumpDirection)
