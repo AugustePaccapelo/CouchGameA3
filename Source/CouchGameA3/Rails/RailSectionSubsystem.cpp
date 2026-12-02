@@ -110,7 +110,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 		if (IndexOfNextSection % 2 == 0)
 		{
 			FVector TunnelLocation = LastTunnelLocation + LevelDirection * TunnelLength;
-			ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(TunnelsToSpawn[IndexOfNextSection], TunnelLocation, Rotation);
+			ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(TunnelsToSpawn[IndexOfNextSection/2], TunnelLocation, Rotation);
 			Tunnel->CreateShootables();
 			TunnelQueue.Enqueue(Tunnel);
 			LastTunnelLocation = TunnelLocation;
@@ -162,7 +162,7 @@ void URailSectionSubsystem::UpdateSectionsActors(int32 SectionId)
 	if (IndexOfNextSection % 2 == 0)
 	{
 		FVector TunnelLocation = LastTunnelLocation + LevelDirection * TunnelLength;
-		ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(TunnelsToSpawn[IndexOfNextSection], TunnelLocation, LevelDirection.Rotation());
+		ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(TunnelsToSpawn[IndexOfNextSection/2], TunnelLocation, LevelDirection.Rotation());
 		Tunnel->CreateShootables();
 		TunnelQueue.Enqueue(Tunnel);
 		LastTunnelLocation = TunnelLocation;

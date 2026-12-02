@@ -79,7 +79,6 @@ public :
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	TObjectPtr<UMaterialInstanceDynamic> PlayerMaterial;
 	
-	
 	// ---------- DELEGATES ---------- \\
 	
 	UPROPERTY( BlueprintAssignable, BlueprintCallable)
