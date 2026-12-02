@@ -23,7 +23,7 @@ void APC_ShootRail::BeginPlay()
 
 FHitResult APC_ShootRail::CalculateLineTrace()
 {
-	USceneCaptureComponent2D* Camera = GetWorld()->GetSubsystem<USplitCameraSubsystem>()->SceneCapts[0];
+	USceneCaptureComponent2D* Camera = GetWorld()->GetSubsystem<USplitCameraSubsystem>()->SceneCapts[GetWorld()->GetSubsystem<USplitCameraSubsystem>()->PlayersToCamera[GetLocalPlayer()->GetControllerId()]];
 	FHitResult Hit;
 	FVector2D ViewportGeo = UWidgetLayoutLibrary::GetViewportWidgetGeometry(GetWorld()).GetLocalSize();
 	

@@ -13,7 +13,7 @@ public class RailTool : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
-			"CouchGameA3"
+			"CouchGameA3",
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
@@ -22,7 +22,8 @@ public class RailTool : ModuleRules
 			"UnrealEd",
 			"EditorSubsystem",
 			"Slate",
-			"SlateCore"
+			"SlateCore",
+			"SequencerCore"
 		});
 	}
 }

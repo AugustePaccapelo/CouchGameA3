@@ -10,6 +10,7 @@
 #include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
+class UEffectSubsystem;
 class URailSectionSubsystem;
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
@@ -20,7 +21,8 @@ enum class EPlayerState
 	Normal,
 	NormalJumping,
 	SideJumping,
-	Dead
+	Dead,
+	Respawning
 };
 
 UCLASS()
@@ -76,7 +78,12 @@ public:
 	FVector PosOffset = FVector::ZeroVector;
 	
 	FTimerHandle ResetTimerHandle;
-
+	FTimerHandle RespawnTimerHandle;
+	FTimerHandle FinishRespawnTimerHandle;
+	
+	UPROPERTY(BlueprintReadWrite)
+	TObjectPtr<UEffectSubsystem> EffectSubsystem;
+	
 	// Sets default values for this pawn's properties
 	APlayerPawn();
 
@@ -107,16 +114,36 @@ public:
 
 	UFUNCTION(BlueprintCallable)
 	void RespawnPlayer();
-
+	UFUNCTION(BlueprintCallable)
+	void FindRespawnPoint();
+	UFUNCTION(BlueprintCallable)
+	void RespawnMovements(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	float ComputeSpeedBoundsMultiplier();
+	UFUNCTION(BlueprintCallable)
+	void FinishRespawn();
+	
 	virtual float GetScore_Implementation() override;
 	
-	virtual void BehaviorOnHit_Implementation(bool& GiveScore, float& ScoreToGive) override;
+	virtual void BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive) override;
 
 	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
 	
 	UFUNCTION(BlueprintCallable)
 	void TimerIntangible();
 	
+	UFUNCTION(BlueprintCallable)
+	int32 GetPlayerId();
+	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
+	
+	virtual void HandleJump(float DeltaTime);
+	ERailNodeConnection CurrentDirection;
+	UFUNCTION(BlueprintCallable)
+	virtual void RailHit();
+	float StartHeight;
+	UPROPERTY()
+	TObjectPtr<UCurveFloat> JumpCurve;
+	float CurrentJumpTimer;
 };

@@ -3,6 +3,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "Components/BoxComponent.h"
 #include "Components/SceneComponent.h"
 #include "SpawnerShootable.generated.h"
 
@@ -11,7 +12,7 @@ class UShootablePrimaryDataAsset;
 struct FShootableAsset;
 
 UCLASS( Blueprintable, ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
-class COUCHGAMEA3_API USpawnerShootable : public USceneComponent
+class COUCHGAMEA3_API USpawnerShootable : public UBoxComponent
 {
 	GENERATED_BODY()
 

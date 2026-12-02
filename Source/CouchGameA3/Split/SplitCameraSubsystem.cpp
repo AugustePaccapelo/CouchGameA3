@@ -41,3 +41,13 @@ void USplitCameraSubsystem::SetRenderTargets()
 		RenderTargets.Add(SceneCapt->TextureTarget);
 	}
 }
+
+void USplitCameraSubsystem::OnWorldBeginPlay(UWorld& InWorld)
+{
+	Super::OnWorldBeginPlay(InWorld);
+	
+	for (int i = 0; i < 4; ++i)
+	{
+		PlayersToCamera.Add(i, 0);
+	}
+}

@@ -34,6 +34,12 @@ struct FMovementParameter
 	float MinInputSide = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
 	float MinInputUpDown = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm"))
+	float MaxJumpHeight = 100;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UCurveFloat> JumpCurve;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm", ToolTip="Distance offset allowed to get back up on rails"))
+	float JumpDistanceError = 50.0f;
 };
 
 USTRUCT(BlueprintType)
@@ -56,6 +62,8 @@ public :
 	float RespawnInvincibilityTime = 2;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "how many modules will pass before the player respawns", ClampMin = "0", ClampMax = "10"), Category = "Respawn")
 	int ModulesUntilRespawn = 1;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"), Category="Respawn")
+	float RespawnDelay = 2.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FShootParameter ShootParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)

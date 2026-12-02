@@ -28,6 +28,8 @@ ARailSection* URailSectionSubsystem::CreateSections(int NumSections)
 	TArray<FSection> TempSections;
 	SectionsMap.GenerateValueArray(TempSections);
 	
+	StraightEmptyTunnel = Settings->StraightTunnels[0];
+	
 	FVector StartPosition = FVector::ZeroVector;
 	LevelDirection = FVector::ForwardVector;
 	FRotator Rotation = LevelDirection.Rotation();
@@ -299,13 +301,20 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 		SectionsData.Add(SoftData.LoadSynchronous());
 	}
 	
+	if (PhaseSize.Num() <= 0 || PhaseSize.Num() != SectionsData.Num())
+	{
+		UE_LOG(LogTemp, Error, TEXT("Phases setup is invalid. Please ensure that in the settings "
+							  "there is more than 1 phase and all have a size and a data."))
+		return nullptr;
+	}
+	
 	RailsOffset = Settings->RailsOffset;
 	StraightEmptyTunnel = Settings->StraightTunnels[0];
 	
 	SectionLength = Settings->SectionLength * 100;
 	float SectionWidth = Settings->MaxSectionWidth * 100;
 	
-	int CurrentPhase = -1;
+	int CurrentPhase = 0;
 	TArray<FName> SectionsName;
 	int SumSections = 0;
 	
@@ -318,14 +327,29 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 	
 	for (int SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
 	{
-		if (SectionIndex >= SumSections && CurrentPhase+1 < PhaseSize.Num())
+		if (SectionIndex % 2 == 0)
 		{
-			CurrentPhase++;
-			SumSections += PhaseSize[CurrentPhase];
+			FVector TunnelLocation = LastPosition - RailsOffset;
+			ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(StraightEmptyTunnel, TunnelLocation, Rotation);
+			Tunnel->CreateShootables();
+			Tunnels.Add(Tunnel);
+		}
+		
+		if (SectionIndex >= SumSections && PhaseSize.IsValidIndex(CurrentPhase))
+		{
 			SectionsData[CurrentPhase]->Sections.GenerateKeyArray(SectionsName);
+			SumSections += PhaseSize[CurrentPhase];
+			CurrentPhase++;
 		}
 		
 		int RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+		
+		if (!SectionsName.IsValidIndex(RandomSectionIndex))
+		{
+			UE_LOG(LogTemp, Error, TEXT("Section index is not valid, maybe the data is empty ?"))
+			return nullptr;
+		}
+		
 		FName SectionToUse = SectionsName[RandomSectionIndex];
 		
 		SectionsMapToUse.Add(SectionToUse, SectionsData[CurrentPhase]->Sections[SectionToUse]);
@@ -337,7 +361,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 	{
 		FVector Location = (CurrentLastSection ? CurrentLastSection->GetActorLocation() : StartRails) + LevelDirection * SectionLength;
 		ARailSection* NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
-		NewSection->GiveSectionData(SectionsMapToUse[GeneratedLevel[IndexOfNextSection]]);
+		NewSection->GiveSectionData(SectionsData[CurrentPhase-1]->Sections[SectionToUse]);
 		NewSection->SetupSection();
 		UE_LOG(LogTemp, Warning, TEXT("Create section %s"), *Location.ToString());
 		if (CurrentLastSection)

@@ -24,14 +24,16 @@ struct FRailPath
 	bool bIsPathFinished = false;
 };
 
-USTRUCT(Blueprintable)
+USTRUCT(Blueprintable, BlueprintType)
 struct FJunctionInfos
 {
 	GENERATED_BODY()
 	
+	UPROPERTY(BlueprintReadWrite, Category="Rails")
 	TArray<int32> Rails;
 	
 	// Camera 0 far left and max 3 far right
+	UPROPERTY(BlueprintReadWrite, Category="Rails")
 	TMap<int32, int32> PlayersToCamera;
 };
 
