@@ -58,8 +58,7 @@ public:
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TObjectPtr<ARailSection> FirstSection;
 	
-	UPROPERTY()
-	TSubclassOf<ATunnelActor> StraightEmptyTunnel;
+	TArray<TSubclassOf<ATunnelActor>> TunnelsToSpawn;
 	
 	TArray<TObjectPtr<ATunnelActor>> Tunnels;
 	TQueue<ATunnelActor*> TunnelQueue;
@@ -86,13 +85,12 @@ public:
 	
 	float SectionLength;
 	FVector LevelDirection;
+	float TunnelLength;
 	
 	TSet<int32> SectionsReached;
 	
 	UPROPERTY()
 	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
-	
-	int32 TunnelCounter = 0;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
