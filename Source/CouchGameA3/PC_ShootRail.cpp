@@ -48,7 +48,7 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 	//OLD DEPROJECT WITH CAMERA
 	//UGameplayStatics::DeprojectScreenToWorld(UGameplayStatics::GetPlayerController(GetWorld(),0), CursorScreenPos, Start, End);
 	
-	End = Start + (End * 10000);
+	End = Start + (End * 1000000);
 	FCollisionQueryParams CollisionIgnoreParam; 
 	CollisionIgnoreParam.AddIgnoredActor(GetPawn());
 		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToDetect, CollisionIgnoreParam);

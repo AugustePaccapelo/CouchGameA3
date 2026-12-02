@@ -138,6 +138,8 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 		{
 			PlayerState = EPlayerState::SideJumping;
 
+			CHECK_PTR_UOBJECT(CurrentRailStartPoint->Splines[ERailNodeConnection::Front], false)
+			
 			SideJumpStart = CurrentRailStartPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
 			SideJumpEnd = CurrentRailStartPoint->RightPoint->Splines[ERailNodeConnection::Front]->FindLocationClosestToWorldLocation(SideJumpStart, ESplineCoordinateSpace::World);
 			SideJumpAlpha = 0;
