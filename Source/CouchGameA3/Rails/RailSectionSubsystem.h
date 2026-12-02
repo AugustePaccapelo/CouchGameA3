@@ -53,13 +53,7 @@ public:
 	UPROPERTY(BlueprintAssignable, Category = "Events") 
 	FOnJunctionEvent OnJunctionEvent; 
 	
-	UPROPERTY(BlueprintReadOnly, Category="Rails")
-	TArray<TObjectPtr<ARailSection>> RailSections;
-	
 	TQueue<ARailSection*> RailSectionsQueue;
-	
-	UPROPERTY(BlueprintReadOnly, Category="Rails")
-	TArray<FRailPath> RailPaths;
 	
 	UPROPERTY(BlueprintReadOnly, Category="Rails")
 	TObjectPtr<ARailSection> FirstSection;
@@ -71,9 +65,6 @@ public:
 	TQueue<ATunnelActor*> TunnelQueue;
 	
 	FVector RailsOffset;
-	
-	UPROPERTY()
-	TMap<FName, FSection> SectionsMap;
 	
 	TMap<int32, int32> PlayersToSection;
 	TMap<int32, int32> PlayersToCamera;
@@ -89,7 +80,6 @@ public:
 	int32 NumSectionsLoaded = 6;
 	FVector LastTunnelLocation;
 	
-	TMap<FName, FSection> SectionsMapToUse;
 	TArray<TPair<FName, FSection>> SectionsPairToUse;
 	TArray<FName> GeneratedLevel;
 	int32 IndexOfNextSection;
@@ -105,17 +95,6 @@ public:
 	int32 TunnelCounter = 0;
 	
 	// ---------- FUNCTIONS ---------- \\
-	
-	/**
-	 * Create a certain amount of sections
-	 * @param NumSections Number of sections to generate
-	 * @return The first section
-	 */
-	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSections(int NumSections = 40);
-	
-	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSectionsLinear(int NumSections = 40);
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* CreateSectionsLinearPhases(int NumSections = 40);
