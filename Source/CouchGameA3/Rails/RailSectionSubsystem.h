@@ -90,13 +90,14 @@ public:
 	FVector LastTunnelLocation;
 	
 	TMap<FName, FSection> SectionsMapToUse;
+	TArray<TPair<FName, FSection>> SectionsPairToUse;
 	TArray<FName> GeneratedLevel;
 	int32 IndexOfNextSection;
 	
 	float SectionLength;
 	FVector LevelDirection;
 	
-	TSet<int32> SectionsGenerated;
+	TSet<int32> SectionsReached;
 	
 	UPROPERTY()
 	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
