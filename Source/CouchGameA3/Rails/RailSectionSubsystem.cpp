@@ -9,7 +9,7 @@
 #include "Backend/LobbySubsystem.h"
 #include "TunnelActor.h"
 
-ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
+ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 {
 	NumPlayers = GetWorld()->GetGameInstance()->GetSubsystem<ULobbySubsystem>()->GetJoinedPlayerCount();
 	
@@ -37,6 +37,12 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 		return nullptr;
 	}
 	
+	int32 NumSections = 0;
+	for (int32 NumSectionInPhase : Settings->PhasesSizes)
+	{
+		NumSections += NumSectionInPhase;
+	}
+	
 	RailsOffset = Settings->RailsOffset;
 	
 	SectionLength = Settings->SectionLength * 100;
@@ -60,10 +66,48 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(int NumSections)
 		{
 			SectionsData[CurrentPhase]->Sections.GenerateKeyArray(SectionsName);
 			SumSections += PhaseSize[CurrentPhase];
+			StartRailsToSectionName.Empty();
+			
+			for (TPair<FName, FSection> Section : SectionsData[CurrentPhase]->Sections)
+			{
+				FString StartConnections = RailsExtremToString(Section.Value.IndexOfStartRails);
+				if (StartRailsToSectionName.Contains(StartConnections))
+				{
+					StartRailsToSectionName[StartConnections].Add(Section.Key);
+				}
+				else
+				{
+					StartRailsToSectionName.Add(StartConnections, {Section.Key});
+				}
+			}
+			
 			CurrentPhase++;
 		}
 		
-		int RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+		int RandomSectionIndex = 0;
+		
+		if (SectionsPairToUse.Num() > 0)
+		{
+			FString EndRails = RailsExtremToString(SectionsPairToUse[SectionsPairToUse.Num()-1].Value.IndexOfEndRails);
+			
+			if (StartRailsToSectionName.Contains(EndRails))
+			{
+				TArray<FName>PossibleSections = StartRailsToSectionName[EndRails];
+				
+				int32 RandomSectionCompatible = FMath::RandRange(0, PossibleSections.Num() - 1);
+				
+				RandomSectionIndex = SectionsName.IndexOfByKey(PossibleSections[RandomSectionCompatible]);
+			}
+			else
+			{
+				UE_LOG(LogTemp, Warning, TEXT("Pair not empty but starts doesn't contain end rails"))
+			}
+		}
+		else
+		{
+			UE_LOG(LogTemp, Warning, TEXT("First section"))
+			RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+		}
 		
 		if (!SectionsName.IsValidIndex(RandomSectionIndex))
 		{
@@ -217,4 +261,19 @@ void URailSectionSubsystem::CheckForSplitEvents(int32 SectionId)
 	
 	EventsTriggered.Add(SectionId);
 	OnJunctionEvent.Broadcast(Info);
+}
+
+FString URailSectionSubsystem::RailsExtremToString(TArray<int32> Connections)
+{
+	FString Result;
+	for (int32 i = 0; i < Connections.Num(); ++i)
+	{
+		if (i > 0)
+		{
+			Result += TEXT("_");
+		}
+
+		Result += FString::Printf(TEXT("%d"), Connections[i]);
+	}
+	return Result;
 }

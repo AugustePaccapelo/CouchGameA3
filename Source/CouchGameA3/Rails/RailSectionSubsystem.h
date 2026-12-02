@@ -92,12 +92,16 @@ public:
 	UPROPERTY()
 	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
 	
+	TMap<FString, TArray<FName>> StartRailsToSectionName;
+	
 	// ---------- FUNCTIONS ---------- \\
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSectionsLinearPhases(int NumSections = 40);
+	ARailSection* CreateSectionsLinearPhases();
 	
 	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
 	virtual void CheckForSplitEvents(int32 SectionId);
 	virtual void UpdateSectionsActors(int32 SectionId);
+	
+	static FString RailsExtremToString(TArray<int32> Connections);
 };
