@@ -705,9 +705,7 @@ int32 APlayerPawn::GetPlayerId()
 bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction)
 {
 	TArray<ERailNodeConnection> AllowedJumpConnection {
-		ERailNodeConnection::Front,
-		ERailNodeConnection::HalfForward,
-		ERailNodeConnection::SmallForward,
+		ERailNodeConnection::Front
 	};
 	
 	if (Direction == ERailNodeConnection::Left)
@@ -715,7 +713,7 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 		if (!Point.LeftPoint) return false;
 		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallLeft)) return false;
 		if (Point.LeftPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight)) return false;
-		if (Point.GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
+		if (Point.LeftPoint->GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
 		
 		return true;
 	}
@@ -724,7 +722,7 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 		if (!Point.RightPoint) return false;
 		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallRight)) return false;
 		if (Point.RightPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft)) return false;
-		if (Point.GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
+		if (Point.RightPoint->GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
 		
 		return true;
 	}
