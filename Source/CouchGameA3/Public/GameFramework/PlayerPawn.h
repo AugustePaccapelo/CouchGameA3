@@ -146,4 +146,6 @@ public:
 	UPROPERTY()
 	TObjectPtr<UCurveFloat> JumpCurve;
 	float CurrentJumpTimer;
+	
+	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction);
 };

@@ -112,7 +112,7 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 	switch (jumpDirection)
 	{
 	case ERailNodeConnection::Left:
-		if (CurrentRailStartPoint->LeftPoint &&	CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft) && !CurrentRailStartPoint->LeftPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight))
+		if (CanSideJumpOnPoint(*CurrentRailStartPoint, ERailNodeConnection::Left))
 		{
 			PlayerState = EPlayerState::SideJumping;
 
@@ -141,7 +141,7 @@ bool APlayerPawn::SideJump(ERailNodeConnection jumpDirection, bool forcedMovemen
 		}
 		break;
 	case ERailNodeConnection::Right:
-		if (CurrentRailStartPoint->RightPoint && CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::Front) && !CurrentRailStartPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight) && !CurrentRailStartPoint->RightPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft))
+		if (CanSideJumpOnPoint(*CurrentRailStartPoint, ERailNodeConnection::Right))
 		{
 			PlayerState = EPlayerState::SideJumping;
 
@@ -700,4 +700,32 @@ void APlayerPawn::HandleJump(float DeltaTime)
 int32 APlayerPawn::GetPlayerId()
 {
 	return PlayerId;
+}
+
+bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction)
+{
+	TArray<ERailNodeConnection> AllowedJumpConnection {
+		ERailNodeConnection::Front,
+		ERailNodeConnection::HalfForward,
+		ERailNodeConnection::SmallForward,
+	};
+	
+	if (Direction == ERailNodeConnection::Left)
+	{
+		if (!Point.LeftPoint) return false;
+		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallLeft)) return false;
+		if (Point.LeftPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight)) return false;
+		if (Point.GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
+		
+		return true;
+	}
+	else
+	{
+		if (!Point.RightPoint) return false;
+		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallRight)) return false;
+		if (Point.RightPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft)) return false;
+		if (Point.GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
+		
+		return true;
+	}
 }
