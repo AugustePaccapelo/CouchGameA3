@@ -13,6 +13,18 @@ class URailSectionsDataAsset;
 class USectionDataAsset;
 class ARailJunction;
 class ARailSection;
+
+USTRUCT(BlueprintType)
+struct FPhaseInfo
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(Config, EditAnywhere)
+	int32 PhasesSizes;
+	UPROPERTY(Config, EditAnywhere)
+	TSoftObjectPtr<USectionDataAsset> PhasesSectionsData;
+};
+
 /**
  * 
  */
@@ -53,9 +65,7 @@ public:
 	TSoftObjectPtr<USectionDataAsset> SectionsData;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign|Phases")
-	TArray<int32> PhasesSizes;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign|Phases")
-	TArray<TSoftObjectPtr<USectionDataAsset>> PhasesSectionsData;
+	TArray<FPhaseInfo> Phases;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
 	FVector RailsOffset = FVector::ZeroVector;

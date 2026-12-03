@@ -350,7 +350,26 @@ void ARailSection::CreateWalls(FRailModulePoint& Point, TArray<ERailNodeConnecti
 	
 	for (ERailNodeConnection Wall : Walls)
 	{
-		float Dir = Wall == ERailNodeConnection::WallLeft ? -1.0f : 1.0f;
+		float Dir;
+		
+		if (Wall == ERailNodeConnection::WallLeft)
+		{
+			Dir = -1.0f;
+			
+			if (Point.DoesConnectionsInclude(ERailNodeConnection::Left) || (Point.LeftPoint && Point.LeftPoint->DoesConnectionsInclude(ERailNodeConnection::Right)))
+			{
+				continue;
+			}
+		}
+		else
+		{
+			Dir = 1.0f;
+			
+			if (Point.DoesConnectionsInclude(ERailNodeConnection::Right) || (Point.RightPoint && Point.RightPoint->DoesConnectionsInclude(ERailNodeConnection::Left)))
+			{
+				continue;
+			}
+		}
 		
 		FVector WallPos = PointPos + (NextFrontPointPos - PointPos) * 0.5f + (NextRightPointPos - PointPos) * Dir * 0.5f;
 		
