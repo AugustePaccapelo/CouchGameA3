@@ -664,9 +664,7 @@ void APlayerPawn::RailHit()
 	if (PointConnection.Num() > 0)
 	{
 		SetupRailPoints(CurrentRailStartPoint, PointConnection[0]);
-	}
-	else
-	{
+		
 		CHECK_PTR(EffectSubsystem)
 	
 		EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(), 
