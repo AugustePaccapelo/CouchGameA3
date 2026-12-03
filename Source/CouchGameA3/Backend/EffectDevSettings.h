@@ -19,5 +19,5 @@ class COUCHGAMEA3_API UEffectDevSettings : public UDeveloperSettings
 	
 public:
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Config)
-	TSoftObjectPtr<UEffectBank> EffectBank;
+ 	TArray<TSoftObjectPtr<UEffectBank>> EffectBank;
 };

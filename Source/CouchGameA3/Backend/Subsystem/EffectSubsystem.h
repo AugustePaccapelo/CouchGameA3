@@ -21,12 +21,16 @@
 	} \
 }
 
-#define EFFECT_LOAD_ARRAY(EffectName) EFFECT_LOAD_ARRAY_EXPAND(EffectName)
-#define EFFECT_LOAD_ARRAY_EXPAND(EffectName) { \
+#define EFFECT_LOAD_ARRAY(EffectName, EffectBank) EFFECT_LOAD_ARRAY_EXPAND(EffectName, EffectBank)
+#define EFFECT_LOAD_ARRAY_EXPAND(EffectName, EffectBank) { \
+	CHECK_PTR(EffectBank) \
 	CHECK_PTR(EffectBank->EffectName##Bank) \
 	for (auto EffectName##Pair : EffectBank->EffectName##Bank->EffectName##Effects) \
 	{ \
-		EffectName##Effects.Add(EffectName##Pair.Key, EffectName##Pair.Value.LoadSynchronous()); \
+		if (!EffectName##Effects.Contains(EffectName##Pair.Key)) \
+		{ \
+			EffectName##Effects.Add(EffectName##Pair.Key, EffectName##Pair.Value.LoadSynchronous()); \
+		} \
 	} \
 }
 
@@ -76,6 +80,8 @@ struct FEffectInfo
 	TArray<FString> CameraShakeEffects;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category = "Effects", meta=(GetOptions="GetHapticOptions"))
 	TArray<FString> HapticEffects;
+	
+	void AddOtherEffectInfo(const FEffectInfo& Other);
 };
 
 /**
