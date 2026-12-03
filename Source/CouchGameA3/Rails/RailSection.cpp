@@ -371,9 +371,9 @@ void ARailSection::CreateWalls(FRailModulePoint& Point, TArray<ERailNodeConnecti
 			}
 		}
 		
-		FVector DirToFront = (NextFrontPointPos - PointPos).GetSafeNormal();
-		FVector DirToRight = (NextRightPointPos - PointPos).GetSafeNormal();
-		FVector WallPos = PointPos + DirToFront * 0.5f + DirToRight * Dir * 0.5f;
+		FVector DiffPosToFront = (NextFrontPointPos - PointPos);
+		FVector DiffPosToRight = (NextRightPointPos - PointPos);
+		FVector WallPos = PointPos + DiffPosToFront * 0.5f + DiffPosToRight * Dir * 0.5f;
 		
 		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
 			ModuleIndex, RailIndex, static_cast<int32>(Wall)));
