@@ -12,12 +12,24 @@ struct FMovementParameter
 {
 	GENERATED_BODY()
 
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in each phase"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in each phase", ForceUnits="cm/s"))
 	TArray<float> PhaseSpeeds;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing forward"))
 	float ForwardSpeed = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing backward"))
 	float BackwardSpeed = 1.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	float Dampening = 200.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	float Acceleration = 50.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	float Deceleration = 50.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float ForwardSpeedMultiplicator = 1.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float BackwardSpeedMultiplicator = 0.75f;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
 	float AirSpeedMod = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the basic jump", ClampMin = "0.01"))

@@ -46,6 +46,14 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	FTimerHandle FinishRespawnTimerHandle;
 	
+	// ----- Physics ----- \\
+	
+	UPROPERTY(BlueprintReadWrite)
+	float CurrentSpeed;
+	UPROPERTY(BlueprintReadWrite)
+	float CurrentPhaseSpeed;
+	const float DISTANCE_SPLINE_ERROR = UE_KINDA_SMALL_NUMBER;
+	
 	// ----- Rails ----- \\
 	
 	// ----- Points
@@ -155,6 +163,26 @@ public:
 	virtual void BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive) override;
 	
 	// ----- End IShootable
+	
+	// ----- Physics ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void HandlePhysicNormalMovement(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void SetPhaseSpeed(int32 Phase);
+	UFUNCTION(BlueprintCallable)
+	virtual void ApplySpeed(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void CheckIfEndSpline();
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void ApplyBaseForces(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void ApplyDampening(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void ApplyAcceleration(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void ApplyDeceleration(float DeltaTime);
 	
 	// ----- Setup ----- \\
 	
