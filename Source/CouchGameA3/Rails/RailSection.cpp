@@ -728,6 +728,7 @@ void ARailSection::SetupSection()
 {
 	ClearOldSplines();
 	ClearOldSplineMesh();
+	ClearWalls();
 	UpdateSectionData();
 	SetPointsPositions();
 	CreateSplines();
