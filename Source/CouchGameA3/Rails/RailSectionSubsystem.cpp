@@ -184,7 +184,7 @@ void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoi
 
 void URailSectionSubsystem::UpdateSectionsActors(int32 SectionId)
 {
-	if (SectionsReached.Contains(SectionId))
+	if (SectionsReached.Contains(SectionId) || !SectionsPairToUse.IsValidIndex(IndexOfNextSection))
 	{
 		return;
 	}
