@@ -15,33 +15,14 @@
 APlayerPawn::APlayerPawn()
 {
 	PrimaryActorTick.bCanEverTick = true;
-	
-	LeftPriority = { ERailNodeConnection::Splitting,
-					ERailNodeConnection::Left,
-					ERailNodeConnection::Front,
-					ERailNodeConnection::HalfForward,
-					ERailNodeConnection::SmallForward,
-					ERailNodeConnection::Right};
-
-	RightPriority = { ERailNodeConnection::Splitting,
-					ERailNodeConnection::Right,
-					ERailNodeConnection::Front,
-					ERailNodeConnection::HalfForward,
-					ERailNodeConnection::SmallForward,
-					ERailNodeConnection::Left };
-
-	MiddlePriority = { ERailNodeConnection::Splitting,
-					ERailNodeConnection::Front,
-					ERailNodeConnection::HalfForward,
-					ERailNodeConnection::SmallForward,
-					ERailNodeConnection::Right,
-					ERailNodeConnection::Left };
 }
 
 void APlayerPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
+	ChoosenDirection = ERailNodeConnection::Front;
+	
 	URailSectionSubsystem* RailSubSys = GetWorld()->GetSubsystem<URailSectionSubsystem>();
 	PC = dynamic_cast<APC_ShootRail*>(GetController());
 	PlayerId = PC->GetLocalPlayer()->GetControllerId();
@@ -260,59 +241,29 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 	}
 
 	CurrentRailStartPoint = RailPoint;
-	CurrentRailSpline = nullptr;
 	CurrentRailEndPoint = nullptr;
+	CurrentRailSpline = nullptr;
 	CurrentDirection = ERailNodeConnection::None;
 	
-	TMap<ERailNodeConnection, TObjectPtr<USplineComponent>> splines = RailPoint->Splines;
-	TMap<ERailNodeConnection, FRailModulePoint*> points = RailPoint->Points;
-	
-	int i = 0;
-	
-	switch (Direction)
+	if (CurrentRailStartPoint->DoesConnectionsInclude(Direction))
 	{
-	case ERailNodeConnection::Left:
-		while (i < LeftPriority.Num())
+		CurrentRailEndPoint = CurrentRailStartPoint->Points[Direction];
+		CurrentRailSpline = CurrentRailStartPoint->Splines[Direction];
+		CurrentDirection = Direction;
+	}
+	else
+	{
+		for (ERailNodeConnection ConnectionToTest : Priorities)
 		{
-			if (points.Contains(LeftPriority[i]) && splines.Contains(LeftPriority[i]))
+			if (!CurrentRailStartPoint->DoesConnectionsInclude(ConnectionToTest))
 			{
-				CurrentRailSpline = splines[LeftPriority[i]];
-				CurrentRailEndPoint = points[LeftPriority[i]];
-				CurrentDirection = LeftPriority[i];
-				i = LeftPriority.Num();
+				continue;
 			}
-			i++;
+			
+			CurrentRailEndPoint = CurrentRailStartPoint->Points[ConnectionToTest];
+			CurrentRailSpline = CurrentRailStartPoint->Splines[ConnectionToTest];
+			CurrentDirection = ConnectionToTest;
 		}
-
-		break;
-	case ERailNodeConnection::Right:
-		while (i < RightPriority.Num())
-		{
-			if (points.Contains(RightPriority[i]) && splines.Contains(RightPriority[i]))
-			{
-				CurrentRailSpline = splines[RightPriority[i]];
-				CurrentRailEndPoint = points[RightPriority[i]];
-				CurrentDirection = RightPriority[i];
-				i = RightPriority.Num();
-			}
-			i++;
-		}
-
-		break;
-	default:
-		while (i < MiddlePriority.Num())
-		{
-			if (points.Contains(MiddlePriority[i]) && splines.Contains(MiddlePriority[i]))
-			{
-				CurrentRailSpline = splines[MiddlePriority[i]];
-				CurrentRailEndPoint = points[MiddlePriority[i]];
-				CurrentDirection = MiddlePriority[i];
-				i = MiddlePriority.Num();
-			}
-			i++;
-		}
-
-		break;
 	}
 	
 	if (CurrentPlayerState == EPlayerState::Respawning)

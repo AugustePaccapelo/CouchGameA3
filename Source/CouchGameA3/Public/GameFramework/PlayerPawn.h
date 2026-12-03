@@ -134,15 +134,6 @@ public:
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
 	
-	// TO REMOVE \\
-	
-	UPROPERTY()
-	TArray<ERailNodeConnection> LeftPriority;
-	UPROPERTY()
-	TArray<ERailNodeConnection> RightPriority;
-	UPROPERTY()
-	TArray<ERailNodeConnection> MiddlePriority;
-	
 	// ---------- FUNCTIONS ---------- \\
 	
 	// ----- Built-in ----- \\
