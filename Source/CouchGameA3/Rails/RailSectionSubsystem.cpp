@@ -22,25 +22,21 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
-	TArray<int32> PhaseSize = Settings->PhasesSizes;
+	TArray<FPhaseInfo> Phases = Settings->Phases;
 	
-	TArray<TObjectPtr<USectionDataAsset>> SectionsData;
-	for (TSoftObjectPtr<USectionDataAsset> SoftData : Settings->PhasesSectionsData)
-	{
-		SectionsData.Add(SoftData.LoadSynchronous());
-	}
-	
-	if (PhaseSize.Num() <= 0 || PhaseSize.Num() != SectionsData.Num())
+	if (Phases.Num() <= 0)
 	{
 		UE_LOG(LogTemp, Error, TEXT("Phases setup is invalid. Please ensure that in the settings "
-							  "there is more than 1 phase and all have a size and a data."))
+							  "there is more than 1 phase."))
 		return nullptr;
 	}
 	
+	TArray<TObjectPtr<USectionDataAsset>> SectionsData;
 	int32 NumSections = 0;
-	for (int32 NumSectionInPhase : Settings->PhasesSizes)
+	for (FPhaseInfo& Phase : Phases)
 	{
-		NumSections += NumSectionInPhase;
+		SectionsData.Add(Phase.PhasesSectionsData.LoadSynchronous());
+		NumSections += Phase.PhasesSizes;
 	}
 	
 	RailsOffset = Settings->RailsOffset;
@@ -62,10 +58,10 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	
 	for (int SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
 	{
-		if (SectionIndex >= SumSections && PhaseSize.IsValidIndex(CurrentPhase))
+		if (SectionIndex >= SumSections && Phases.IsValidIndex(CurrentPhase))
 		{
 			SectionsData[CurrentPhase]->Sections.GenerateKeyArray(SectionsName);
-			SumSections += PhaseSize[CurrentPhase];
+			SumSections += Phases[CurrentPhase].PhasesSizes;
 			StartRailsToSectionName.Empty();
 			
 			for (TPair<FName, FSection> Section : SectionsData[CurrentPhase]->Sections)
