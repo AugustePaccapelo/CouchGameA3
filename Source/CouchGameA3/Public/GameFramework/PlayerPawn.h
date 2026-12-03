@@ -15,7 +15,8 @@ class URailSectionSubsystem;
 class UPlayerVariablesPrimaryDataAsset;
 struct FRailModulePoint;
 
-enum class EPlayerState
+UENUM(BlueprintType)
+enum class EPlayerState : uint8
 {
 	None,
 	Normal,
@@ -32,19 +33,108 @@ class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 
 public:
 
-	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<USplineComponent> CurrentRailSpline;
+	// ---------- VARIABLES ---------- \\
+	
+	// ----- Timers ----- \\
+	
+	UPROPERTY(BlueprintReadWrite)
+	FTimerHandle ResetTimerHandle;
+	UPROPERTY(BlueprintReadWrite)
+	FTimerHandle RespawnTimerHandle;
+	UPROPERTY(BlueprintReadWrite)
+	FTimerHandle FinishRespawnTimerHandle;
+	
+	// ----- Rails ----- \\
+	
+	// ----- Points
 
 	TObjectPtr<FRailModulePoint> CurrentRailStartPoint;
 	TObjectPtr<FRailModulePoint> CurrentRailEndPoint;
-
 	TObjectPtr<FRailModulePoint> RespawnTargetRailPoint;
-
-	UPROPERTY()
+	
+	// ----- Splines
+	
+	UPROPERTY(BlueprintReadOnly)
+	TObjectPtr<USplineComponent> CurrentRailSpline;
+	
+	// ----- Other
+	
+	// ----- Objects ----- \\
+	
+	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<URailSectionSubsystem> CachedRailSubsystem;
-	int32 PlayerId;
-	UPROPERTY()
+	UPROPERTY(BlueprintReadWrite)
+	TObjectPtr<UEffectSubsystem> EffectSubsystem;
+	
+	UPROPERTY(BlueprintReadOnly)
 	TObjectPtr<APC_ShootRail> PC;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	TObjectPtr<UPlayerVariablesPrimaryDataAsset> PlayerSettings;
+	
+	UPROPERTY(BlueprintReadWrite)
+	TObjectPtr<AGameCameraPawn> Camera;
+	
+	UPROPERTY(BlueprintReadWrite)
+	TObjectPtr<UCurveFloat> JumpCurve;
+	
+	// ----- Movements ----- \\
+	
+	UPROPERTY(BlueprintReadWrite)
+	TArray<ERailNodeConnection> Priorities {
+		ERailNodeConnection::Front,
+		ERailNodeConnection::HalfForward,
+		ERailNodeConnection::SmallForward,
+		ERailNodeConnection::Right,
+		ERailNodeConnection::Left
+	};
+	
+	UPROPERTY(BlueprintReadWrite)
+	EPlayerState CurrentPlayerState = EPlayerState::Normal;
+	UPROPERTY(BlueprintReadWrite)
+	ERailNodeConnection ChoosenDirection;
+	UPROPERTY(BlueprintReadWrite)
+	ERailNodeConnection CurrentDirection;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FVector PosOffset = FVector::ZeroVector;
+	UPROPERTY(BlueprintReadWrite)
+	FVector2D InputDirection;
+	
+	UPROPERTY(BlueprintReadWrite)
+	float SplineAdvencementThisTick;
+	
+	UPROPERTY(BlueprintReadWrite)
+	int currentGamePhase;
+	
+	// ----- Jump
+	
+	UPROPERTY(BlueprintReadWrite)
+	ERailNodeConnection CurrentJumpDirection;
+	
+	UPROPERTY(BlueprintReadWrite)
+	FVector SideJumpStart;
+	UPROPERTY(BlueprintReadWrite)
+	FVector SideJumpEnd;
+	
+	UPROPERTY(BlueprintReadWrite)
+	float SideJumpAlpha;
+	UPROPERTY(BlueprintReadWrite)
+	float StartHeight;
+	UPROPERTY(BlueprintReadWrite)
+	float CurrentJumpTimer;
+	
+	UPROPERTY(BlueprintReadWrite)
+	bool canJump;
+	
+	// ----- Others ----- \\
+	
+	UPROPERTY(BlueprintReadOnly)
+	int32 PlayerId;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	bool bIsIntangible;
+	
+	// TO REMOVE \\
 	
 	UPROPERTY()
 	TArray<ERailNodeConnection> LeftPriority;
@@ -52,100 +142,72 @@ public:
 	TArray<ERailNodeConnection> RightPriority;
 	UPROPERTY()
 	TArray<ERailNodeConnection> MiddlePriority;
-
-	UPROPERTY(EditAnywhere)
-	TObjectPtr<UPlayerVariablesPrimaryDataAsset> PlayerSettings;
-
-	FVector2D InputDirection;
-	ERailNodeConnection ChoosenDirection;
-	ERailNodeConnection CurrentJumpDirection;
-
-	EPlayerState PlayerState = EPlayerState::Normal;
-
-	UPROPERTY(BlueprintReadWrite, EditAnywhere)
-	bool canJump;
-
-	FVector SideJumpStart;
-	FVector SideJumpEnd;
-	float SideJumpAlpha;
-
-	float SplineAdvencementThisTick;
-	int currentGamePhase;
-
-	UPROPERTY(BlueprintReadWrite)
-	TObjectPtr<AGameCameraPawn> Camera;
-	UPROPERTY(EditAnywhere)
-	FVector PosOffset = FVector::ZeroVector;
 	
-	FTimerHandle ResetTimerHandle;
-	FTimerHandle RespawnTimerHandle;
-	FTimerHandle FinishRespawnTimerHandle;
+	// ---------- FUNCTIONS ---------- \\
 	
-	UPROPERTY(BlueprintReadWrite)
-	TObjectPtr<UEffectSubsystem> EffectSubsystem;
+	// ----- Built-in ----- \\
 	
-	// Sets default values for this pawn's properties
+public:
 	APlayerPawn();
-
-protected:
-	// Called when the game starts or when spawned
 	virtual void BeginPlay() override;
-	
-public:	
-	// Called every frame
 	virtual void Tick(float DeltaTime) override;
 
-	// Called to bind functionality to input
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
-	UFUNCTION(BlueprintCallable)
-	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
-
-	UFUNCTION(BlueprintCallable)
-	virtual float TryJump();
-
-	virtual bool NormalJump();
-
-	virtual bool SideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
-
-
-	UFUNCTION(BlueprintCallable)
-	virtual void Die();
-
-	UFUNCTION(BlueprintCallable)
-	void RespawnPlayer();
-	UFUNCTION(BlueprintCallable)
-	void FindRespawnPoint();
-	UFUNCTION(BlueprintCallable)
-	void RespawnMovements(float DeltaTime);
-	UFUNCTION(BlueprintCallable)
-	float ComputeSpeedBoundsMultiplier();
-	UFUNCTION(BlueprintCallable)
-	void FinishRespawn();
+	// ----- Interfaces ----- \\
+	
+	// ----- Start IShootable
 	
 	virtual float GetScore_Implementation() override;
-	
 	virtual void BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive) override;
-
+	
+	// ----- End IShootable
+	
+	// ----- Inputs ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
+	UFUNCTION(BlueprintCallable)
+	virtual float JumpInput();
+	
+	// ----- States ----- \\
+	
+	// ----- Base Movements
+	
 	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
+	UFUNCTION(BlueprintCallable)
+	virtual float ComputeSpeedBoundsMultiplier();
+	
+	// ----- Jump
 	
 	UFUNCTION(BlueprintCallable)
-	void TimerIntangible();
-	
+	virtual bool CanForwardJump();
 	UFUNCTION(BlueprintCallable)
-	int32 GetPlayerId();
-	
-	UPROPERTY(BlueprintReadWrite, EditAnywhere)
-	bool bIsIntangible;
-	
+	virtual bool CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
+	UFUNCTION(BlueprintCallable)
 	virtual void HandleJump(float DeltaTime);
-	ERailNodeConnection CurrentDirection;
+	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction);
+	
+	// ----- Respawn
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void RespawnPlayer();
+	UFUNCTION(BlueprintCallable)
+	virtual void FindRespawnPoint();
+	UFUNCTION(BlueprintCallable)
+	virtual void RespawnMovements(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void FinishRespawn();
+	
+	// ----- Other
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void Die();
+	
+	// ----- Others ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void TimerIntangible();
+	UFUNCTION(BlueprintCallable)
+	virtual int32 GetPlayerId();
 	UFUNCTION(BlueprintCallable)
 	virtual void RailHit();
-	float StartHeight;
-	UPROPERTY()
-	TObjectPtr<UCurveFloat> JumpCurve;
-	float CurrentJumpTimer;
-	
-	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction);
 };
