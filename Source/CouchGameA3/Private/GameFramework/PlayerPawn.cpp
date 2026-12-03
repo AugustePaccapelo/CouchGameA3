@@ -8,6 +8,7 @@
 #include "Kismet/KismetMathLibrary.h"
 #include "..\Rails/RailSectionSubsystem.h"
 #include "Backend/CouchUtilities.h"
+#include "Backend/LobbySubsystem.h"
 #include "Backend/Subsystem/EffectSubsystem.h"
 
 // ----- Built-in ----- \\
@@ -21,119 +22,50 @@ void APlayerPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-	ChoosenDirection = ERailNodeConnection::Front;
+	GetSubsystems();
+	SetBaseVariables();
 	
-	URailSectionSubsystem* RailSubSys = GetWorld()->GetSubsystem<URailSectionSubsystem>();
-	PC = dynamic_cast<APC_ShootRail*>(GetController());
-	PlayerId = PC->GetLocalPlayer()->GetControllerId();
-	SetupRailPoints(RailSubSys->FirstSection->GetModulePoints(0)[PlayerId], ERailNodeConnection::Front);
-	
-	CachedRailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
-	
-	canJump = true;
-	
-	CHECK_PTR_UOBJECT(GetGameInstance())
-	
-	EffectSubsystem = GetGameInstance()->GetSubsystem<UEffectSubsystem>();
+	CHECK_PTR_UOBJECT(RailSubsystem)
+	CHECK_PTR_UOBJECT(RailSubsystem->FirstSection)
+	TArray<FRailModulePoint*> FirstPoints = RailSubsystem->FirstSection->GetModulePoints(0);
+	if (FirstPoints.IsValidIndex(ControllerId))
+	{
+		SetupRailPoints(FirstPoints[ControllerId], ERailNodeConnection::Front);
+	}
+	else
+	{
+		SetupRailPoints(FirstPoints[0], ERailNodeConnection::Front);
+		COUCH_LOG_ERROR("First point index not valid.", SHOW_PAWN_ERRORS)
+	}
 }
 
 void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-	
-	float OutOfBoundsSpeedMod = ComputeSpeedBoundsMultiplier();
-
-	float CurrentSpeedMod = 1;
 
 	switch (CurrentPlayerState)
 	{
 	case EPlayerState::Dead:
-
-		//TODO: respawn thingy
-		//if the camera has caught up with the respawn pos then respawn
-
-		//this->SetActorLocation({ this->GetActorLocation().X, this->GetActorLocation().Y, -1000 });
 		this->SetActorLocation(Camera->GetActorLocation());
-
-		//if (RespawnTargetRailPoint && RespawnTargetRailPoint->PointPosition.X > Camera->GetActorLocation().X)
-		//{
-			//RespawnPlayer();
-		//}
 		
 		if (!GetWorldTimerManager().IsTimerActive(RespawnTimerHandle))
 		{
 			GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnDelay);
 		}
-		
-
 		break;
 	case EPlayerState::SideJumping:
-
-		SideJumpAlpha += DeltaTime / PlayerSettings->MovementParameters.SideJumpDuration;
-		SideJumpAlpha = FMath::Clamp(SideJumpAlpha, 0, 1);
-		FVector newLocation = FMath::Lerp(SideJumpStart, SideJumpEnd, SideJumpAlpha);
-
-		this->SetActorLocation(newLocation);
-
-		if (SideJumpAlpha >= 1) 
-		{
-			CurrentPlayerState = EPlayerState::Normal;
-		}
-
+		HandleSideJump(DeltaTime);
 		break;
 	case EPlayerState::NormalJumping:
-		//CurrentSpeedMod = PlayerSettings->MovementParameters.AirSpeedMod;
 		HandleJump(DeltaTime);
 		break;
-	
 	case EPlayerState::Respawning:
 		RespawnMovements(DeltaTime);
 		break;
-		
+	case EPlayerState::Normal:
+		HandleNormal(DeltaTime);
+		break;
 	default:
-		if (CurrentRailStartPoint && CurrentRailSpline)
-		{
-			FTransform newTransform;
-
-			float currentDistance = CurrentRailSpline->GetDistanceAlongSplineAtLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
-
-			SplineAdvencementThisTick += PlayerSettings->MovementParameters.PhaseSpeeds[UKismetMathLibrary::Min(currentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
-
-			if (InputDirection.Y > 0)
-			{
-				SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed * CurrentSpeedMod * OutOfBoundsSpeedMod;
-			}
-			else if (InputDirection.Y < 0)
-			{
-				SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed * CurrentSpeedMod * OutOfBoundsSpeedMod;
-			}
-
-			SplineAdvencementThisTick *= DeltaTime;
-
-			//Handle case where distance goes beyond the current spline lengh, so it changes to the next spline according to the input direction
-			while (CurrentRailSpline && (currentDistance + SplineAdvencementThisTick) > CurrentRailSpline->GetSplineLength())
-			{
-				SplineAdvencementThisTick = currentDistance + SplineAdvencementThisTick - CurrentRailSpline->GetSplineLength();
-				currentDistance = 0;
-
-				SetupRailPoints(CurrentRailEndPoint, ChoosenDirection);
-			}
-
-			if (CurrentRailSpline)
-			{
-				newTransform = CurrentRailSpline->GetTransformAtDistanceAlongSpline(currentDistance + SplineAdvencementThisTick, ESplineCoordinateSpace::World);
-			}
-
-			//TODO: Current game zone is not adapted with the direction
-
-			PlayerSettings->MovementParameters.BoundMin;
-			PlayerSettings->MovementParameters.BoundMax;
-			FVector Location = newTransform.GetLocation();
-			Location += PosOffset;
-			newTransform.SetLocation(Location);
-			this->SetActorTransform(newTransform);
-		}
-
 		break;
 	}
 
@@ -153,34 +85,54 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 {
 	GiveScore = false;
 	ScoreToGive = 0;
-	if (!bIsIntangible)
+	if (bIsIntangible)
 	{
-		PC->PlayerScore -= GetScore_Implementation();
-		if (PC->PlayerScore<0)
-		{
-			PC->PlayerScore = 0;
-		}
-		if (ResetTimerHandle.IsValid())
-		{
-			ResetTimerHandle.Invalidate();
-		}
-		PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore);
-		bIsIntangible = true;
-		PC->bCanShoot = false;
-		PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
-		PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
-		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
-		
-		CHECK_PTR(EffectSubsystem)
-	
-		EffectSubsystem->TriggerEffect(EEffects::PlayerGotHit, GetActorLocation(), 
-		FRotator::ZeroRotator, PlayerId);
-		EffectSubsystem->TriggerEffect(EEffects::PlayerHitPlayer, GetActorLocation(), 
-		FRotator::ZeroRotator, PlayerLobbyId);
+		return;
 	}
+	
+	PC->PlayerScore = FMath::Max(PC->PlayerScore - GetScore_Implementation(), 0.0f);
+	if (ResetTimerHandle.IsValid())
+	{
+		ResetTimerHandle.Invalidate();
+	}
+	
+	PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore);
+	bIsIntangible = true;
+	PC->bCanShoot = false;
+	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
+	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
+	GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
+	
+	CHECK_PTR(EffectSubsystem)
+
+	EffectSubsystem->TriggerEffect(EEffects::PlayerGotHit, GetActorLocation(), 
+	FRotator::ZeroRotator, PlayerId);
+	EffectSubsystem->TriggerEffect(EEffects::PlayerHitPlayer, GetActorLocation(), 
+	FRotator::ZeroRotator, PlayerLobbyId);
 }
 
 // ----- End IShootable
+
+// ----- Setup ----- \\
+
+void APlayerPawn::GetSubsystems()
+{
+	CHECK_WORLD()
+	RailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
+	CHECK_PTR_UOBJECT(GetGameInstance())
+	EffectSubsystem = GetGameInstance()->GetSubsystem<UEffectSubsystem>();
+}
+
+void APlayerPawn::SetBaseVariables()
+{
+	ChoosenDirection = ERailNodeConnection::Front;
+	canJump = true;
+	PC = dynamic_cast<APC_ShootRail*>(GetController());
+	ControllerId = PC->GetLocalPlayer()->GetControllerId();
+	CHECK_PTR_UOBJECT(GetGameInstance())
+	ULobbySubsystem* LobbySubsystem = GetGameInstance()->GetSubsystem<ULobbySubsystem>();
+	PlayerId = LobbySubsystem->GetPlayerIdForControllerId(ControllerId);
+}
 
 // ----- Inputs ----- \\
 
@@ -189,7 +141,6 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	if (abs(horizontalInput) >= PlayerSettings->MovementParameters.MinInputSide) InputDirection.X = horizontalInput;
 	else InputDirection.X = 0;
 	
-	//ChoosenDirection can only be Front, Left or Right
 	if (InputDirection.X > PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection = ERailNodeConnection::Right;
 	else if (InputDirection.X < -PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection = ERailNodeConnection::Left;
 	else ChoosenDirection = ERailNodeConnection::Front;
@@ -200,7 +151,6 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 float APlayerPawn::JumpInput()
 {
-	//if (!(CurrentRailStartPoint->Splines.Contains(ERailNodeConnection::Front))) return -PlayerSettings->MovementParameters.JumpCoolDown;
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
@@ -209,7 +159,7 @@ float APlayerPawn::JumpInput()
 	
 	float thisJumpDuration = 0;
 
-	if (canJump && (CurrentPlayerState == EPlayerState::Normal || CurrentPlayerState == EPlayerState::Respawning)) //&& CurrentRailSpline == CurrentRailStartPoint->Splines[ERailNodeConnection::Front])
+	if (canJump && (CurrentPlayerState == EPlayerState::Normal || CurrentPlayerState == EPlayerState::Respawning))
 	{
 		switch (ChoosenDirection)
 		{
@@ -229,6 +179,94 @@ float APlayerPawn::JumpInput()
 }
 
 // ----- States ----- \\
+
+// ----- Tick
+
+void APlayerPawn::HandleNormal(float DeltaTime)
+{
+	CHECK_PTR(CurrentRailStartPoint)
+	CHECK_PTR(CurrentRailSpline)
+	
+	float OutOfBoundsSpeedMod = ComputeSpeedBoundsMultiplier();
+
+	float CurrentSpeedMod = 1;
+	
+	FTransform newTransform;
+
+	float currentDistance = CurrentRailSpline->GetDistanceAlongSplineAtLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
+
+	SplineAdvencementThisTick += PlayerSettings->MovementParameters.PhaseSpeeds[UKismetMathLibrary::Min(currentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
+
+	if (InputDirection.Y > 0)
+	{
+		SplineAdvencementThisTick += PlayerSettings->MovementParameters.ForwardSpeed * CurrentSpeedMod * OutOfBoundsSpeedMod;
+	}
+	else if (InputDirection.Y < 0)
+	{
+		SplineAdvencementThisTick -= PlayerSettings->MovementParameters.BackwardSpeed * CurrentSpeedMod * OutOfBoundsSpeedMod;
+	}
+
+	SplineAdvencementThisTick *= DeltaTime;
+
+	while (CurrentRailSpline && (currentDistance + SplineAdvencementThisTick) > CurrentRailSpline->GetSplineLength())
+	{
+		SplineAdvencementThisTick = currentDistance + SplineAdvencementThisTick - CurrentRailSpline->GetSplineLength();
+		currentDistance = 0;
+
+		SetupRailPoints(CurrentRailEndPoint, ChoosenDirection);
+	}
+
+	if (CurrentRailSpline)
+	{
+		newTransform = CurrentRailSpline->GetTransformAtDistanceAlongSpline(currentDistance + SplineAdvencementThisTick, ESplineCoordinateSpace::World);
+	}
+	
+	PlayerSettings->MovementParameters.BoundMin;
+	PlayerSettings->MovementParameters.BoundMax;
+	FVector Location = newTransform.GetLocation();
+	Location += PosOffset;
+	newTransform.SetLocation(Location);
+	this->SetActorTransform(newTransform);
+}
+
+void APlayerPawn::HandleJump(float DeltaTime)
+{
+	FVector CurrentLocation = GetActorLocation();
+	
+	CurrentJumpTimer += DeltaTime;
+	float Weight = CurrentJumpTimer / PlayerSettings->MovementParameters.JumpDuration;
+	float HeightOffset = PlayerSettings->MovementParameters.JumpCurve->GetFloatValue(Weight);
+	float Height = StartHeight + HeightOffset * PlayerSettings->MovementParameters.MaxJumpHeight;
+	
+	FVector Dir = FVector::ForwardVector;
+	float Speed = PlayerSettings->MovementParameters.PhaseSpeeds[0];
+	FVector Vel = Dir * Speed;
+	
+	CurrentLocation += Vel * DeltaTime;
+	CurrentLocation.Z = Height;
+	
+	SetActorLocation(CurrentLocation);
+	
+	//if (Height < StartHeight)
+	if (Height < StartHeight - 25.0f)
+	{
+		Die();
+	}
+}
+
+void APlayerPawn::HandleSideJump(float DeltaTime)
+{
+	SideJumpAlpha += DeltaTime / PlayerSettings->MovementParameters.SideJumpDuration;
+	SideJumpAlpha = FMath::Clamp(SideJumpAlpha, 0, 1);
+	FVector newLocation = FMath::Lerp(SideJumpStart, SideJumpEnd, SideJumpAlpha);
+
+	this->SetActorLocation(newLocation);
+
+	if (SideJumpAlpha >= 1) 
+	{
+		CurrentPlayerState = EPlayerState::Normal;
+	}
+}
 
 // ----- Base Movements
 
@@ -287,13 +325,13 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 		return;
 	}
 	
-	if (!CachedRailSubsystem)
+	if (!RailSubsystem)
 	{
-		CachedRailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
+		RailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
 	}
-	if (CachedRailSubsystem)
+	if (RailSubsystem)
 	{
-		CachedRailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint);
+		RailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint);
 	}
 }
 
@@ -323,7 +361,6 @@ float APlayerPawn::ComputeSpeedBoundsMultiplier()
 
 bool APlayerPawn::CanForwardJump()
 {
-	//TODO: literally just an animation and a state change
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
@@ -345,7 +382,6 @@ bool APlayerPawn::CanForwardJump()
 bool APlayerPawn::CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
 {
 	if (CurrentPlayerState != EPlayerState::Normal && CurrentPlayerState != EPlayerState::Respawning) return false;
-	//TODO: forcedMovement
 
 	switch (jumpDirection)
 	{
@@ -412,31 +448,6 @@ bool APlayerPawn::CanSideJump(ERailNodeConnection jumpDirection, bool forcedMove
 	return false;
 }
 
-void APlayerPawn::HandleJump(float DeltaTime)
-{
-	FVector CurrentLocation = GetActorLocation();
-	
-	CurrentJumpTimer += DeltaTime;
-	float Weight = CurrentJumpTimer / PlayerSettings->MovementParameters.JumpDuration;
-	float HeightOffset = PlayerSettings->MovementParameters.JumpCurve->GetFloatValue(Weight);
-	float Height = StartHeight + HeightOffset * PlayerSettings->MovementParameters.MaxJumpHeight;
-	
-	FVector Dir = FVector::ForwardVector;
-	float Speed = PlayerSettings->MovementParameters.PhaseSpeeds[0];
-	FVector Vel = Dir * Speed;
-	
-	CurrentLocation += Vel * DeltaTime;
-	CurrentLocation.Z = Height;
-	
-	SetActorLocation(CurrentLocation);
-	
-	//if (Height < StartHeight)
-	if (Height < StartHeight - 25.0f)
-	{
-		Die();
-	}
-}
-
 bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction)
 {
 	TArray<ERailNodeConnection> AllowedJumpConnection {
@@ -475,12 +486,14 @@ void APlayerPawn::RespawnPlayer()
 	
 	CurrentPlayerState = EPlayerState::Respawning;
 
+	SetActorEnableCollision(true);
+	SetActorHiddenInGame(false);
+	
 	if (ResetTimerHandle.IsValid())
 	{
 		ResetTimerHandle.Invalidate();
 	}
 
-	//GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
 	GetWorldTimerManager().SetTimer(FinishRespawnTimerHandle, this, &APlayerPawn::FinishRespawn, PC->IntangibleTimer, false);
 }
 
@@ -506,9 +519,7 @@ void APlayerPawn::FindRespawnPoint()
 		{
 			RespawnTargetRailPoint = nullptr;
 		}
-
-		//if (RespawnTargetRailPoint) break;
-
+		
 		if (!RespawnTargetRailPoint)
 		{
 			UE_LOG(LogTemp, Warning, TEXT("Respawn failed, giving up for player %d"), PlayerId);
@@ -560,7 +571,6 @@ void APlayerPawn::RespawnMovements(float DeltaTime)
 	{
 		float currentDistance = CurrentRailSpline->GetDistanceAlongSplineAtLocation(this->GetActorLocation(), ESplineCoordinateSpace::World);
 
-		//Handle case where distance goes beyond the current spline lengh, so it changes to the next spline according to the input direction
 		while (CurrentRailSpline && (currentDistance + SplineAdvencementThisTick) > CurrentRailSpline->GetSplineLength())
 		{
 			SplineAdvencementThisTick = currentDistance + SplineAdvencementThisTick - CurrentRailSpline->GetSplineLength();
@@ -592,8 +602,6 @@ void APlayerPawn::RespawnMovements(float DeltaTime)
 		}
 	}
 	
-	//TODO: Current game zone is not adapted with the direction
-
 	PlayerSettings->MovementParameters.BoundMin;
 	PlayerSettings->MovementParameters.BoundMax;
 	FVector Location = newTransform.GetLocation();
@@ -620,6 +628,9 @@ void APlayerPawn::Die()
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
 	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
 
+	SetActorEnableCollision(false);
+	SetActorHiddenInGame(true);
+	
 	CurrentPlayerState = EPlayerState::Dead;
 	
 	CHECK_PTR(EffectSubsystem)

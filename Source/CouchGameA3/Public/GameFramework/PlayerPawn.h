@@ -10,6 +10,8 @@
 #include "../Rails/RailSection.h"
 #include "PlayerPawn.generated.h"
 
+#define SHOW_PAWN_ERRORS true
+
 class UEffectSubsystem;
 class URailSectionSubsystem;
 class UPlayerVariablesPrimaryDataAsset;
@@ -62,7 +64,7 @@ public:
 	// ----- Objects ----- \\
 	
 	UPROPERTY(BlueprintReadOnly)
-	TObjectPtr<URailSectionSubsystem> CachedRailSubsystem;
+	TObjectPtr<URailSectionSubsystem> RailSubsystem;
 	UPROPERTY(BlueprintReadWrite)
 	TObjectPtr<UEffectSubsystem> EffectSubsystem;
 	
@@ -131,6 +133,8 @@ public:
 	
 	UPROPERTY(BlueprintReadOnly)
 	int32 PlayerId;
+	UPROPERTY(BlueprintReadOnly)
+	int32 ControllerId;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
 	
@@ -152,6 +156,13 @@ public:
 	
 	// ----- End IShootable
 	
+	// ----- Setup ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void GetSubsystems();
+	UFUNCTION(BlueprintCallable)
+	virtual void SetBaseVariables();
+	
 	// ----- Inputs ----- \\
 	
 	UFUNCTION(BlueprintCallable)
@@ -160,6 +171,15 @@ public:
 	virtual float JumpInput();
 	
 	// ----- States ----- \\
+	
+	// ----- Tick
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleNormal(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleJump(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleSideJump(float DeltaTime);
 	
 	// ----- Base Movements
 	
@@ -173,8 +193,6 @@ public:
 	virtual bool CanForwardJump();
 	UFUNCTION(BlueprintCallable)
 	virtual bool CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
-	UFUNCTION(BlueprintCallable)
-	virtual void HandleJump(float DeltaTime);
 	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction);
 	
 	// ----- Respawn

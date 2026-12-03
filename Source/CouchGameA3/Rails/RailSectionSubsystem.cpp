@@ -171,8 +171,15 @@ void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoi
 	}
 	
 	int SectionId = Point.SectionOwner->SectionId;
-	PlayersToSection[PlayerId] = SectionId;
-	PlayersRailIndex[PlayerId] = Point.RailIndex;
+	
+	if (PlayersToSection.Contains(PlayerId))
+	{
+		PlayersToSection[PlayerId] = SectionId;
+	}
+	if (PlayersRailIndex.Contains(PlayerId))
+	{
+		PlayersRailIndex[PlayerId] = Point.RailIndex;
+	}
 	
 	CheckForSplitEvents(SectionId);
 	UpdateSectionsActors(SectionId);
