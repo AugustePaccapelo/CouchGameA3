@@ -100,12 +100,11 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 			}
 			else
 			{
-				UE_LOG(LogTemp, Warning, TEXT("Pair not empty but starts doesn't contain end rails"))
+				RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
 			}
 		}
 		else
 		{
-			UE_LOG(LogTemp, Warning, TEXT("First section"))
 			RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
 		}
 		
