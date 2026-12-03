@@ -123,19 +123,11 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 
 void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 {
-	// TODO: Speed depending on the input direction should change over time
-	/*
-	CurrentSpeed = CurrentPhaseSpeed;
-	if (InputDirection.Y != 0)
+	if (!ComputeGameZone())
 	{
-		CurrentSpeed *= InputDirection.Y > 0
-			                ? PlayerSettings->MovementParameters.ForwardSpeedMultiplicator
-			                : PlayerSettings->MovementParameters.BackwardSpeedMultiplicator;
+		ApplyBaseForces(DeltaTime);
 	}
-	*/
-
-	ApplyBaseForces(DeltaTime);
-
+	
 	ApplySpeed(DeltaTime);
 	CheckIfEndSpline();
 }
@@ -233,6 +225,23 @@ void APlayerPawn::ApplyDeceleration(float DeltaTime)
 	}
 	
 	CurrentSpeed -= PlayerSettings->MovementParameters.Deceleration * DeltaTime;
+}
+
+bool APlayerPawn::ComputeGameZone()
+{
+	if (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X)
+	{
+		CurrentSpeed = CurrentPhaseSpeed * PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator;
+		return true;
+	}
+	
+	if (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMax < this->GetActorLocation().X)
+	{
+		CurrentSpeed = CurrentPhaseSpeed * (1 / PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator);
+		return true;
+	}
+	
+	return false;
 }
 
 // ----- Setup ----- \\
@@ -466,7 +475,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 float APlayerPawn::ComputeSpeedBoundsMultiplier()
 {
 	float OutOfBoundsSpeedMod = 1;
-
+		
 	if (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X)
 	{
 		InputDirection.Y = 1;

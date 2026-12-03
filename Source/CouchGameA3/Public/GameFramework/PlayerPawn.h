@@ -183,6 +183,13 @@ public:
 	virtual void ApplyAcceleration(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
 	virtual void ApplyDeceleration(float DeltaTime);
+
+	/**
+	 * If player is out of game zone, modified its speed
+	 * @return Is player out of game zone
+	 */
+	UFUNCTION(BlueprintCallable)
+	virtual bool ComputeGameZone();
 	
 	// ----- Setup ----- \\
 	
