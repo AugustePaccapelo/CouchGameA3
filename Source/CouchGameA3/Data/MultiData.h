@@ -22,6 +22,10 @@ struct FMultiParameter
 	TSoftObjectPtr<UTexture2D> Icon;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Skeletal mesh used to represent this avatar."))
 	TSoftObjectPtr<USkeletalMesh> SkeletalMesh;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Mesh Texture"))
+	TSoftObjectPtr<UTexture> PlayerTexture;		
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Mesh Texture ORM"))
+	TSoftObjectPtr<UTexture> PlayerOrm;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Cursor displayed when using this avatar."))
 	TSoftObjectPtr<UTexture2D> CursorImg;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Color displayed on the score when using this avatar."))
@@ -41,6 +45,14 @@ public :
 	/** Loads the soft icon reference synchronously and returns the resolved texture. */
 	UFUNCTION(BlueprintCallable)
 	UTexture2D* LoadIconTexture(FMultiParameter MultiRef) const;
+	
+	/** Loads the soft Texture reference synchronously and returns the resolved texture. */
+	UFUNCTION(BlueprintCallable)
+	UTexture* LoadPlayerTexture(FMultiParameter MultiRef) const;
+	
+	/** Loads the soft ORM reference synchronously and returns the resolved texture. */
+	UFUNCTION(BlueprintCallable)
+	UTexture* LoadORMTexture(FMultiParameter MultiRef) const;
 
 	/** Loads the soft player cursor reference synchronously and returns the resolved texture. */
 	UFUNCTION(BlueprintCallable)

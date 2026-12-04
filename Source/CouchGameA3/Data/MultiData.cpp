@@ -20,3 +20,13 @@ USkeletalMesh* UMultiData::LoadSkeletalMesh(FMultiParameter MultiRef) const
 	// UE: resolving a soft reference synchronously can block, so call this during character setup/loading paths.
 	return MultiRef.SkeletalMesh.LoadSynchronous();
 }
+
+UTexture* UMultiData::LoadORMTexture(FMultiParameter MultiRef) const
+{
+	return MultiRef.PlayerOrm.LoadSynchronous();
+}
+
+UTexture* UMultiData::LoadPlayerTexture(FMultiParameter MultiRef) const
+{
+	return MultiRef.PlayerTexture.LoadSynchronous();
+}
