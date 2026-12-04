@@ -88,6 +88,9 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	TObjectPtr<UCurveFloat> JumpCurve;
 	
+	UPROPERTY(BlueprintReadWrite)
+	TArray<TObjectPtr<APlayerPawn>> ThisTickCollisions;
+	
 	// ----- Movements ----- \\
 	
 	UPROPERTY(BlueprintReadWrite)
@@ -195,6 +198,13 @@ public:
 	virtual bool IsTooFarForward();
 	UFUNCTION(BlueprintCallable)
 	virtual bool IsTooFarBackward();
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void OnCollisionWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual bool CanCollideWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void CollidedWithPlayer(APlayerPawn* OtherPlayer);
 	
 	// ----- Setup ----- \\
 	

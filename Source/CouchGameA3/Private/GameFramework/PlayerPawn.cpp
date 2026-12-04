@@ -2,6 +2,7 @@
 
 
 #include "GameFramework/PlayerPawn.h"
+
 #include "Components/SplineComponent.h"
 #include "CouchGameA3/UI/Crosshair.h"
 #include "CouchGameA3/UI/HUDPlayer.h"
@@ -41,6 +42,10 @@ void APlayerPawn::BeginPlay()
 	currentGamePhase = 0;
 	SetPhaseSpeed(currentGamePhase);
 	CurrentSpeed = CurrentPhaseSpeed;
+	
+	CHECK_PTR(CurrentRailStartPoint)
+	CHECK_PTR_UOBJECT(CurrentRailStartPoint->SectionOwner)
+	SetActorLocation(CurrentRailStartPoint->SectionOwner->GetActorLocation() + CurrentRailStartPoint->PointPosition);
 }
 
 void APlayerPawn::Tick(float DeltaTime)
@@ -148,8 +153,10 @@ void APlayerPawn::ApplySpeed(float DeltaTime)
 	Position += CurrentSpeed * Direction * DeltaTime;
 	Position = CurrentRailSpline->FindLocationClosestToWorldLocation(Position, ESplineCoordinateSpace::World);
 	Position += PosOffset;
-	SetActorLocation(Position);
-	SetActorRotation(CurrentRailSpline->FindRotationClosestToWorldLocation(Position, ESplineCoordinateSpace::World));
+	
+	FRotator Rotation = CurrentRailSpline->FindRotationClosestToWorldLocation(Position, ESplineCoordinateSpace::World); 
+	
+	SetActorLocationAndRotation(Position, Rotation, true);
 }
 
 void APlayerPawn::CheckIfEndSpline()
@@ -258,6 +265,46 @@ bool APlayerPawn::IsTooFarForward()
 bool APlayerPawn::IsTooFarBackward()
 {
 	return Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X;
+}
+
+void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
+{
+	if (!CanCollideWithPlayer(OtherPlayer))
+	{
+		return;
+	}
+	
+	CHECK_PTR_UOBJECT(OtherPlayer);
+	
+	float MySpeed = CurrentSpeed;
+	float OtherSpeed = OtherPlayer->CurrentSpeed;
+	float Differential = MySpeed - OtherSpeed;
+	
+	if (FMath::Abs(Differential) < PlayerSettings->MovementParameters.MinSpeedDifferential)
+	{
+		return;
+	}
+	
+	MySpeed -= Differential * PlayerSettings->MovementParameters.BounceCollisionCoefficient;
+	OtherSpeed += Differential * PlayerSettings->MovementParameters.BounceCollisionCoefficient;
+	
+	CurrentSpeed = MySpeed;
+	OtherPlayer->CurrentSpeed = OtherSpeed;
+	
+	CollidedWithPlayer(OtherPlayer);
+}
+
+bool APlayerPawn::CanCollideWithPlayer(APlayerPawn* OtherPlayer)
+{
+	return !ThisTickCollisions.Contains(OtherPlayer);
+}
+
+void APlayerPawn::CollidedWithPlayer(APlayerPawn* OtherPlayer)
+{
+	CHECK_PTR_UOBJECT(OtherPlayer);
+	
+	ThisTickCollisions.Add(OtherPlayer);
+	OtherPlayer->ThisTickCollisions.Add(this);
 }
 
 // ----- Setup ----- \\
@@ -831,6 +878,8 @@ void APlayerPawn::RailHit()
 
 	FVector Dir = FVector::ForwardVector;
 
+	CHECK_PTR(CurrentRailStartPoint)
+	
 	// used as a while loop secured 
 	for (int i = 0; i < 10; ++i)
 	{
