@@ -20,6 +20,10 @@ inline DEFINE_LOG_CATEGORY(LogCouchGame);
 	#define COUCH_LOG_ERROR(Message)
 #endif
 
+#define COUCH_LOG_WARNING(Message, bPrint) if (bPrint){ \
+	UE_LOG(LogCouchGame, Warning, TEXT("%s : Line %d : %s"), *CouchGetRelativeFilePath(__FILE__), __LINE__, TEXT(#Message)); \
+}
+
 #define CHECK_PTR(Pointer, ...) { \
 	if (!Pointer) { \
 		COUCH_LOG_ERROR(Pointer, true) \

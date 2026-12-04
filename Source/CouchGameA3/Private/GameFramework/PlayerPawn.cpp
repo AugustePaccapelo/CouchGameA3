@@ -9,7 +9,7 @@
 #include "..\Rails/RailSectionSubsystem.h"
 #include "Backend/CouchUtilities.h"
 #include "Backend/Subsystem/EffectSubsystem.h"
-#include "Kismet/GameplayStatics.h"
+#include "Backend/LobbySubsystem.h"
 
 // ----- Built-in ----- \\
 
@@ -28,9 +28,10 @@ void APlayerPawn::BeginPlay()
 	CHECK_PTR_UOBJECT(RailSubsystem)
 	CHECK_PTR_UOBJECT(RailSubsystem->FirstSection)
 	TArray<FRailModulePoint*> FirstPoints = RailSubsystem->FirstSection->GetModulePoints(0);
-	if (FirstPoints.IsValidIndex(ControllerId))
+	
+	if (FirstPoints.IsValidIndex(PlayerId))
 	{
-		SetupRailPoints(FirstPoints[ControllerId], ERailNodeConnection::Front);
+		SetupRailPoints(FirstPoints[PlayerId], ERailNodeConnection::Front);
 	}
 	else
 	{
@@ -325,14 +326,12 @@ void APlayerPawn::CollidedWithPlayer(APlayerPawn* OtherPlayer)
 			float Amount = OtherPlayer->PC->PlayerScore * PercentageToSteal;
 			PC->UpdateScore(PC->PlayerScore + Amount);
 			OtherPlayer->PC->UpdateScore(OtherPlayer->PC->PlayerScore - Amount);
-			UE_LOG(LogTemp, Warning, TEXT("Amount %f"), Amount);
 		}
 		else
 		{
 			float Amount = PC->PlayerScore * PercentageToSteal;
 			PC->UpdateScore(PC->PlayerScore - Amount);
 			OtherPlayer->PC->UpdateScore(OtherPlayer->PC->PlayerScore + Amount);
-			UE_LOG(LogTemp, Warning, TEXT("Amount %f"), Amount);
 		}
 	}
 }
@@ -351,16 +350,23 @@ void APlayerPawn::SetBaseVariables()
 {
 	ChoosenDirection = ERailNodeConnection::Front;
 	canJump = true;
+	
 	PC = dynamic_cast<APC_ShootRail*>(GetController());
 	CHECK_PTR_UOBJECT(PC)
-	//ControllerId = PC->GetLocalPlayer()->GetControllerId();
-	//CHECK_PTR_UOBJECT(GetGameInstance())
-	//ULobbySubsystem* LobbySubsystem = GetGameInstance()->GetSubsystem<ULobbySubsystem>();
-	//PlayerId = LobbySubsystem->GetPlayerIdForControllerId(ControllerId);
-	//PlayerId = PC->GetLocalPlayer()->GetControllerId();
 	
-	PlayerId = PC->GetPlatformUserId();
-	ControllerId = UGameplayStatics::GetPlayerControllerID(PC);
+	ULocalPlayer* LocalPlayer = PC->GetLocalPlayer();
+	CHECK_PTR_UOBJECT(LocalPlayer)
+
+	ULobbySubsystem* LobbySubsystem = GetGameInstance()->GetSubsystem<ULobbySubsystem>();
+
+	CHECK_PTR(LobbySubsystem)
+	
+	PlayerId = LobbySubsystem->GetPartyPlayerIndexFromLocalPlayer(LocalPlayer);
+
+	if (PlayerId == INDEX_NONE)
+	{
+		COUCH_LOG_ERROR("Unable to find PartyPlayerIndex for PlayerPawn", true)
+	}
 }
 
 // ----- Inputs ----- \\

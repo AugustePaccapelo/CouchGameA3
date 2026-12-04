@@ -148,8 +148,6 @@ public:
 	
 	UPROPERTY(BlueprintReadOnly)
 	int32 PlayerId;
-	UPROPERTY(BlueprintReadOnly)
-	int32 ControllerId;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
 	

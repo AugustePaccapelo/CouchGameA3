@@ -188,10 +188,14 @@ void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerContro
 
 	CHECK_PTR_UOBJECT(HapticEffect)
 
-	APlayerController* PlayerController = GetPlayerController(PlayerControllerId);
-
+	EnsureLobbySubsystem();
+	
+	CHECK_PTR_UOBJECT(LobbySubsystem);
+	
+	APlayerController* PlayerController = LobbySubsystem->GetPlayerControllerForHaptic(PlayerControllerId);
+	
 	CHECK_PTR_UOBJECT(PlayerController)
-
+	
 	PlayerController->ClientPlayForceFeedback(HapticEffect);
 }
 
@@ -203,7 +207,5 @@ APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerI
 
 	CHECK_PTR_UOBJECT(LobbySubsystem, nullptr);
 
-	//return LobbySubsystem->GetPlayerControllerForPlayerIndex(PlayerControllerId);
-
-	return UGameplayStatics::GetPlayerController(GetWorld(), PlayerControllerId);
+	return LobbySubsystem->GetPlayerControllerForPlayerIndex(PlayerControllerId);
 }
