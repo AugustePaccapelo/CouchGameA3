@@ -123,7 +123,7 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 
 void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 {
-	if (!ComputeGameZone())
+	if (!ComputeGameZone(DeltaTime))
 	{
 		ApplyBaseForces(DeltaTime);
 	}
@@ -227,21 +227,37 @@ void APlayerPawn::ApplyDeceleration(float DeltaTime)
 	CurrentSpeed -= PlayerSettings->MovementParameters.Deceleration * DeltaTime;
 }
 
-bool APlayerPawn::ComputeGameZone()
+bool APlayerPawn::ComputeGameZone(float DeltaTime)
 {
-	if (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X)
+	if (IsTooFarBackward())
 	{
-		CurrentSpeed = CurrentPhaseSpeed * PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator;
+		if (CurrentSpeed < CurrentPhaseSpeed * PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator)
+		{
+			CurrentSpeed += PlayerSettings->MovementParameters.OutOfGameZoneAcceleration * DeltaTime;
+		}
 		return true;
 	}
 	
-	if (Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMax < this->GetActorLocation().X)
+	if (IsTooFarForward())
 	{
-		CurrentSpeed = CurrentPhaseSpeed * (1 / PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator);
+		if (CurrentSpeed > CurrentPhaseSpeed * (1 / PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator))
+		{
+			CurrentSpeed -= PlayerSettings->MovementParameters.OutOfGameZoneDeceleration * DeltaTime;
+		}
 		return true;
 	}
 	
 	return false;
+}
+
+bool APlayerPawn::IsTooFarForward()
+{
+	return Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMax < this->GetActorLocation().X;
+}
+
+bool APlayerPawn::IsTooFarBackward()
+{
+	return Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X;
 }
 
 // ----- Setup ----- \\

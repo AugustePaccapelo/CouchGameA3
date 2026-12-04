@@ -189,7 +189,12 @@ public:
 	 * @return Is player out of game zone
 	 */
 	UFUNCTION(BlueprintCallable)
-	virtual bool ComputeGameZone();
+	virtual bool ComputeGameZone(float DeltaTime);
+	
+	UFUNCTION(BlueprintCallable)
+	virtual bool IsTooFarForward();
+	UFUNCTION(BlueprintCallable)
+	virtual bool IsTooFarBackward();
 	
 	// ----- Setup ----- \\
 	

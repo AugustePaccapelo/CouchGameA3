@@ -31,6 +31,10 @@ struct FMovementParameter
 	float BackwardSpeedMultiplicator = 0.75f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	float OutOfGameZoneSpeedMultiplicator = 3.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	float OutOfGameZoneAcceleration = 100.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	float OutOfGameZoneDeceleration = 100.0f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
 	float AirSpeedMod = 1.0f;
