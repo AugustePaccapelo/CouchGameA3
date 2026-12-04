@@ -19,22 +19,26 @@ struct FMovementParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing backward"))
 	float BackwardSpeed = 1.0f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(Category="Physics", ForceUnits="cm/s²"))
 	float Dampening = 200.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float Acceleration = 50.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float Deceleration = 50.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
 	float ForwardSpeedMultiplicator = 1.25f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
 	float BackwardSpeedMultiplicator = 0.75f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
 	float OutOfGameZoneSpeedMultiplicator = 3.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float OutOfGameZoneAcceleration = 100.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float OutOfGameZoneDeceleration = 100.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
+	float BounceCollisionCoefficient = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float MinSpeedDifferential = 100.0f;
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
 	float AirSpeedMod = 1.0f;
