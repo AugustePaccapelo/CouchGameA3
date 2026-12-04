@@ -203,7 +203,7 @@ APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerI
 
 	CHECK_PTR_UOBJECT(LobbySubsystem, nullptr);
 
-	return LobbySubsystem->GetPlayerControllerForPlayerIndex(PlayerControllerId);
+	//return LobbySubsystem->GetPlayerControllerForPlayerIndex(PlayerControllerId);
 
-	//return UGameplayStatics::GetPlayerController(GetWorld(), PlayerControllerId);
+	return UGameplayStatics::GetPlayerController(GetWorld(), PlayerControllerId);
 }

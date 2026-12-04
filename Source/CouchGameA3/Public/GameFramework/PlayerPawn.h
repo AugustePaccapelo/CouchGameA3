@@ -51,6 +51,8 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentSpeed;
 	UPROPERTY(BlueprintReadWrite)
+	float SpeedBeforeCollision;
+	UPROPERTY(BlueprintReadWrite)
 	float CurrentPhaseSpeed;
 	const float DISTANCE_SPLINE_ERROR = UE_KINDA_SMALL_NUMBER;
 	
@@ -113,6 +115,8 @@ public:
 	FVector PosOffset = FVector::ZeroVector;
 	UPROPERTY(BlueprintReadWrite)
 	FVector2D InputDirection;
+	UPROPERTY(BlueprintReadWrite)
+	FVector2D CurrentInput;
 	
 	UPROPERTY(BlueprintReadWrite)
 	float SplineAdvencementThisTick;

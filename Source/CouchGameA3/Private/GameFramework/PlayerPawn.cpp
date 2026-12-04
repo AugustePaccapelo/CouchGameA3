@@ -5,12 +5,11 @@
 
 #include "Components/SplineComponent.h"
 #include "CouchGameA3/UI/Crosshair.h"
-#include "CouchGameA3/UI/HUDPlayer.h"
 #include "Kismet/KismetMathLibrary.h"
 #include "..\Rails/RailSectionSubsystem.h"
 #include "Backend/CouchUtilities.h"
-#include "Backend/LobbySubsystem.h"
 #include "Backend/Subsystem/EffectSubsystem.h"
+#include "Kismet/GameplayStatics.h"
 
 // ----- Built-in ----- \\
 
@@ -81,6 +80,7 @@ void APlayerPawn::Tick(float DeltaTime)
 	}
 
 	InputDirection = {0, 0};
+	ThisTickCollisions.Empty();
 }
 
 // ----- Interfaces ----- \\
@@ -101,13 +101,15 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 		return;
 	}
 
-	PC->PlayerScore = FMath::Max(PC->PlayerScore - GetScore_Implementation(), 0.0f);
+	CHECK_PTR_UOBJECT(PC)
+	
+	PC->UpdateScore(PC->PlayerScore - GetScore_Implementation());
+	
 	if (ResetTimerHandle.IsValid())
 	{
 		ResetTimerHandle.Invalidate();
 	}
-
-	PC->HUDShootRail->HUDPlayer->UpdateScoreText(PC->PlayerScore);
+	
 	bIsIntangible = true;
 	PC->bCanShoot = false;
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
@@ -276,8 +278,8 @@ void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 	
 	CHECK_PTR_UOBJECT(OtherPlayer);
 	
-	float MySpeed = CurrentSpeed;
-	float OtherSpeed = OtherPlayer->CurrentSpeed;
+	float MySpeed = SpeedBeforeCollision = CurrentSpeed;
+	float OtherSpeed = OtherPlayer->SpeedBeforeCollision = OtherPlayer->CurrentSpeed;
 	float Differential = MySpeed - OtherSpeed;
 	
 	if (FMath::Abs(Differential) < PlayerSettings->MovementParameters.MinSpeedDifferential)
@@ -285,13 +287,13 @@ void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 		return;
 	}
 	
+	CollidedWithPlayer(OtherPlayer);
+	
 	MySpeed -= Differential * PlayerSettings->MovementParameters.BounceCollisionCoefficient;
 	OtherSpeed += Differential * PlayerSettings->MovementParameters.BounceCollisionCoefficient;
 	
 	CurrentSpeed = MySpeed;
 	OtherPlayer->CurrentSpeed = OtherSpeed;
-	
-	CollidedWithPlayer(OtherPlayer);
 }
 
 bool APlayerPawn::CanCollideWithPlayer(APlayerPawn* OtherPlayer)
@@ -305,6 +307,34 @@ void APlayerPawn::CollidedWithPlayer(APlayerPawn* OtherPlayer)
 	
 	ThisTickCollisions.Add(OtherPlayer);
 	OtherPlayer->ThisTickCollisions.Add(this);
+	
+	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y < 0)
+	{
+		OtherPlayer->Die();
+		Die();
+	}
+	else
+	{
+		float MyRelativeSpeed = CurrentSpeed - CurrentPhaseSpeed;
+		float OtherRelativeSpeed = OtherPlayer->CurrentSpeed - OtherPlayer->CurrentPhaseSpeed;
+		
+		const float PercentageToSteal = PlayerSettings->CollisionPercentageSteal / 100.0f;
+		
+		if (FMath::Abs(MyRelativeSpeed) > FMath::Abs(OtherRelativeSpeed))
+		{
+			float Amount = OtherPlayer->PC->PlayerScore * PercentageToSteal;
+			PC->UpdateScore(PC->PlayerScore + Amount);
+			OtherPlayer->PC->UpdateScore(OtherPlayer->PC->PlayerScore - Amount);
+			UE_LOG(LogTemp, Warning, TEXT("Amount %f"), Amount);
+		}
+		else
+		{
+			float Amount = PC->PlayerScore * PercentageToSteal;
+			PC->UpdateScore(PC->PlayerScore - Amount);
+			OtherPlayer->PC->UpdateScore(OtherPlayer->PC->PlayerScore + Amount);
+			UE_LOG(LogTemp, Warning, TEXT("Amount %f"), Amount);
+		}
+	}
 }
 
 // ----- Setup ----- \\
@@ -322,10 +352,15 @@ void APlayerPawn::SetBaseVariables()
 	ChoosenDirection = ERailNodeConnection::Front;
 	canJump = true;
 	PC = dynamic_cast<APC_ShootRail*>(GetController());
-	ControllerId = PC->GetLocalPlayer()->GetControllerId();
-	CHECK_PTR_UOBJECT(GetGameInstance())
-	ULobbySubsystem* LobbySubsystem = GetGameInstance()->GetSubsystem<ULobbySubsystem>();
-	PlayerId = LobbySubsystem->GetPlayerIdForControllerId(ControllerId);
+	CHECK_PTR_UOBJECT(PC)
+	//ControllerId = PC->GetLocalPlayer()->GetControllerId();
+	//CHECK_PTR_UOBJECT(GetGameInstance())
+	//ULobbySubsystem* LobbySubsystem = GetGameInstance()->GetSubsystem<ULobbySubsystem>();
+	//PlayerId = LobbySubsystem->GetPlayerIdForControllerId(ControllerId);
+	//PlayerId = PC->GetLocalPlayer()->GetControllerId();
+	
+	PlayerId = PC->GetPlatformUserId();
+	ControllerId = UGameplayStatics::GetPlayerControllerID(PC);
 }
 
 // ----- Inputs ----- \\
@@ -335,6 +370,15 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	if (abs(horizontalInput) >= PlayerSettings->MovementParameters.MinInputSide) InputDirection.X = horizontalInput;
 	else InputDirection.X = 0;
 
+	if (InputDirection.X != 0)
+	{
+		CurrentInput.X = InputDirection.X > 0 ? 1.0f : -1.0f;
+	}
+	else
+	{
+		CurrentInput.X = 0;
+	}
+	
 	if (InputDirection.X > PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection =
 		ERailNodeConnection::Right;
 	else if (InputDirection.X < -PlayerSettings->MovementParameters.MinInputSide) ChoosenDirection =
@@ -343,6 +387,15 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 
 	if (abs(verticalInput) >= PlayerSettings->MovementParameters.MinInputUpDown) InputDirection.Y = verticalInput;
 	else InputDirection.Y = 0;
+	
+	if (InputDirection.Y != 0)
+	{
+		CurrentInput.Y = InputDirection.Y > 0 ? 1.0f : -1.0f;
+	}
+	else
+	{
+		CurrentInput.Y = 0;
+	}
 }
 
 float APlayerPawn::JumpInput()
@@ -686,14 +739,14 @@ void APlayerPawn::RespawnPlayer()
 {
 	GetWorldTimerManager().ClearTimer(RespawnTimerHandle);
 
+	SetActorEnableCollision(true);
+	SetActorHiddenInGame(false);
+	
 	FindRespawnPoint();
 
 	SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
 
 	CurrentPlayerState = EPlayerState::Respawning;
-
-	SetActorEnableCollision(true);
-	SetActorHiddenInGame(false);
 
 	if (ResetTimerHandle.IsValid())
 	{

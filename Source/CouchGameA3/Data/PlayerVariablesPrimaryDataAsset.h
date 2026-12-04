@@ -96,6 +96,8 @@ public :
 	float ScoreToLoose;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Time during which the player is intangible"), Category="Shooted")
 	float IntangibleTimer;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="%", ClampMin="0", ClampMax="100"))
+	float CollisionPercentageSteal = 5.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FCameraParameter CameraParameters;
 };

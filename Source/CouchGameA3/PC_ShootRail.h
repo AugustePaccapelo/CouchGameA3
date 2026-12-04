@@ -92,7 +92,11 @@ public :
 	UFUNCTION(BlueprintCallable)
 	FHitResult CalculateSphereTrace(FVector Position, float Radius); 
 	
+	UFUNCTION(BlueprintCallable)
+	virtual void UpdateScore(float NewScore);
+	
 	// ----- Built-in ----- \\
 	
+protected:
 	virtual void BeginPlay() override;
 };

@@ -3,12 +3,13 @@
 
 #include "PC_ShootRail.h"
 
+#include "Backend/CouchUtilities.h"
 #include "Backend/Subsystem/CameraSubsystem.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Split/SplitCameraSubsystem.h"
 #include "UI/Crosshair.h"
-
+#include "UI/HUDPlayer.h"
 
 
 
@@ -33,15 +34,23 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 	FVector End = FVector(0,0,0);
 	FVector2D SlotSize = FVector2D(0,0);
 	FVector2D SlotTranslation = FVector2D(0,0);
-	if (HUDShootRail)
+	
+	CHECK_PTR_UOBJECT(HUDShootRail, Hit)
+	CHECK_PTR_UOBJECT(HUDShootRail->CrossHair, Hit)
+	CHECK_PTR_UOBJECT(HUDShootRail->SlotCrosshair, Hit)
+	if (HUDShootRail->SlotCrosshair->Slots.Num() <= 0)
 	{
-		CursorScreenPos = (HUDShootRail->CrossHair->GetRenderTransform().Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)));
-		HUDShootRail->SlotCrosshair->GetSlotGeometryAndTranslation(HUDShootRail->SlotCrosshair->Slots[0], SlotSize, SlotTranslation); 
-		
-		CursorScreenPosNorm = ((CursorScreenPos - SlotTranslation) / SlotSize);
-		
-		//ViewportGeo* UWidgetLayoutLibrary::GetViewportSize(GetWorld());
+		COUCH_LOG_ERROR("Slot list is empty", true)
+		return Hit;
 	}
+	CHECK_PTR(HUDShootRail->SlotCrosshair->Slots[0], Hit)
+	
+	CursorScreenPos = (HUDShootRail->CrossHair->GetRenderTransform().Translation + FVector2D(HUDShootRail->CursorSize/2,(HUDShootRail->CursorSize/2)));
+	HUDShootRail->SlotCrosshair->GetSlotGeometryAndTranslation(HUDShootRail->SlotCrosshair->Slots[0], SlotSize, SlotTranslation); 
+	
+	CursorScreenPosNorm = ((CursorScreenPos - SlotTranslation) / SlotSize);
+	
+	//ViewportGeo* UWidgetLayoutLibrary::GetViewportSize(GetWorld());
 	
 	UGameplayStatics::DeprojectSceneCaptureComponentToWorld(Camera, CursorScreenPosNorm, Start, End);
 	
@@ -54,7 +63,6 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 		GetWorld()->LineTraceSingleByChannel(Hit, Start, End, ChannelToDetect, CollisionIgnoreParam);
 		DrawDebugLine(GetWorld(), Start, End, FColor::Yellow, true, 50);
 	return Hit;
-
 }
 
 
@@ -69,4 +77,10 @@ FHitResult APC_ShootRail::CalculateSphereTrace(FVector Position, float Radius)
 	GetWorld()->SweepSingleByChannel(Hit, Position, Position, Rotation, ChannelToShoot, Shape, CollisionIgnoreParam);
 	
 	return Hit;
+}
+
+void APC_ShootRail::UpdateScore(float NewScore)
+{
+	PlayerScore = FMath::Max(NewScore, 0.0f);
+	HUDShootRail->HUDPlayer->UpdateScoreText(PlayerScore);
 }
