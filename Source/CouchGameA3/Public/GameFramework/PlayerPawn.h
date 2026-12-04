@@ -150,6 +150,8 @@ public:
 	int32 PlayerId;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	FVector FootsPositionOffset;
 	
 	// ---------- FUNCTIONS ---------- \\
 	

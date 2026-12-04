@@ -635,7 +635,7 @@ bool APlayerPawn::CanForwardJump()
 
 	CHECK_PTR(EffectSubsystem, true)
 
-	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation(),
+	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset,
 	                               FRotator::ZeroRotator, PlayerId);
 
 	return true;
