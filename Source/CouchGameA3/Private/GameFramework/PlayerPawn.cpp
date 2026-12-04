@@ -497,10 +497,11 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 			{
 				continue;
 			}
-
+			
 			CurrentRailEndPoint = CurrentRailStartPoint->Points[ConnectionToTest];
 			CurrentRailSpline = CurrentRailStartPoint->Splines[ConnectionToTest];
 			CurrentDirection = ConnectionToTest;
+			break;
 		}
 	}
 
