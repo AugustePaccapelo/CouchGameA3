@@ -19,7 +19,7 @@ struct FPhaseInfo
 {
 	GENERATED_BODY()
 	
-	UPROPERTY(Config, EditAnywhere)
+	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere)
 	int32 PhasesSizes;
 	UPROPERTY(Config, EditAnywhere)
 	TSoftObjectPtr<USectionDataAsset> PhasesSectionsData;
@@ -64,7 +64,7 @@ public:
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
 	TSoftObjectPtr<USectionDataAsset> SectionsData;
 	
-	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign|Phases")
+	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere, Category = "Sections|LevelDesign|Phases")
 	TArray<FPhaseInfo> Phases;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
