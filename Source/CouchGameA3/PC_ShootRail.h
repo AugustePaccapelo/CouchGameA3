@@ -90,7 +90,7 @@ public :
 	FHitResult CalculateLineTrace();
 	
 	UFUNCTION(BlueprintCallable)
-	FHitResult CalculateSphereTrace(FVector Position, float Radius); 
+	TArray<FHitResult> CalculateSphereTrace(FVector Position, float Radius); 
 	
 	UFUNCTION(BlueprintCallable)
 	virtual void UpdateScore(float NewScore);

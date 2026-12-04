@@ -66,17 +66,20 @@ FHitResult APC_ShootRail::CalculateLineTrace()
 }
 
 
-FHitResult APC_ShootRail::CalculateSphereTrace(FVector Position, float Radius)
+TArray<FHitResult> APC_ShootRail::CalculateSphereTrace(FVector Position, float Radius)
 {
-	FHitResult Hit;
+	//FHitResult Hit;
 	FCollisionShape Shape = FCollisionShape::MakeSphere(Radius);
 	FQuat Rotation = FQuat(0);
 	
 	FCollisionQueryParams CollisionIgnoreParam; 
 	CollisionIgnoreParam.AddIgnoredActor(GetPawn());
-	GetWorld()->SweepSingleByChannel(Hit, Position, Position, Rotation, ChannelToShoot, Shape, CollisionIgnoreParam);
+	//GetWorld()->SweepSingleByChannel(Hit, Position, Position, Rotation, ChannelToShoot, Shape, CollisionIgnoreParam);
 	
-	return Hit;
+	TArray<FHitResult> Hits;
+	GetWorld()->SweepMultiByChannel(Hits, Position, Position, Rotation, ChannelToShoot, Shape, CollisionIgnoreParam);
+	
+	return Hits;
 }
 
 void APC_ShootRail::UpdateScore(float NewScore)

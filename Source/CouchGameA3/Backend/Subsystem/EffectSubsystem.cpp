@@ -114,8 +114,7 @@ void UEffectSubsystem::TriggerEffect(EEffects EffectToTrigger, FVector Location,
 	EFFECT_TRIGGER(EFFECT_CONTROLLER_VIBRATION, PlayerControllerId)
 }
 
-void UEffectSubsystem::TriggerNiagara(FString NiagaraToTrigger, FVector Location, FRotator Rotation,
-                                      USceneComponent* Target)
+void UEffectSubsystem::TriggerNiagara(FString NiagaraToTrigger, FVector Location, FRotator Rotation, USceneComponent* Target)
 {
 	CHECK_WORLD()
 

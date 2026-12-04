@@ -288,11 +288,11 @@ bool ULobbySubsystem::EnsurePIEPlayers()
 	UE_LOG(LogPartyLobby, Warning, TEXT("[PIE DIRECT START] Creating fake inputs for editor testing: synthetic KeyboardA -> Player1 and KeyboardB -> Player2 joins will be created. No physical input was received."));
 
 	GamepadDeviceToPlayerIndex.Add(1,0);
-	PartyPlayerIndexToDeviceId.Add(1, 1);
+	PartyPlayerIndexToDeviceId.Add(0, 1);
 	ClaimPlayerIndex(0, EInputScheme::Gamepad_Xbox, FKey(), 1, /*bCreateLocalPlayer=*/false);
 
 	GamepadDeviceToPlayerIndex.Add(2,1);
-	PartyPlayerIndexToDeviceId.Add(2, 2);
+	PartyPlayerIndexToDeviceId.Add(1, 2);
 	ClaimPlayerIndex(1, EInputScheme::Gamepad_Xbox, FKey(), 2, /*bCreateLocalPlayer=*/true);
 	/*
 	 /!\ CA MARCHE PAS A CAUSE DES DEVICE ID

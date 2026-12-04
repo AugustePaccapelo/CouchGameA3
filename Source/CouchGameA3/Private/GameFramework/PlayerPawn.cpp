@@ -97,6 +97,7 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 {
 	GiveScore = false;
 	ScoreToGive = 0;
+	
 	if (bIsIntangible)
 	{
 		return;
