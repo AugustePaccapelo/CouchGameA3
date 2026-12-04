@@ -122,7 +122,7 @@ public:
 	float SplineAdvencementThisTick;
 	
 	UPROPERTY(BlueprintReadWrite)
-	int currentGamePhase;
+	int CurrentGamePhase;
 	
 	// ----- Jump
 	

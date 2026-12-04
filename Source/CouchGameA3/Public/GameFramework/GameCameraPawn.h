@@ -16,6 +16,9 @@ class COUCHGAMEA3_API AGameCameraPawn : public APawn
 
 public:
 
+	UPROPERTY(BlueprintReadWrite)
+	float CurrentPhaseSpeed;
+	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	TObjectPtr < UPlayerVariablesPrimaryDataAsset> PlayerData;
 
@@ -25,9 +28,7 @@ public:
 	AGameCameraPawn();
 	
 	virtual void BeginPlay() override;
-
-	virtual void Tick(float DeltaTime) override;
-protected :
-	virtual void SetupPlayerInputComponent(class UInputComponent* PlayerInputComponent) override;
-
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void UpdatePhaseSpeed(int32 NewPhase);
 };

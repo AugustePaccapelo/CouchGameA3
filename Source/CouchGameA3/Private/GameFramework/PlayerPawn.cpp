@@ -39,8 +39,8 @@ void APlayerPawn::BeginPlay()
 		COUCH_LOG_ERROR("First point index not valid.", SHOW_PAWN_ERRORS)
 	}
 
-	currentGamePhase = 0;
-	SetPhaseSpeed(currentGamePhase);
+	CurrentGamePhase = 0;
+	SetPhaseSpeed(CurrentGamePhase);
 	CurrentSpeed = CurrentPhaseSpeed;
 	
 	CHECK_PTR(CurrentRailStartPoint)
@@ -143,8 +143,9 @@ void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 
 void APlayerPawn::SetPhaseSpeed(int32 Phase)
 {
-	int32 PhaseIndex = FMath::Clamp(Phase, 0, PlayerSettings->MovementParameters.PhaseSpeeds.Num() - 1);
-	CurrentPhaseSpeed = PlayerSettings->MovementParameters.PhaseSpeeds[PhaseIndex];
+	CurrentGamePhase = FMath::Clamp(Phase, 0, PlayerSettings->MovementParameters.PhaseSpeeds.Num() - 1);
+	CurrentPhaseSpeed = PlayerSettings->MovementParameters.PhaseSpeeds[CurrentGamePhase];
+	UE_LOG(LogTemp, Warning, TEXT("NewPhase %d"), CurrentGamePhase);
 }
 
 void APlayerPawn::ApplySpeed(float DeltaTime)
@@ -454,7 +455,7 @@ void APlayerPawn::HandleNormal(float DeltaTime)
 		this->GetActorLocation(), ESplineCoordinateSpace::World);
 
 	SplineAdvencementThisTick += PlayerSettings->MovementParameters.PhaseSpeeds[UKismetMathLibrary::Min(
-		currentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
+		CurrentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
 
 	if (InputDirection.Y > 0)
 	{
@@ -499,8 +500,7 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	float Height = StartHeight + HeightOffset * PlayerSettings->MovementParameters.MaxJumpHeight;
 
 	FVector Dir = FVector::ForwardVector;
-	float Speed = PlayerSettings->MovementParameters.PhaseSpeeds[0];
-	FVector Vel = Dir * Speed;
+	FVector Vel = Dir * CurrentPhaseSpeed;
 
 	CurrentLocation += Vel * DeltaTime;
 	CurrentLocation.Z = Height;
@@ -592,7 +592,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 	}
 	if (RailSubsystem)
 	{
-		RailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint);
+		RailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint, this);
 	}
 }
 
@@ -829,7 +829,7 @@ void APlayerPawn::RespawnMovements(float DeltaTime)
 	FTransform newTransform;
 
 	SplineAdvencementThisTick += PlayerSettings->MovementParameters.PhaseSpeeds[UKismetMathLibrary::Min(
-		currentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
+		CurrentGamePhase, PlayerSettings->MovementParameters.PhaseSpeeds.Num())];
 
 	if (InputDirection.Y > 0)
 	{

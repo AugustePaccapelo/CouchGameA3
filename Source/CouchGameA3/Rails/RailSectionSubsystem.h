@@ -7,6 +7,8 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "RailSectionSubsystem.generated.h"
 
+class UCameraSubsystem;
+class APlayerPawn;
 class ATunnelActor;
 class ARailSection;
 
@@ -94,14 +96,24 @@ public:
 	
 	TMap<FString, TArray<FName>> StartRailsToSectionName;
 	
+	TMap<int32, int32> FirstSectionOfPhase;
+	UPROPERTY()
+	TArray<APlayerPawn*> Players;
+	
+	UPROPERTY(BlueprintReadOnly)
+	TObjectPtr<UCameraSubsystem> CameraSubsystem;
+	
 	// ---------- FUNCTIONS ---------- \\
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* CreateSectionsLinearPhases();
 	
-	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
+	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point, APlayerPawn* PlayerIn);
 	virtual void CheckForSplitEvents(int32 SectionId);
 	virtual void UpdateSectionsActors(int32 SectionId);
 	
 	static FString RailsExtremToString(TArray<int32> Connections);
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void EnsureCameraSubsystem();
 };

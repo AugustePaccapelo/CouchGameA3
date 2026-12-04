@@ -3,11 +3,12 @@
 
 #include "RailSectionSubsystem.h"
 #include "LevelSectionsSettings.h"
-#include "RailJunction.h"
 #include "RailSection.h"
-#include "RailMerge.h"
 #include "Backend/LobbySubsystem.h"
 #include "TunnelActor.h"
+#include "Backend/CouchUtilities.h"
+#include "Backend/Subsystem/CameraSubsystem.h"
+#include "GameFramework/PlayerPawn.h"
 
 ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 {
@@ -56,6 +57,8 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	LastTunnelLocation = StartPosition - LevelDirection * SectionLength * 2;
 	FVector StartRails = StartPosition - LevelDirection * SectionLength + RailsOffset;
 	
+	// Compute sections to place
+	
 	for (int SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
 	{
 		if (SectionIndex >= SumSections && Phases.IsValidIndex(CurrentPhase))
@@ -63,6 +66,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 			SectionsData[CurrentPhase]->Sections.GenerateKeyArray(SectionsName);
 			SumSections += Phases[CurrentPhase].PhasesSizes;
 			StartRailsToSectionName.Empty();
+			FirstSectionOfPhase.Add(SectionIndex, CurrentPhase);
 			
 			for (TPair<FName, FSection> Section : SectionsData[CurrentPhase]->Sections)
 			{
@@ -123,6 +127,8 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 		}
 	}
 	
+	// Build first sections & tunnels
+	
 	IndexOfNextSection = 0;
 	for (int SectionIndex = 0; SectionIndex < NumSectionsLoaded; ++SectionIndex)
 	{
@@ -162,13 +168,9 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	return FirstSection;
 }
 
-void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point)
+void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point, APlayerPawn* PlayerIn)
 {
-	if (!Point.SectionOwner)
-	{
-		UE_LOG(LogTemp, Error, TEXT("Section owner is null for player %d"), PlayerId);
-		return;
-	}
+	CHECK_PTR(Point.SectionOwner);
 	
 	int SectionId = Point.SectionOwner->SectionId;
 	
@@ -180,9 +182,31 @@ void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoi
 	{
 		PlayersRailIndex[PlayerId] = Point.RailIndex;
 	}
+	Players.AddUnique(PlayerIn);
 	
 	CheckForSplitEvents(SectionId);
 	UpdateSectionsActors(SectionId);
+	
+	CHECK_PTR(PlayerIn)
+	
+	if (!FirstSectionOfPhase.Contains(SectionId))
+	{
+		return;
+	}
+	
+	for (APlayerPawn* Player : Players)
+	{
+		if (Player)
+		{
+			Player->SetPhaseSpeed(FirstSectionOfPhase[SectionId]);
+		}
+	}
+	
+	EnsureCameraSubsystem();
+	
+	CHECK_PTR(CameraSubsystem)
+	
+	CameraSubsystem->UpdateCamerasSpeed(SectionId);
 }
 
 void URailSectionSubsystem::UpdateSectionsActors(int32 SectionId)
@@ -278,4 +302,14 @@ FString URailSectionSubsystem::RailsExtremToString(TArray<int32> Connections)
 		Result += FString::Printf(TEXT("%d"), Connections[i]);
 	}
 	return Result;
+}
+
+void URailSectionSubsystem::EnsureCameraSubsystem()
+{
+	if (CameraSubsystem)
+	{
+		return;
+	}
+	
+	CameraSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UCameraSubsystem>();
 }

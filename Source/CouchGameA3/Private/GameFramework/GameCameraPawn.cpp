@@ -5,17 +5,15 @@
 
 #include "Components/SceneCaptureComponent2D.h"
 #include "CouchGameA3/Backend/Subsystem/CameraSubsystem.h"
+#include "Data/PlayerVariablesPrimaryDataAsset.h"
 
-// Sets default values
 AGameCameraPawn::AGameCameraPawn()
 {
- 	// Set this pawn to call Tick() every frame.  You can turn this off to improve performance if you don't need it.
 	PrimaryActorTick.bCanEverTick = true;
 
 	Camera = CreateDefaultSubobject<USceneCaptureComponent2D>("Camera");
 }
 
-// Called when the game starts or when spawned
 void AGameCameraPawn::BeginPlay()
 {
 	Super::BeginPlay();
@@ -23,17 +21,8 @@ void AGameCameraPawn::BeginPlay()
 	
 }
 
-// Called every frame
-void AGameCameraPawn::Tick(float DeltaTime)
+void AGameCameraPawn::UpdatePhaseSpeed(int32 NewPhase)
 {
-	Super::Tick(DeltaTime);
-
+	int32 PhaseIndex = FMath::Clamp(NewPhase, 0, PlayerData->MovementParameters.PhaseSpeeds.Num() - 1);
+	CurrentPhaseSpeed = PlayerData->MovementParameters.PhaseSpeeds[PhaseIndex];
 }
-
-// Called to bind functionality to input
-void AGameCameraPawn::SetupPlayerInputComponent(UInputComponent* PlayerInputComponent)
-{
-	Super::SetupPlayerInputComponent(PlayerInputComponent);
-
-}
-
