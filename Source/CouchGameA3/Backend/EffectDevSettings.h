@@ -10,7 +10,7 @@ class UEffectBank;
 /**
  * 
  */
-UCLASS(config = Game, defaultconfig, meta = (DisplayName = "Effects settings"))
+UCLASS(config = Game, DefaultConfig, meta = (DisplayName = "Effects settings"))
 class COUCHGAMEA3_API UEffectDevSettings : public UDeveloperSettings
 {
 	GENERATED_BODY()

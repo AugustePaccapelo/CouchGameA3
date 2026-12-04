@@ -684,6 +684,19 @@ void ARailSectionEditor::SaveToData()
 	Section.RandomWeight = RandomWeight;
 	
 	Section.Objects = GameplayObjects;
+
+	const FVector FirstPoint = GetLocalPositionForIndex(0, 0);
+
+	for (FSectionObject& GameObj : Section.Objects)
+	{
+		FTransform ObjTransform = GameObj.Transform;
+
+		FVector Pos = ObjTransform.GetLocation();
+		Pos -= FirstPoint;
+
+		ObjTransform.SetLocation(Pos);
+		GameObj.Transform = ObjTransform;
+	}
 	
 	if (Asset->Sections.Contains(SectionName))
 	{
@@ -724,5 +737,18 @@ void ARailSectionEditor::LoadSectionData()
 	
 	GameplayObjects = SectionToLoad.Objects;
 	
+	const FVector FirstPoint = GetLocalPositionForIndex(0, 0);
+	
+	for (FSectionObject& GameObj : GameplayObjects)
+	{
+		FTransform ObjTransform = GameObj.Transform;
+
+		FVector Pos = ObjTransform.GetLocation();
+		Pos += FirstPoint;
+
+		ObjTransform.SetLocation(Pos);
+		GameObj.Transform = ObjTransform;
+	}
+
 	ShowNotification(FText::FromString("Section loaded."), true);
 }
