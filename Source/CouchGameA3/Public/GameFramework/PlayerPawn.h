@@ -28,6 +28,8 @@ enum class EPlayerState : uint8
 	Respawning
 };
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInvicibilityChange, bool, bNewState);
+
 UCLASS()
 class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 {
@@ -35,6 +37,11 @@ class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 
 public:
 
+	// ---------- DELEGATES ---------- \\
+	
+	UPROPERTY(BlueprintAssignable)
+	FOnInvicibilityChange OnInvicibilityChange;
+	
 	// ---------- VARIABLES ---------- \\
 	
 	// ----- Timers ----- \\

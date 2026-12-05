@@ -1065,4 +1065,6 @@ void APlayerPawn::SetInvincibility(bool bInvincible, bool bStartTimer)
 	{
 		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
 	}
+	
+	OnInvicibilityChange.Broadcast(bInvincible);
 }
