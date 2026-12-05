@@ -54,7 +54,7 @@ struct FMovementParameter
 	float MinInputSide = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
 	float MinInputUpDown = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the jump", ClampMin = "0.01"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the jump", ClampMin = "0.01", ForceUnits="s"))
 	float JumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm"))
 	float MaxJumpHeight = 100;

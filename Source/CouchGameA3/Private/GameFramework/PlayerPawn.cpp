@@ -191,7 +191,7 @@ void APlayerPawn::CheckIfEndSpline()
 			const FVector Position = CurrentRailSpline->GetLocationAtDistanceAlongSpline(0.0f, ESplineCoordinateSpace::World);
 			const FRotator Rotation = CurrentRailSpline->GetRotationAtDistanceAlongSpline(0.0f, ESplineCoordinateSpace::World);
 
-			SetActorLocationAndRotation(Position + PosOffset, Rotation, false);
+			SetActorLocationAndRotation(Position + PosOffset, Rotation, true);
 		}
 	}
 }
@@ -526,7 +526,7 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	CurrentLocation += Vel * DeltaTime;
 	CurrentLocation.Z = Height;
 
-	SetActorLocation(CurrentLocation);
+	SetActorLocation(CurrentLocation, true);
 
 	//if (Height < StartHeight)
 	if (Height < StartHeight - 25.0f)
@@ -562,7 +562,7 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	float YEnd = SideJumpTarget->PointPosition.Y + SideJumpTarget->SectionOwner->GetActorLocation().Y;
 	CurrentLocation.Y = FMath::Lerp(YStart, YEnd, Weight);
 	
-	SetActorLocation(CurrentLocation);
+	SetActorLocation(CurrentLocation, true);
 
 	//if (Height < StartHeight)
 	if (Height < StartHeight - 25.0f)
