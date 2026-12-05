@@ -19,7 +19,7 @@ struct FMovementParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing backward"))
 	float BackwardSpeed = 1.0f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(Category="Physics", ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float Dampening = 200.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float Acceleration = 50.0f;
@@ -31,7 +31,7 @@ struct FMovementParameter
 	float BackwardSpeedMultiplicator = 0.75f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
 	float OutOfGameZoneSpeedMultiplicator = 3.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="MovementParameters|Physics", meta=(ForceUnits="cm/s²"))
 	float OutOfGameZoneAcceleration = 100.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float OutOfGameZoneDeceleration = 100.0f;
@@ -42,8 +42,6 @@ struct FMovementParameter
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
 	float AirSpeedMod = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the basic jump", ClampMin = "0.01"))
-	float JumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump", ClampMin = "0.01"))
 	float SideJumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "cooldown after landing until you can jump again", ClampMin = "0.01"))
@@ -56,6 +54,8 @@ struct FMovementParameter
 	float MinInputSide = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
 	float MinInputUpDown = 1.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the jump", ClampMin = "0.01"))
+	float JumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm"))
 	float MaxJumpHeight = 100;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)

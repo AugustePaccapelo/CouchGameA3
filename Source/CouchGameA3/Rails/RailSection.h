@@ -286,7 +286,7 @@ public:
 	virtual void SetupSection();
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	virtual USplineComponent* GetSplineFormSplineMesh(USplineMeshComponent* SplineMesh, int32 NumRecursions = 0);
+	virtual USplineComponent* GetSplineFromSplineMesh(USplineMeshComponent* SplineMesh, int32 NumRecursions = 0);
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	virtual void GetPointIndexFormLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex);

@@ -157,6 +157,7 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite)
 	bool canJump;
+	FRailModulePoint* SideJumpTarget;
 	
 	// ----- Others ----- \\
 	
@@ -265,7 +266,7 @@ public:
 	virtual bool CanForwardJump();
 	UFUNCTION(BlueprintCallable)
 	virtual bool CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
-	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction);
+	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, FRailModulePoint*& TargetPoint);
 	
 	// ----- Respawn
 	

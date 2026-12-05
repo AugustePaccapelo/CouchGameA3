@@ -756,13 +756,13 @@ void ARailSection::SetupSection()
 	CreateObjects();
 }
 
-USplineComponent* ARailSection::GetSplineFormSplineMesh(USplineMeshComponent* SplineMesh, int32 NumRecursions)
+USplineComponent* ARailSection::GetSplineFromSplineMesh(USplineMeshComponent* SplineMesh, int32 NumRecursions)
 {
 	if (!MeshToSplines.Contains(SplineMesh))
 	{
 		if (NumRecursions > 0 && IsValid(NextRailSection))
 		{
-			return NextRailSection->GetSplineFormSplineMesh(SplineMesh, NumRecursions-1);
+			return NextRailSection->GetSplineFromSplineMesh(SplineMesh, NumRecursions-1);
 		}
 		
 		return nullptr;
@@ -774,22 +774,21 @@ USplineComponent* ARailSection::GetSplineFormSplineMesh(USplineMeshComponent* Sp
 void ARailSection::GetPointIndexFormLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex)
 {
 	const float ModuleLength = SectionLength / NumModules;
-	ModuleIndex = Position.X / ModuleLength;
+	ModuleIndex = FMath::FloorToInt(Position.X / ModuleLength);
 	
 	const int NumRailAtIndex = Modules[FMath::Clamp(ModuleIndex, 0, Modules.Num()-1)].Points.Num();
 	const float AdaptedRailSpacing = MaxSectionWidth / (NumRailAtIndex + 1);
 	const float RailSpacing = FMath::Min(BaseRailSpacing, AdaptedRailSpacing);
 	const float RailStart = (RailSpacing * (-NumRailAtIndex + 1)) / 2.0f;
 	
-	RailIndex = (Position.Y - RailStart) / RailSpacing;
+	RailIndex = FMath::FloorToInt((Position.Y - RailStart) / RailSpacing);
 }
 
 FRailModulePoint* ARailSection::GetRailModulePointFromWorldPosition(FVector WorldPosition)
 {
 	// Struct with infos of rails pos, spacing ect ?
 	
-	FVector LocalPosition = WorldPosition - GetActorLocation();
-	
+	FVector LocalPosition = GetActorTransform().InverseTransformPosition(WorldPosition);	
 	int32 ModuleIndex;
 	int32 RailIndex;
 	
@@ -797,11 +796,13 @@ FRailModulePoint* ARailSection::GetRailModulePointFromWorldPosition(FVector Worl
 	
 	if (!Modules.IsValidIndex(ModuleIndex))
 	{
+		COUCH_LOG_ERROR("Module index not valid", true);
 		return nullptr;
 	}
 	
 	if (!Modules[ModuleIndex].Points.IsValidIndex(RailIndex))
 	{
+		COUCH_LOG_ERROR("Rail index not valid", true);
 		return nullptr;
 	}
 	

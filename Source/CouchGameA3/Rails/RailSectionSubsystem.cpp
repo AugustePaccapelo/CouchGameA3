@@ -346,7 +346,7 @@ USplineComponent* URailSectionSubsystem::GetSplineFromSplineMesh(int32 PlayerId,
 	
 	CHECK_PTR_UOBJECT(Section, nullptr);
 	
-	return Section->GetSplineFormSplineMesh(SplineMesh, 1);
+	return Section->GetSplineFromSplineMesh(SplineMesh, 1);
 }
 
 FRailModulePoint* URailSectionSubsystem::GetSplineStartModulePoint(int32 PlayerId, USplineComponent* Spline)
@@ -363,11 +363,18 @@ FRailModulePoint* URailSectionSubsystem::GetSplineStartModulePoint(int32 PlayerI
 	
 	if (Spline->GetNumberOfSplinePoints() <= 0)
 	{
-		COUCH_LOG_ERROR("Spline have less than 1 point.", nullptr);
+		COUCH_LOG_ERROR("Spline have less than 1 point.", true);
 		return nullptr;
 	}
 	
-	return Section->GetRailModulePointFromWorldPosition(Spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World));
+	// If player land on last module, point is owned by NextSection
+	// A bit dirty fix but works
+	FRailModulePoint* Result = Section->GetRailModulePointFromWorldPosition(Spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World));
+	if (!Result && IsValid(Section->GetNextRailSection()))
+	{
+		return Section->GetNextRailSection()->GetRailModulePointFromWorldPosition(Spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World));
+	}
+	return Result;
 }
 
 ARailSection* URailSectionSubsystem::FindSectionFromId(int32 SectionId)

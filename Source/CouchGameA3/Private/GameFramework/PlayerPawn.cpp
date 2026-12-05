@@ -540,6 +540,40 @@ void APlayerPawn::HandleJump(float DeltaTime)
 
 void APlayerPawn::HandleSideJump(float DeltaTime)
 {
+	CHECK_PTR(CurrentRailStartPoint);
+	CHECK_PTR(CurrentRailStartPoint->SectionOwner);
+	CHECK_PTR(SideJumpTarget);
+	CHECK_PTR(SideJumpTarget->SectionOwner);
+	
+	FVector CurrentLocation = GetActorLocation();
+
+	CurrentJumpTimer += DeltaTime;
+	float Weight = CurrentJumpTimer / PlayerSettings->MovementParameters.JumpDuration;
+	float HeightOffset = PlayerSettings->MovementParameters.JumpCurve->GetFloatValue(Weight);
+	float Height = StartHeight + HeightOffset * PlayerSettings->MovementParameters.MaxJumpHeight;
+
+	FVector Dir = FVector::ForwardVector;
+	FVector Vel = Dir * CurrentPhaseSpeed;
+
+	CurrentLocation += Vel * DeltaTime;
+	CurrentLocation.Z = Height;
+
+	float YStart = CurrentRailStartPoint->PointPosition.Y + CurrentRailStartPoint->SectionOwner->GetActorLocation().Y;
+	float YEnd = SideJumpTarget->PointPosition.Y + SideJumpTarget->SectionOwner->GetActorLocation().Y;
+	CurrentLocation.Y = FMath::Lerp(YStart, YEnd, Weight);
+	
+	SetActorLocation(CurrentLocation);
+
+	//if (Height < StartHeight)
+	if (Height < StartHeight - 25.0f)
+	{
+		Die();
+		CHECK_PTR(CurrentRailStartPoint);
+		CHECK_PTR(CurrentRailStartPoint->NextPoint);
+		SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
+	}
+	
+	/*
 	SideJumpAlpha += DeltaTime / PlayerSettings->MovementParameters.SideJumpDuration;
 	SideJumpAlpha = FMath::Clamp(SideJumpAlpha, 0, 1);
 	FVector newLocation = FMath::Lerp(SideJumpStart, SideJumpEnd, SideJumpAlpha);
@@ -550,6 +584,7 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	{
 		CurrentPlayerState = EPlayerState::Normal;
 	}
+	*/
 }
 
 void APlayerPawn::FloatingMovement(float DeltaTime)
@@ -712,7 +747,40 @@ bool APlayerPawn::CanForwardJump()
 bool APlayerPawn::CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
 {
 	if (CurrentPlayerState != EPlayerState::Normal && CurrentPlayerState != EPlayerState::Respawning) return false;
+	
+	bool bJump = CanSideJumpOnPoint(*CurrentRailStartPoint, jumpDirection, SideJumpTarget);
+	
+	if (bJump)
+	{
+		StartHeight = GetActorLocation().Z;
+		CurrentJumpTimer = 0;
+		CurrentPlayerState = EPlayerState::SideJumping;
+		
+		CHECK_PTR(EffectSubsystem, true)
 
+		EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset, 
+			FVector(1), FRotator::ZeroRotator, PlayerId);
+	}
+	
+	return bJump;
+	
+	/*
+	if (jumpDirection == ERailNodeConnection::Left)
+	{
+		if (CanSideJumpOnPoint(*CurrentRailStartPoint, ERailNodeConnection::Left, SideJumpTarget))
+			CurrentPlayerState = EPlayerState::SideJumping;
+	}
+	else
+	{
+		if (CanSideJumpOnPoint(*CurrentRailStartPoint, ERailNodeConnection::Right, SideJumpTarget))
+		{
+			CurrentPlayerState = EPlayerState::SideJumping;
+		}
+	}
+	return false;
+	*/
+	
+	/*
 	switch (jumpDirection)
 	{
 	case ERailNodeConnection::Left:
@@ -779,32 +847,58 @@ bool APlayerPawn::CanSideJump(ERailNodeConnection jumpDirection, bool forcedMove
 		break;
 	}
 	return false;
+	*/
 }
 
-bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction)
+bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, FRailModulePoint*& TargetPoint)
 {
-	TArray<ERailNodeConnection> AllowedJumpConnection{
-		ERailNodeConnection::Front
-	};
+	TargetPoint = nullptr;
 
+	FRailModulePoint* CandidatePoint = nullptr;
+	ERailNodeConnection WallDirection;
+	
 	if (Direction == ERailNodeConnection::Left)
 	{
-		if (!Point.LeftPoint) return false;
-		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallLeft)) return false;
-		if (Point.LeftPoint->DoesConnectionsInclude(ERailNodeConnection::WallRight)) return false;
-		if (Point.LeftPoint->GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
+		CandidatePoint = Point.LeftPoint;
+		WallDirection = ERailNodeConnection::WallRight;
 
-		return true;
+		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallLeft))
+			return false;
+	}
+	else if (Direction == ERailNodeConnection::Right)
+	{
+		CandidatePoint = Point.RightPoint;
+		WallDirection = ERailNodeConnection::WallLeft;
+
+		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallRight))
+			return false;
 	}
 	else
 	{
-		if (!Point.RightPoint) return false;
-		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallRight)) return false;
-		if (Point.RightPoint->DoesConnectionsInclude(ERailNodeConnection::WallLeft)) return false;
-		if (Point.RightPoint->GetConnectionsAsArray(AllowedJumpConnection, true).Num() == 0) return false;
-
-		return true;
+		return false;
 	}
+
+	if (!CandidatePoint)
+	{
+		return false;
+	}
+
+	if (CandidatePoint->DoesConnectionsInclude(WallDirection))
+	{
+		return false;
+	}
+
+	TArray<ERailNodeConnection> AllowedConnections{
+		ERailNodeConnection::Front
+	};
+
+	if (CandidatePoint->GetConnectionsAsArray(AllowedConnections, true).Num() == 0)
+	{
+		return false;
+	}
+	
+	TargetPoint = CandidatePoint;
+	return true;
 }
 
 // ----- Respawn
