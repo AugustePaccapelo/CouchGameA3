@@ -124,6 +124,13 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	int CurrentGamePhase;
 	
+	// ----- Floating
+	
+	UPROPERTY(BlueprintReadWrite)
+	float CurrentTimeOverModule;
+	UPROPERTY(BlueprintReadWrite)
+	float bIsFloating = false;
+	
 	// ----- Jump
 	
 	UPROPERTY(BlueprintReadWrite)
@@ -234,6 +241,10 @@ public:
 	virtual void HandleJump(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
 	virtual void HandleSideJump(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void FloatingMovement(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleDead(float DeltaTime);
 	
 	// ----- Base Movements
 	
@@ -273,4 +284,6 @@ public:
 	virtual int32 GetPlayerId();
 	UFUNCTION(BlueprintCallable)
 	virtual void RailHit();
+	UFUNCTION(BlueprintCallable)
+	virtual void SetInvincibility(bool bInvincible, bool bStartTimer = false);
 };

@@ -46,6 +46,8 @@ void APlayerPawn::BeginPlay()
 	CHECK_PTR(CurrentRailStartPoint)
 	CHECK_PTR_UOBJECT(CurrentRailStartPoint->SectionOwner)
 	SetActorLocation(CurrentRailStartPoint->SectionOwner->GetActorLocation() + CurrentRailStartPoint->PointPosition);
+	
+	SetInvincibility(false);
 }
 
 void APlayerPawn::Tick(float DeltaTime)
@@ -55,13 +57,18 @@ void APlayerPawn::Tick(float DeltaTime)
 	switch (CurrentPlayerState)
 	{
 	case EPlayerState::Dead:
-		this->SetActorLocation(Camera->GetActorLocation());
+		//this->SetActorLocation(Camera->GetActorLocation());
 
+		HandleDead(DeltaTime);
+		
+		/*
 		if (!GetWorldTimerManager().IsTimerActive(RespawnTimerHandle))
 		{
 			GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer,
 			                                PlayerSettings->RespawnDelay);
 		}
+		*/
+		
 		break;
 	case EPlayerState::SideJumping:
 		HandleSideJump(DeltaTime);
@@ -112,11 +119,7 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 		ResetTimerHandle.Invalidate();
 	}
 	
-	bIsIntangible = true;
-	PC->bCanShoot = false;
-	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
-	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
-	GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
+	SetInvincibility(true, true);
 
 	CHECK_PTR(EffectSubsystem)
 
@@ -137,15 +140,23 @@ void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 		ApplyBaseForces(DeltaTime);
 	}
 	
-	ApplySpeed(DeltaTime);
-	CheckIfEndSpline();
+	// After respawning, we can be over the vide because of the floating movement
+	//if (IsValid(CurrentRailSpline))
+	if (!bIsFloating)
+	{
+		ApplySpeed(DeltaTime);
+		CheckIfEndSpline();
+	}
+	else
+	{
+		FloatingMovement(DeltaTime);
+	}
 }
 
 void APlayerPawn::SetPhaseSpeed(int32 Phase)
 {
 	CurrentGamePhase = FMath::Clamp(Phase, 0, PlayerSettings->MovementParameters.PhaseSpeeds.Num() - 1);
 	CurrentPhaseSpeed = PlayerSettings->MovementParameters.PhaseSpeeds[CurrentGamePhase];
-	UE_LOG(LogTemp, Warning, TEXT("NewPhase %d"), CurrentGamePhase);
 }
 
 void APlayerPawn::ApplySpeed(float DeltaTime)
@@ -352,6 +363,7 @@ void APlayerPawn::SetBaseVariables()
 {
 	ChoosenDirection = ERailNodeConnection::Front;
 	canJump = true;
+	CurrentTimeOverModule = 0.0f;
 	
 	PC = dynamic_cast<APC_ShootRail*>(GetController());
 	CHECK_PTR_UOBJECT(PC)
@@ -511,6 +523,9 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	if (Height < StartHeight - 25.0f)
 	{
 		Die();
+		CHECK_PTR(CurrentRailStartPoint);
+		CHECK_PTR(CurrentRailStartPoint->NextPoint);
+		SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
 	}
 }
 
@@ -526,6 +541,44 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	{
 		CurrentPlayerState = EPlayerState::Normal;
 	}
+}
+
+void APlayerPawn::FloatingMovement(float DeltaTime)
+{
+	bIsFloating = true;
+	
+	CHECK_PTR(CurrentRailStartPoint);
+	CHECK_PTR(CurrentRailStartPoint->SectionOwner);
+	CHECK_PTR(CurrentRailStartPoint->NextPoint);
+	CHECK_PTR(CurrentRailStartPoint->NextPoint->SectionOwner);
+	
+	FVector StartWorldPos = CurrentRailStartPoint->PointPosition + CurrentRailStartPoint->SectionOwner->GetActorLocation();
+	FVector EndWorldPos = CurrentRailStartPoint->NextPoint->PointPosition + CurrentRailStartPoint->NextPoint->SectionOwner->GetActorLocation();
+	
+	FVector StartToEnd = EndWorldPos - StartWorldPos;
+	FVector DirStartToEnd = StartToEnd.GetSafeNormal();
+	float ModuleLength = StartToEnd.Length();
+	
+	CurrentTimeOverModule += DeltaTime;
+	float TargetTime = ModuleLength / CurrentPhaseSpeed;
+	float LerpWeight = FMath::Clamp(CurrentTimeOverModule / TargetTime, 0.0f, 1.0f);
+	
+	FVector WorldLocation = FMath::Lerp(StartWorldPos, EndWorldPos, LerpWeight);
+	WorldLocation += PosOffset;
+	FRotator Rotation = DirStartToEnd.Rotation();
+	
+	SetActorLocationAndRotation(WorldLocation, Rotation, true);
+	
+	if (FMath::IsNearlyEqual(LerpWeight, 1.0f, UE_KINDA_SMALL_NUMBER))
+	{
+		CurrentTimeOverModule = 0.0f;
+		SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
+	}
+}
+
+void APlayerPawn::HandleDead(float DeltaTime)
+{
+	FloatingMovement(DeltaTime);
 }
 
 // ----- Base Movements
@@ -565,7 +618,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 		}
 	}
 
-	if (CurrentPlayerState == EPlayerState::Respawning)
+	if (CurrentPlayerState == EPlayerState::Respawning || CurrentPlayerState == EPlayerState::Dead)
 	{
 		TArray<ERailNodeConnection> AllowedConnectionsForRespawn{
 			ERailNodeConnection::Front, ERailNodeConnection::Left, ERailNodeConnection::Right
@@ -586,6 +639,11 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 		return;
 	}
 
+	if (CurrentPlayerState == EPlayerState::Normal && CurrentRailSpline)
+	{
+		bIsFloating = false;
+	}
+	
 	if (!RailSubsystem)
 	{
 		RailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
@@ -749,9 +807,9 @@ void APlayerPawn::RespawnPlayer()
 	SetActorEnableCollision(true);
 	SetActorHiddenInGame(false);
 	
-	FindRespawnPoint();
+	//FindRespawnPoint();
 
-	SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
+	//SetupRailPoints(RespawnTargetRailPoint, ERailNodeConnection::Front);
 
 	CurrentPlayerState = EPlayerState::Respawning;
 
@@ -822,6 +880,9 @@ void APlayerPawn::FindRespawnPoint()
 
 void APlayerPawn::RespawnMovements(float DeltaTime)
 {
+	FloatingMovement(DeltaTime);
+	
+	/*
 	CHECK_PTR(CurrentRailStartPoint);
 
 	float OutOfBoundsSpeedMod = ComputeSpeedBoundsMultiplier();
@@ -887,31 +948,38 @@ void APlayerPawn::RespawnMovements(float DeltaTime)
 	Location += PosOffset;
 	newTransform.SetLocation(Location);
 	this->SetActorTransform(newTransform);
+	*/
 }
 
 void APlayerPawn::FinishRespawn()
 {
-	TimerIntangible();
+	SetInvincibility(false);
 
 	CurrentPlayerState = EPlayerState::Normal;
 
-	SetupRailPoints(CurrentRailStartPoint, ERailNodeConnection::Front);
+	//SetupRailPoints(CurrentRailStartPoint, ERailNodeConnection::Front);
 }
 
 // ----- Other
 
 void APlayerPawn::Die()
 {
-	bIsIntangible = true;
-	PC->bCanShoot = false;
-	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 0.25);
-	PC->HUDShootRail->CrossHair->SetCursorAlpha(0.25);
-
+	CHECK_PTR(CurrentRailStartPoint);
+	CHECK_PTR(CurrentRailStartPoint->NextPoint);
+	
+	SetInvincibility(true);
+	
+	CurrentTimeOverModule = 0.0f;
+	
 	SetActorEnableCollision(false);
 	SetActorHiddenInGame(true);
 
 	CurrentPlayerState = EPlayerState::Dead;
 
+	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnDelay);
+	
+	SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
+	
 	CHECK_PTR(EffectSubsystem)
 
 	EffectSubsystem->TriggerEffect(EEffects::PlayerDie, GetActorLocation(),
@@ -922,10 +990,7 @@ void APlayerPawn::Die()
 
 void APlayerPawn::TimerIntangible()
 {
-	bIsIntangible = false;
-	PC->PlayerMaterial->SetScalarParameterValue("Opacity", 1);
-	PC->HUDShootRail->CrossHair->SetCursorAlpha(1);
-	PC->bCanShoot = true;
+	SetInvincibility(false);
 }
 
 int32 APlayerPawn::GetPlayerId()
@@ -980,5 +1045,24 @@ void APlayerPawn::RailHit()
 
 		EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(),
 		                               FRotator::ZeroRotator, PlayerId);
+	}
+}
+
+void APlayerPawn::SetInvincibility(bool bInvincible, bool bStartTimer)
+{
+	CHECK_PTR_UOBJECT(PC)
+	CHECK_PTR_UOBJECT(PC->PlayerMaterial)
+	CHECK_PTR_UOBJECT(PC->HUDShootRail)
+	CHECK_PTR_UOBJECT(PC->HUDShootRail->CrossHair)
+	
+	float Opacity = bInvincible ? 0.25f : 1.0f;
+	
+	bIsIntangible = bInvincible;
+	PC->PlayerMaterial->SetScalarParameterValue("Opacity", Opacity);
+	PC->HUDShootRail->CrossHair->SetCursorAlpha(Opacity);
+	PC->bCanShoot = !bInvincible;
+	if (bStartTimer)
+	{
+		GetWorldTimerManager().SetTimer(ResetTimerHandle, this, &APlayerPawn::TimerIntangible, PC->IntangibleTimer, false);
 	}
 }
