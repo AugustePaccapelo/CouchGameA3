@@ -123,9 +123,9 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 
 	CHECK_PTR(EffectSubsystem)
 
-	EffectSubsystem->TriggerEffect(EEffects::PlayerGotHit, GetActorLocation(),
+	EffectSubsystem->TriggerEffect(EEffects::PlayerGotHit, GetActorLocation(), FVector(1),
 	                               FRotator::ZeroRotator, PlayerId);
-	EffectSubsystem->TriggerEffect(EEffects::PlayerHitPlayer, GetActorLocation(),
+	EffectSubsystem->TriggerEffect(EEffects::PlayerHitPlayer, GetActorLocation(), FVector(1),
 	                               FRotator::ZeroRotator, PlayerLobbyId);
 }
 
@@ -694,7 +694,7 @@ bool APlayerPawn::CanForwardJump()
 
 	CHECK_PTR(EffectSubsystem, true)
 
-	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset,
+	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset, FVector(1),
 	                               FRotator::ZeroRotator, PlayerId);
 
 	return true;
@@ -982,7 +982,7 @@ void APlayerPawn::Die()
 	
 	CHECK_PTR(EffectSubsystem)
 
-	EffectSubsystem->TriggerEffect(EEffects::PlayerDie, GetActorLocation(),
+	EffectSubsystem->TriggerEffect(EEffects::PlayerDie, GetActorLocation(), FVector(1),
 	                               FRotator::ZeroRotator, PlayerId);
 }
 
@@ -1043,7 +1043,7 @@ void APlayerPawn::RailHit()
 
 		CHECK_PTR(EffectSubsystem)
 
-		EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(),
+		EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(), FVector(1),
 		                               FRotator::ZeroRotator, PlayerId);
 	}
 }
