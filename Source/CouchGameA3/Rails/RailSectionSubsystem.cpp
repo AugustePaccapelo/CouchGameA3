@@ -313,3 +313,73 @@ void URailSectionSubsystem::EnsureCameraSubsystem()
 	
 	CameraSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UCameraSubsystem>();
 }
+
+TArray<ARailSection*> URailSectionSubsystem::GetRailQueueAsArray()
+{
+	TArray<ARailSection*> Result;
+	
+	while (!RailSectionsQueue.IsEmpty())
+	{
+		ARailSection* Section;
+		RailSectionsQueue.Dequeue(Section);
+		Result.Add(Section);
+	}
+	
+	int32 NumSection = Result.Num();
+	for (int32 i = 0; i < NumSection; ++i)
+	{
+		RailSectionsQueue.Enqueue(Result[i]);
+	}
+	
+	return Result;
+}
+
+USplineComponent* URailSectionSubsystem::GetSplineFromSplineMesh(int32 PlayerId, USplineMeshComponent* SplineMesh)
+{
+	if (!PlayersToSection.Contains(PlayerId))
+	{
+		COUCH_LOG_ERROR("Player id is not in the map PlayersToSection", true);
+		return nullptr;
+	}
+	
+	ARailSection* Section = FindSectionFromId(PlayersToSection[PlayerId]);
+	
+	CHECK_PTR_UOBJECT(Section, nullptr);
+	
+	return Section->GetSplineFormSplineMesh(SplineMesh, 1);
+}
+
+FRailModulePoint* URailSectionSubsystem::GetSplineStartModulePoint(int32 PlayerId, USplineComponent* Spline)
+{
+	if (!PlayersToSection.Contains(PlayerId))
+	{
+		COUCH_LOG_ERROR("Player id is not in the map PlayersToSection", true);
+		return nullptr;
+	}
+	
+	ARailSection* Section = FindSectionFromId(PlayersToSection[PlayerId]);
+	
+	CHECK_PTR_UOBJECT(Spline, nullptr);
+	
+	if (Spline->GetNumberOfSplinePoints() <= 0)
+	{
+		COUCH_LOG_ERROR("Spline have less than 1 point.", nullptr);
+		return nullptr;
+	}
+	
+	return Section->GetRailModulePointFromWorldPosition(Spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World));
+}
+
+ARailSection* URailSectionSubsystem::FindSectionFromId(int32 SectionId)
+{
+	TArray<ARailSection*> CurrentSections = GetRailQueueAsArray();
+	for (ARailSection* Section : CurrentSections)
+	{
+		if (IsValid(Section) && Section->SectionId == SectionId)
+		{
+			return Section;
+		}
+	}
+	
+	return nullptr;
+}

@@ -290,7 +290,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual int32 GetPlayerId();
 	UFUNCTION(BlueprintCallable)
-	virtual void RailHit();
+	virtual void RailHit(USplineMeshComponent* Spline);
 	UFUNCTION(BlueprintCallable)
 	virtual void SetInvincibility(bool bInvincible, bool bStartTimer = false);
 };

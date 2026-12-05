@@ -116,4 +116,13 @@ public:
 	
 	UFUNCTION(BlueprintCallable)
 	virtual void EnsureCameraSubsystem();
+	
+	UFUNCTION(BlueprintCallable)
+	virtual TArray<ARailSection*> GetRailQueueAsArray();
+	
+	UFUNCTION(BlueprintCallable)
+	virtual USplineComponent* GetSplineFromSplineMesh(int32 PlayerId, USplineMeshComponent* SplineMesh);
+	virtual FRailModulePoint* GetSplineStartModulePoint(int32 PlayerId, USplineComponent* Spline);
+	UFUNCTION(BlueprintCallable)
+	virtual ARailSection* FindSectionFromId(int32 SectionId);
 };

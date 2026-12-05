@@ -10,6 +10,7 @@
 #include "Backend/CouchUtilities.h"
 #include "Backend/Subsystem/EffectSubsystem.h"
 #include "Backend/LobbySubsystem.h"
+#include "Components/SplineMeshComponent.h"
 
 // ----- Built-in ----- \\
 
@@ -184,6 +185,14 @@ void APlayerPawn::CheckIfEndSpline()
 	if (CurrentSplineDistance >= CurrentRailSpline->GetSplineLength() - DISTANCE_SPLINE_ERROR)
 	{
 		SetupRailPoints(CurrentRailEndPoint, ChoosenDirection);
+		
+		if (CurrentRailSpline)
+		{
+			const FVector Position = CurrentRailSpline->GetLocationAtDistanceAlongSpline(0.0f, ESplineCoordinateSpace::World);
+			const FRotator Rotation = CurrentRailSpline->GetRotationAtDistanceAlongSpline(0.0f, ESplineCoordinateSpace::World);
+
+			SetActorLocationAndRotation(Position + PosOffset, Rotation, false);
+		}
 	}
 }
 
@@ -998,10 +1007,36 @@ int32 APlayerPawn::GetPlayerId()
 	return PlayerId;
 }
 
-void APlayerPawn::RailHit()
+void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 {
+	CHECK_PTR_UOBJECT(SplineMesh);
+	CHECK_PTR_UOBJECT(RailSubsystem);
+	
+	USplineComponent* Spline = RailSubsystem->GetSplineFromSplineMesh(PlayerId, SplineMesh);
+	CHECK_PTR_UOBJECT(Spline);
+	
+	FRailModulePoint* LandingRailModulePoint = RailSubsystem->GetSplineStartModulePoint(PlayerId, Spline);
+	CHECK_PTR(LandingRailModulePoint);
+	
+	ERailNodeConnection Direction = LandingRailModulePoint->FindConnectionOfSpline(Spline);
+	
+	if (Direction == ERailNodeConnection::None)
+	{
+		return;
+	}
+	
+	CurrentRailStartPoint = LandingRailModulePoint;
+	CurrentRailEndPoint = LandingRailModulePoint->Points[Direction];
+	CurrentRailSpline = Spline;
+	CurrentDirection = Direction;
+	
 	CurrentPlayerState = EPlayerState::Normal;
 
+	CHECK_PTR(EffectSubsystem)
+
+	EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(), FVector(1), FRotator::ZeroRotator, PlayerId);
+	
+	/*
 	FVector Dir = FVector::ForwardVector;
 
 	CHECK_PTR(CurrentRailStartPoint)
@@ -1046,6 +1081,7 @@ void APlayerPawn::RailHit()
 		EffectSubsystem->TriggerEffect(EEffects::JumpEnd, GetActorLocation(), FVector(1),
 		                               FRotator::ZeroRotator, PlayerId);
 	}
+	*/
 }
 
 void APlayerPawn::SetInvincibility(bool bInvincible, bool bStartTimer)
