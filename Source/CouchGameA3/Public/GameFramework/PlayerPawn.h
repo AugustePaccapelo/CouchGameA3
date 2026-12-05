@@ -126,9 +126,6 @@ public:
 	FVector2D CurrentInput;
 	
 	UPROPERTY(BlueprintReadWrite)
-	float SplineAdvencementThisTick;
-	
-	UPROPERTY(BlueprintReadWrite)
 	int CurrentGamePhase;
 	
 	// ----- Floating
@@ -250,8 +247,6 @@ public:
 	// ----- Tick
 	
 	UFUNCTION(BlueprintCallable)
-	virtual void HandleNormal(float DeltaTime);
-	UFUNCTION(BlueprintCallable)
 	virtual void HandleJump(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
 	virtual void HandleSideJump(float DeltaTime);
@@ -263,8 +258,6 @@ public:
 	// ----- Base Movements
 	
 	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
-	UFUNCTION(BlueprintCallable)
-	virtual float ComputeSpeedBoundsMultiplier();
 	
 	// ----- Jump
 	
@@ -278,8 +271,6 @@ public:
 	
 	UFUNCTION(BlueprintCallable)
 	virtual void RespawnPlayer();
-	UFUNCTION(BlueprintCallable)
-	virtual void FindRespawnPoint();
 	UFUNCTION(BlueprintCallable)
 	virtual void RespawnMovements(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
