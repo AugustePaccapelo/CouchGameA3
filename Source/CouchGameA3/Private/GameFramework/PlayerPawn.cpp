@@ -292,6 +292,8 @@ bool APlayerPawn::IsTooFarBackward()
 	return Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X;
 }
 
+// ----- Handle collisions ----- \\
+
 void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 {
 	if (!CanCollideWithPlayer(OtherPlayer))
@@ -300,6 +302,12 @@ void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 	}
 	
 	CHECK_PTR_UOBJECT(OtherPlayer);
+	
+	if (CurrentPlayerState == EPlayerState::SideJumping || OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping)
+	{
+		HandleSideJumpCollision(OtherPlayer);
+		return;
+	}
 	
 	float MySpeed = SpeedBeforeCollision = CurrentSpeed;
 	float OtherSpeed = OtherPlayer->SpeedBeforeCollision = OtherPlayer->CurrentSpeed;
@@ -328,9 +336,19 @@ void APlayerPawn::CollidedWithPlayer(APlayerPawn* OtherPlayer)
 {
 	CHECK_PTR_UOBJECT(OtherPlayer);
 	
+	if (CurrentPlayerState != EPlayerState::Normal && OtherPlayer->CurrentPlayerState != EPlayerState::Normal)
+	{
+		return;
+	}
+	
 	ThisTickCollisions.Add(OtherPlayer);
 	OtherPlayer->ThisTickCollisions.Add(this);
 	
+	HandleVerticalCollision(OtherPlayer);
+}
+
+void APlayerPawn::HandleVerticalCollision(APlayerPawn* OtherPlayer)
+{
 	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y < 0)
 	{
 		OtherPlayer->Die();
@@ -355,6 +373,24 @@ void APlayerPawn::CollidedWithPlayer(APlayerPawn* OtherPlayer)
 			PC->UpdateScore(PC->PlayerScore - Amount);
 			OtherPlayer->PC->UpdateScore(OtherPlayer->PC->PlayerScore + Amount);
 		}
+	}
+}
+
+void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
+{
+	ThisTickCollisions.Add(OtherPlayer);
+	OtherPlayer->ThisTickCollisions.Add(this);
+	
+	bool bKillMySelf = CurrentPlayerState == EPlayerState::SideJumping;
+	bool bKillOther = OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping;
+	
+	if (bKillMySelf)
+	{
+		OtherPlayer->Die();
+	}
+	if (bKillOther)
+	{
+		Die();
 	}
 }
 

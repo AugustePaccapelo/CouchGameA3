@@ -134,6 +134,11 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	{
 		FVector Location = (CurrentLastSection ? CurrentLastSection->GetActorLocation() : StartRails) + LevelDirection * SectionLength;
 		ARailSection* NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
+		if (!SectionsPairToUse.IsValidIndex(SectionIndex))
+		{
+			continue;
+		}
+		
 		NewSection->GiveSectionData(SectionsPairToUse[SectionIndex].Value);
 		NewSection->SetupSection();
 		

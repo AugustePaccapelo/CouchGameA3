@@ -218,12 +218,18 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual bool IsTooFarBackward();
 	
+	// ----- Handle collisions ----- \\
+	
 	UFUNCTION(BlueprintCallable)
 	virtual void OnCollisionWithPlayer(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual bool CanCollideWithPlayer(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual void CollidedWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleVerticalCollision(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleSideJumpCollision(APlayerPawn* OtherPlayer);
 	
 	// ----- Setup ----- \\
 	
