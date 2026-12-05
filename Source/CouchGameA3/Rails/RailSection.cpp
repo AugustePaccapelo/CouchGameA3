@@ -796,13 +796,13 @@ FRailModulePoint* ARailSection::GetRailModulePointFromWorldPosition(FVector Worl
 	
 	if (!Modules.IsValidIndex(ModuleIndex))
 	{
-		COUCH_LOG_ERROR("Module index not valid", true);
+		COUCH_LOG_ERROR("Module index not valid", false);
 		return nullptr;
 	}
 	
 	if (!Modules[ModuleIndex].Points.IsValidIndex(RailIndex))
 	{
-		COUCH_LOG_ERROR("Rail index not valid", true);
+		COUCH_LOG_ERROR("Rail index not valid", false);
 		return nullptr;
 	}
 	
