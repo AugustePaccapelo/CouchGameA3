@@ -306,8 +306,13 @@ void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 	
 	CollidedWithPlayer(OtherPlayer);
 	
-	MySpeed -= Differential * PlayerSettings->MovementParameters.BounceCollisionCoefficient;
-	OtherSpeed += Differential * PlayerSettings->MovementParameters.BounceCollisionCoefficient;
+	float MinSpeedDiff = PlayerSettings->MovementParameters.MinSpeedDifferential;
+	float MaxSpeedDiff = PlayerSettings->MovementParameters.MaxSpeedTransfer;
+	float SpeedDiff = FMath::Clamp(Differential * PlayerSettings->MovementParameters.BounceCollisionCoefficient,
+		MinSpeedDiff, MaxSpeedDiff);
+	
+	MySpeed -= SpeedDiff;
+	OtherSpeed += SpeedDiff;
 	
 	CurrentSpeed = MySpeed;
 	OtherPlayer->CurrentSpeed = OtherSpeed;
@@ -449,15 +454,13 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	}
 }
 
-float APlayerPawn::JumpInput()
+void APlayerPawn::JumpInput()
 {
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
-		return -PlayerSettings->MovementParameters.JumpCoolDown;
+		return;
 	}
-
-	float thisJumpDuration = 0;
 
 	if (canJump && (CurrentPlayerState == EPlayerState::Normal || CurrentPlayerState == EPlayerState::Respawning))
 	{
@@ -465,18 +468,13 @@ float APlayerPawn::JumpInput()
 		{
 		case ERailNodeConnection::Left:
 		case ERailNodeConnection::Right:
-			if (CanSideJump(ChoosenDirection, false)) thisJumpDuration = PlayerSettings->MovementParameters.
-				SideJumpDuration;
+			CanSideJump(ChoosenDirection, false);
 			break;
 		default:
-			if (CanForwardJump()) thisJumpDuration = PlayerSettings->MovementParameters.JumpDuration;
+			CanForwardJump();
 			break;
 		}
-
-		thisJumpDuration += PlayerSettings->MovementParameters.JumpCoolDown;
 	}
-
-	return thisJumpDuration;
 }
 
 // ----- States ----- \\

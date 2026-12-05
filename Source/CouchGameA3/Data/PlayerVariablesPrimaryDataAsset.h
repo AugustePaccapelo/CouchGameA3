@@ -14,11 +14,6 @@ struct FMovementParameter
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in each phase", ForceUnits="cm/s"))
 	TArray<float> PhaseSpeeds;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing forward"))
-	float ForwardSpeed = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing backward"))
-	float BackwardSpeed = 1.0f;
-	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float Dampening = 200.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
@@ -39,13 +34,11 @@ struct FMovementParameter
 	float BounceCollisionCoefficient = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
 	float MinSpeedDifferential = 100.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float MinSpeedTransfer = 0.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float MaxSpeedTransfer = 1000.0f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
-	float AirSpeedMod = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump", ClampMin = "0.01"))
-	float SideJumpDuration = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "cooldown after landing until you can jump again", ClampMin = "0.01"))
-	float JumpCoolDown = 0.1f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "minimum distance from cam"))
 	float BoundMin = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "maximum distance from cam"))

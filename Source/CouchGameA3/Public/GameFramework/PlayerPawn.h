@@ -240,7 +240,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 	UFUNCTION(BlueprintCallable)
-	virtual float JumpInput();
+	virtual void JumpInput();
 	
 	// ----- States ----- \\
 	
