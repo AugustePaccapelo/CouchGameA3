@@ -765,8 +765,8 @@ void APlayerPawn::RespawnPlayer()
 		ResetTimerHandle.Invalidate();
 	}
 
-	GetWorldTimerManager().SetTimer(FinishRespawnTimerHandle, this, &APlayerPawn::FinishRespawn, PC->IntangibleTimer,
-	                                false);
+	GetWorldTimerManager().SetTimer(FinishRespawnTimerHandle, this, &APlayerPawn::FinishRespawn, 
+		PC->IntangibleTimer,false);
 }
 
 void APlayerPawn::RespawnMovements(float DeltaTime)
@@ -788,9 +788,17 @@ void APlayerPawn::RespawnMovements(float DeltaTime)
 
 void APlayerPawn::FinishRespawn()
 {
-	SetInvincibility(false);
-
-	CurrentPlayerState = EPlayerState::Normal;
+	// If we have a spline, we are on rails and consider as safe
+	if (CurrentRailSpline)
+	{
+		SetInvincibility(false);
+		CurrentPlayerState = EPlayerState::Normal;
+	}
+	// Else we are probably still floating, so delay the respawn
+	else
+	{
+		RespawnPlayer();
+	}
 }
 
 // ----- Other
