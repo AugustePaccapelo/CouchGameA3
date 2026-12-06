@@ -249,18 +249,18 @@ bool APlayerPawn::ComputeGameZone(float DeltaTime)
 {
 	if (IsTooFarBackward())
 	{
-		if (CurrentSpeed < CurrentPhaseSpeed * PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator)
+		if (CurrentSpeed < CurrentPhaseSpeed * PlayerSettings->GameZoneParameters.OutOfGameZoneSpeedMultiplicator)
 		{
-			CurrentSpeed += PlayerSettings->MovementParameters.OutOfGameZoneAcceleration * DeltaTime;
+			CurrentSpeed += PlayerSettings->GameZoneParameters.OutOfGameZoneAcceleration * DeltaTime;
 		}
 		return true;
 	}
 	
 	if (IsTooFarForward())
 	{
-		if (CurrentSpeed > CurrentPhaseSpeed * (1 / PlayerSettings->MovementParameters.OutOfGameZoneSpeedMultiplicator))
+		if (CurrentSpeed > CurrentPhaseSpeed * (1 / PlayerSettings->GameZoneParameters.OutOfGameZoneSpeedMultiplicator))
 		{
-			CurrentSpeed -= PlayerSettings->MovementParameters.OutOfGameZoneDeceleration * DeltaTime;
+			CurrentSpeed -= PlayerSettings->GameZoneParameters.OutOfGameZoneDeceleration * DeltaTime;
 		}
 		return true;
 	}
@@ -270,12 +270,12 @@ bool APlayerPawn::ComputeGameZone(float DeltaTime)
 
 bool APlayerPawn::IsTooFarForward()
 {
-	return Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMax < this->GetActorLocation().X;
+	return Camera->GetActorLocation().X + PlayerSettings->GameZoneParameters.BoundMax < this->GetActorLocation().X;
 }
 
 bool APlayerPawn::IsTooFarBackward()
 {
-	return Camera->GetActorLocation().X + PlayerSettings->MovementParameters.BoundMin > this->GetActorLocation().X;
+	return Camera->GetActorLocation().X + PlayerSettings->GameZoneParameters.BoundMin > this->GetActorLocation().X;
 }
 
 // ----- Handle collisions ----- \\
@@ -486,9 +486,9 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	FVector CurrentLocation = GetActorLocation();
 
 	CurrentJumpTimer += DeltaTime;
-	float Weight = CurrentJumpTimer / PlayerSettings->MovementParameters.JumpDuration;
-	float HeightOffset = PlayerSettings->MovementParameters.JumpCurve->GetFloatValue(Weight);
-	float Height = StartHeight + HeightOffset * PlayerSettings->MovementParameters.MaxJumpHeight;
+	float Weight = CurrentJumpTimer / PlayerSettings->JumpParameters.JumpDuration;
+	float HeightOffset = PlayerSettings->JumpParameters.JumpCurve->GetFloatValue(Weight);
+	float Height = StartHeight + HeightOffset * PlayerSettings->JumpParameters.MaxJumpHeight;
 
 	FVector Dir = FVector::ForwardVector;
 	FVector Vel = Dir * CurrentPhaseSpeed;
@@ -517,9 +517,9 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	FVector CurrentLocation = GetActorLocation();
 
 	CurrentJumpTimer += DeltaTime;
-	float Weight = CurrentJumpTimer / PlayerSettings->MovementParameters.JumpDuration;
-	float HeightOffset = PlayerSettings->MovementParameters.JumpCurve->GetFloatValue(Weight);
-	float Height = StartHeight + HeightOffset * PlayerSettings->MovementParameters.MaxJumpHeight;
+	float Weight = CurrentJumpTimer / PlayerSettings->JumpParameters.JumpDuration;
+	float HeightOffset = PlayerSettings->JumpParameters.JumpCurve->GetFloatValue(Weight);
+	float Height = StartHeight + HeightOffset * PlayerSettings->JumpParameters.MaxJumpHeight;
 
 	FVector Dir = FVector::ForwardVector;
 	FVector Vel = Dir * CurrentPhaseSpeed;
@@ -795,7 +795,7 @@ void APlayerPawn::Die()
 
 	CurrentPlayerState = EPlayerState::Dead;
 
-	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnDelay);
+	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnParameters.RespawnDelay);
 	
 	SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
 	
