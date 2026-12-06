@@ -828,19 +828,27 @@ void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 	FRailModulePoint* LandingRailModulePoint = RailSubsystem->GetSplineStartModulePoint(PlayerId, Spline);
 	CHECK_PTR(LandingRailModulePoint);
 	
-	ERailNodeConnection Direction = LandingRailModulePoint->FindConnectionOfSpline(Spline);
+	ERailNodeConnection Direction;
+	
+	FVector WorldPointPos = LandingRailModulePoint->SectionOwner->GetTransform().TransformPosition(LandingRailModulePoint->PointPosition);
+	// If close enough to point, use chosen direction, else use the spline we landed on
+	if (FVector::Dist(WorldPointPos, GetActorLocation() - PosOffset) > PlayerSettings->JumpParameters.JumpDistanceError)
+	{
+		Direction = LandingRailModulePoint->FindConnectionOfSpline(Spline);
+	}
+	else
+	{
+		Direction = ChoosenDirection;
+	}
 	
 	if (Direction == ERailNodeConnection::None)
 	{
 		return;
 	}
 	
-	CurrentRailStartPoint = LandingRailModulePoint;
-	CurrentRailEndPoint = LandingRailModulePoint->Points[Direction];
-	CurrentRailSpline = Spline;
-	CurrentDirection = Direction;
-	
 	CurrentPlayerState = EPlayerState::Normal;
+	
+	SetupRailPoints(LandingRailModulePoint, Direction);
 
 	CHECK_PTR(EffectSubsystem)
 
