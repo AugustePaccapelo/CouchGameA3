@@ -62,6 +62,16 @@ ERailNodeConnection FRailModulePoint::FindConnectionOfSpline(USplineComponent* S
 	return ERailNodeConnection::None;
 }
 
+FVector FRailModulePoint::GetWorldPosition() const
+{
+	if (!IsValid(SectionOwner))
+	{
+		return PointPosition;
+	}
+	
+	return SectionOwner->GetTransform().TransformPosition(PointPosition);
+}
+
 // ---------- CLASS ---------- \\
 
 // ----- ARailSection ----- \\

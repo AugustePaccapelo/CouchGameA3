@@ -73,6 +73,7 @@ struct COUCHGAMEA3_API FRailModulePoint
 	bool DoesConnectionsInclude(const ERailNodeConnection Connection) const;
 	TArray<ERailNodeConnection> GetConnectionsAsArray(TArray<ERailNodeConnection> Filter, bool bFilterAsWhiteList = true) const;
 	ERailNodeConnection FindConnectionOfSpline(USplineComponent* Spline);
+	FVector GetWorldPosition() const;
 };
 
 USTRUCT(Blueprintable)
