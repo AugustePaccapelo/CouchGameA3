@@ -125,4 +125,6 @@ public:
 	virtual FRailModulePoint* GetSplineStartModulePoint(int32 PlayerId, USplineComponent* Spline);
 	UFUNCTION(BlueprintCallable)
 	virtual ARailSection* FindSectionFromId(int32 SectionId);
+	UFUNCTION(BlueprintCallable)
+	virtual TSubclassOf<ATunnelActor> GetRandomTunnel(TMap<TSubclassOf<ATunnelActor>, float> Tunnels) const;
 };

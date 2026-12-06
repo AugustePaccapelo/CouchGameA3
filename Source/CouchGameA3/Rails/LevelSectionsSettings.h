@@ -20,9 +20,11 @@ struct FPhaseInfo
 	GENERATED_BODY()
 	
 	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere)
-	int32 PhasesSizes = 1;
-	UPROPERTY(Config, EditAnywhere)
-	TSoftObjectPtr<USectionDataAsset> PhasesSectionsData;
+	int32 Size = 1;
+	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere)
+	TSoftObjectPtr<USectionDataAsset> SectionsData;
+	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere)
+	TMap<TSubclassOf<ATunnelActor>, float> Tunnels;
 };
 
 /**
@@ -57,18 +59,9 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TSoftObjectPtr<UStaticMesh> WallMesh;
 	
-	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
-	TSubclassOf<ARailJunction> RailJunction;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
-	TSubclassOf<ARailMerge> RailMerge;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections|LevelDesign")
-	TSoftObjectPtr<USectionDataAsset> SectionsData;
-	
-	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere, Category = "Sections|LevelDesign|Phases")
+	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere, Category = "Sections|LevelDesign")
 	TArray<FPhaseInfo> Phases;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
 	FVector RailsOffset = FVector::ZeroVector;
-	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
-	TArray<TSubclassOf<ATunnelActor>> StraightTunnels;
 };

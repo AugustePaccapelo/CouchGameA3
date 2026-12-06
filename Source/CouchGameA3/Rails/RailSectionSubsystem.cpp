@@ -33,11 +33,12 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	}
 	
 	TArray<TObjectPtr<USectionDataAsset>> SectionsData;
+	
 	int32 NumSections = 0;
 	for (FPhaseInfo& Phase : Phases)
 	{
-		SectionsData.Add(Phase.PhasesSectionsData.LoadSynchronous());
-		NumSections += Phase.PhasesSizes;
+		SectionsData.Add(Phase.SectionsData.LoadSynchronous());
+		NumSections += Phase.Size;
 	}
 	
 	RailsOffset = Settings->RailsOffset;
@@ -57,6 +58,8 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	LastTunnelLocation = StartPosition - LevelDirection * SectionLength * 2;
 	FVector StartRails = StartPosition - LevelDirection * SectionLength + RailsOffset;
 	
+	TMap<TSubclassOf<ATunnelActor>, float> CurrentPhaseTunnels;
+	
 	// Compute sections to place
 	
 	for (int SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
@@ -64,9 +67,10 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 		if (SectionIndex >= SumSections && Phases.IsValidIndex(CurrentPhase))
 		{
 			SectionsData[CurrentPhase]->Sections.GenerateKeyArray(SectionsName);
-			SumSections += Phases[CurrentPhase].PhasesSizes;
+			SumSections += Phases[CurrentPhase].Size;
 			StartRailsToSectionName.Empty();
 			FirstSectionOfPhase.Add(SectionIndex, CurrentPhase);
+			CurrentPhaseTunnels = Phases[CurrentPhase].Tunnels;
 			
 			for (TPair<FName, FSection> Section : SectionsData[CurrentPhase]->Sections)
 			{
@@ -121,9 +125,7 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 		
 		if (SectionIndex % 2 == 0)
 		{
-			int RandomTunnelIndex = FMath::RandRange(0, Settings->StraightTunnels.Num() - 1);
-
-			TunnelsToSpawn.Add(Settings->StraightTunnels[RandomTunnelIndex]);
+			TunnelsToSpawn.Add(GetRandomTunnel(CurrentPhaseTunnels));
 		}
 	}
 	
@@ -394,4 +396,30 @@ ARailSection* URailSectionSubsystem::FindSectionFromId(int32 SectionId)
 	}
 	
 	return nullptr;
+}
+
+TSubclassOf<ATunnelActor> URailSectionSubsystem::GetRandomTunnel(TMap<TSubclassOf<ATunnelActor>, float> PhaseTunnels) const
+{
+	float TotalWeight = 0.0f;
+	for (TPair<TSubclassOf<ATunnelActor>, float> Pair : PhaseTunnels)
+	{
+		TotalWeight += Pair.Value;
+	}
+	
+	float RandomNumber = FMath::FRandRange(0, TotalWeight);
+	
+	float CurrentSum = 0.0f;
+	TSubclassOf<ATunnelActor> LastTunnel = nullptr;
+	for (TPair<TSubclassOf<ATunnelActor>, float> Pair : PhaseTunnels)
+	{
+		CurrentSum += Pair.Value;
+		if (RandomNumber <= CurrentSum)
+		{
+			return Pair.Key;
+		}
+		
+		LastTunnel = Pair.Key;
+	}
+	
+	return LastTunnel;
 }
