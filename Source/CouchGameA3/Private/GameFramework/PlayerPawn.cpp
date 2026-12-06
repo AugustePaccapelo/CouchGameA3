@@ -741,6 +741,7 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 		return false;
 	}
 
+	/*
 	TArray<ERailNodeConnection> AllowedConnections{
 		ERailNodeConnection::Front
 	};
@@ -749,6 +750,7 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 	{
 		return false;
 	}
+	*/
 	
 	TargetPoint = CandidatePoint;
 	return true;
