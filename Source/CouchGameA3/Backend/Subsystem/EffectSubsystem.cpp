@@ -193,9 +193,14 @@ void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerContro
 	
 	APlayerController* PlayerController = LobbySubsystem->GetPlayerControllerForHaptic(PlayerControllerId);
 	
-	CHECK_PTR_UOBJECT(PlayerController)
+	if (IsValid(PlayerController))
+	{
+		PlayerController->ClientPlayForceFeedback(HapticEffect);
+	}
 	
-	PlayerController->ClientPlayForceFeedback(HapticEffect);
+	//CHECK_PTR_UOBJECT(PlayerController)
+	
+	//PlayerController->ClientPlayForceFeedback(HapticEffect);
 }
 
 APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerId)

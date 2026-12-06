@@ -11,6 +11,7 @@
 #include "PlayerPawn.generated.h"
 
 #define SHOW_PAWN_ERRORS true
+#define SHOW_PAWN_WARNINGS false
 
 class UEffectSubsystem;
 class URailSectionSubsystem;
@@ -234,6 +235,8 @@ public:
 	virtual void GetSubsystems();
 	UFUNCTION(BlueprintCallable)
 	virtual void SetBaseVariables();
+	UFUNCTION(BlueprintCallable)
+	virtual URailSectionSubsystem* EnsureRailSubsystem();
 	
 	// ----- Inputs ----- \\
 	
@@ -257,6 +260,7 @@ public:
 	
 	// ----- Base Movements
 	
+	virtual bool TryGetPointPointers(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
 	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
 	
 	// ----- Jump

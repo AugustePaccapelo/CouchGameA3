@@ -66,8 +66,7 @@ void APlayerPawn::Tick(float DeltaTime)
 		HandleJump(DeltaTime);
 		break;
 	case EPlayerState::Respawning:
-		//RespawnMovements(DeltaTime);
-		HandlePhysicNormalMovement(DeltaTime);
+		RespawnMovements(DeltaTime);
 		break;
 	case EPlayerState::Normal:
 		HandlePhysicNormalMovement(DeltaTime);
@@ -129,15 +128,8 @@ void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 		ApplyBaseForces(DeltaTime);
 	}
 	
-	if (!bIsFloating)
-	{
-		ApplySpeed(DeltaTime);
-		CheckIfEndSpline();
-	}
-	else
-	{
-		FloatingMovement(DeltaTime);
-	}
+	ApplySpeed(DeltaTime);
+	CheckIfEndSpline();
 }
 
 void APlayerPawn::SetPhaseSpeed(int32 Phase)
@@ -389,8 +381,7 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 
 void APlayerPawn::GetSubsystems()
 {
-	CHECK_WORLD()
-	RailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
+	EnsureRailSubsystem();
 	CHECK_PTR_UOBJECT(GetGameInstance())
 	EffectSubsystem = GetGameInstance()->GetSubsystem<UEffectSubsystem>();
 }
@@ -417,6 +408,18 @@ void APlayerPawn::SetBaseVariables()
 	{
 		COUCH_LOG_ERROR("Unable to find PartyPlayerIndex for PlayerPawn", true)
 	}
+}
+
+URailSectionSubsystem* APlayerPawn::EnsureRailSubsystem()
+{
+	CHECK_WORLD(nullptr)
+	
+	if (IsValid(RailSubsystem))
+	{
+		return RailSubsystem;
+	}
+	
+	return  RailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
 }
 
 // ----- Inputs ----- \\
@@ -582,10 +585,31 @@ void APlayerPawn::HandleDead(float DeltaTime)
 
 // ----- Base Movements
 
+bool APlayerPawn::TryGetPointPointers(FRailModulePoint* RailPoint, ERailNodeConnection Direction)
+{
+	if (!RailPoint)
+	{
+		return false;
+	}
+	
+	if (!RailPoint->DoesConnectionsInclude(Direction))
+	{
+		return false;
+	}
+	
+	CurrentRailStartPoint = RailPoint;
+	CurrentRailEndPoint = RailPoint->Points[Direction];
+	CurrentRailSpline = RailPoint->Splines[Direction];
+	CurrentDirection = Direction;
+	
+	return true;
+}
+
 void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction)
 {
 	if (!RailPoint)
 	{
+		COUCH_LOG_WARNING("RailPoint is null, calling Die", SHOW_PAWN_WARNINGS);
 		Die();
 		return;
 	}
@@ -595,59 +619,33 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 	CurrentRailSpline = nullptr;
 	CurrentDirection = ERailNodeConnection::None;
 
-	if (CurrentRailStartPoint->DoesConnectionsInclude(Direction))
-	{
-		CurrentRailEndPoint = CurrentRailStartPoint->Points[Direction];
-		CurrentRailSpline = CurrentRailStartPoint->Splines[Direction];
-		CurrentDirection = Direction;
-	}
-	else
+	// If it doesn't have the Direction, go through the priorities
+	if (!TryGetPointPointers(RailPoint, Direction))
 	{
 		for (ERailNodeConnection ConnectionToTest : Priorities)
 		{
-			if (!CurrentRailStartPoint->DoesConnectionsInclude(ConnectionToTest))
+			if (TryGetPointPointers(RailPoint, ConnectionToTest))
 			{
-				continue;
+				break;
 			}
-			
-			CurrentRailEndPoint = CurrentRailStartPoint->Points[ConnectionToTest];
-			CurrentRailSpline = CurrentRailStartPoint->Splines[ConnectionToTest];
-			CurrentDirection = ConnectionToTest;
-			break;
 		}
 	}
 
-	if (CurrentPlayerState == EPlayerState::Respawning || CurrentPlayerState == EPlayerState::Dead)
-	{
-		TArray<ERailNodeConnection> AllowedConnectionsForRespawn{
-			ERailNodeConnection::Front, ERailNodeConnection::Left, ERailNodeConnection::Right
-		};
-
-		if (!AllowedConnectionsForRespawn.Contains(CurrentDirection))
-		{
-			CurrentRailStartPoint = RailPoint;
-			CurrentRailEndPoint = CurrentRailStartPoint->NextPoint;
-			CurrentRailSpline = nullptr;
-			return;
-		}
-	}
-
-	if (!CurrentRailSpline)
-	{
-		Die();
-		return;
-	}
-
-	if (CurrentPlayerState == EPlayerState::Normal && CurrentRailSpline)
+	if (CurrentRailSpline)
 	{
 		bIsFloating = false;
 	}
-	
-	if (!RailSubsystem)
+	else
 	{
-		RailSubsystem = GetWorld()->GetSubsystem<URailSectionSubsystem>();
+		if (CurrentPlayerState == EPlayerState::Normal)
+		{
+			COUCH_LOG_WARNING("Rail spline is null & state is normal, calling die", SHOW_PAWN_WARNINGS);
+			Die();
+			return;
+		}
 	}
-	if (RailSubsystem)
+	
+	if (EnsureRailSubsystem())
 	{
 		RailSubsystem->PlayerReachedNewPoint(PlayerId, *CurrentRailStartPoint, this);
 	}
@@ -709,7 +707,9 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 		WallDirection = ERailNodeConnection::WallRight;
 
 		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallLeft))
+		{
 			return false;
+		}
 	}
 	else if (Direction == ERailNodeConnection::Right)
 	{
@@ -717,7 +717,9 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 		WallDirection = ERailNodeConnection::WallLeft;
 
 		if (Point.DoesConnectionsInclude(ERailNodeConnection::WallRight))
+		{
 			return false;
+		}
 	}
 	else
 	{
@@ -769,7 +771,19 @@ void APlayerPawn::RespawnPlayer()
 
 void APlayerPawn::RespawnMovements(float DeltaTime)
 {
-	FloatingMovement(DeltaTime);
+	if (!ComputeGameZone(DeltaTime))
+	{
+		ApplyBaseForces(DeltaTime);
+	}
+	
+	if (bIsFloating)
+	{
+		FloatingMovement(DeltaTime);
+	}
+	else
+	{
+		HandlePhysicNormalMovement(DeltaTime);
+	}
 }
 
 void APlayerPawn::FinishRespawn()
