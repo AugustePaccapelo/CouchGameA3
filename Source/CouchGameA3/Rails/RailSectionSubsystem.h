@@ -94,7 +94,7 @@ public:
 	UPROPERTY()
 	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
 	
-	TMap<FString, TArray<FName>> StartRailsToSectionName;
+	TMap<FString, TMap<FName, float>> StartRailsToSectionName;
 	
 	TMap<int32, int32> FirstSectionOfPhase;
 	UPROPERTY()
@@ -125,6 +125,8 @@ public:
 	virtual FRailModulePoint* GetSplineStartModulePoint(int32 PlayerId, USplineComponent* Spline);
 	UFUNCTION(BlueprintCallable)
 	virtual ARailSection* FindSectionFromId(int32 SectionId);
+	
+	template<typename T>
 	UFUNCTION(BlueprintCallable)
-	virtual TSubclassOf<ATunnelActor> GetRandomTunnel(TMap<TSubclassOf<ATunnelActor>, float> Tunnels) const;
+	T GetRandomFromMap(TMap<T, float> InMap) const;
 };

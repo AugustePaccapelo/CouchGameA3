@@ -75,57 +75,49 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 			for (TPair<FName, FSection> Section : SectionsData[CurrentPhase]->Sections)
 			{
 				FString StartConnections = RailsExtremToString(Section.Value.IndexOfStartRails);
-				if (StartRailsToSectionName.Contains(StartConnections))
+				if (!StartRailsToSectionName.Contains(StartConnections))
 				{
-					StartRailsToSectionName[StartConnections].Add(Section.Key);
+					StartRailsToSectionName.Add(StartConnections);
 				}
-				else
-				{
-					StartRailsToSectionName.Add(StartConnections, {Section.Key});
-				}
+				StartRailsToSectionName[StartConnections].Add(Section.Key, Section.Value.RandomWeight);
 			}
 			
 			CurrentPhase++;
 		}
 		
-		int RandomSectionIndex = 0;
+		FName SectionToUse;
+		bool bHaveFoundSection = false;
 		
 		if (SectionsPairToUse.Num() > 0)
 		{
 			FString EndRails = RailsExtremToString(SectionsPairToUse[SectionsPairToUse.Num()-1].Value.IndexOfEndRails);
-			
 			if (StartRailsToSectionName.Contains(EndRails))
 			{
-				TArray<FName>PossibleSections = StartRailsToSectionName[EndRails];
-				
-				int32 RandomSectionCompatible = FMath::RandRange(0, PossibleSections.Num() - 1);
-				
-				RandomSectionIndex = SectionsName.IndexOfByKey(PossibleSections[RandomSectionCompatible]);
+				SectionToUse = GetRandomFromMap(StartRailsToSectionName[EndRails]);
+				bHaveFoundSection = true;
 			}
-			else
+		}
+
+		if (!bHaveFoundSection)
+		{
+			COUCH_LOG_WARNING("No compatible sections found, fall back to full random", SectionsPairToUse.Num() > 0)
+			int RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+			
+			if (!SectionsName.IsValidIndex(RandomSectionIndex))
 			{
-				RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+				UE_LOG(LogTemp, Error, TEXT("Section index is not valid, maybe the data is empty ?"))
+				return nullptr;
 			}
+			
+			SectionToUse = SectionsName[RandomSectionIndex];
 		}
-		else
-		{
-			RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
-		}
-		
-		if (!SectionsName.IsValidIndex(RandomSectionIndex))
-		{
-			UE_LOG(LogTemp, Error, TEXT("Section index is not valid, maybe the data is empty ?"))
-			return nullptr;
-		}
-		
-		FName SectionToUse = SectionsName[RandomSectionIndex];
 		
 		SectionsPairToUse.Add({SectionToUse, SectionsData[CurrentPhase-1]->Sections[SectionToUse]});
 		GeneratedLevel.Add(SectionToUse);
 		
 		if (SectionIndex % 2 == 0)
 		{
-			TunnelsToSpawn.Add(GetRandomTunnel(CurrentPhaseTunnels));
+			TunnelsToSpawn.Add(GetRandomFromMap(CurrentPhaseTunnels));
 		}
 	}
 	
@@ -398,10 +390,11 @@ ARailSection* URailSectionSubsystem::FindSectionFromId(int32 SectionId)
 	return nullptr;
 }
 
-TSubclassOf<ATunnelActor> URailSectionSubsystem::GetRandomTunnel(TMap<TSubclassOf<ATunnelActor>, float> PhaseTunnels) const
+template<typename T>
+T URailSectionSubsystem::GetRandomFromMap(TMap<T, float> InMap) const
 {
 	float TotalWeight = 0.0f;
-	for (TPair<TSubclassOf<ATunnelActor>, float> Pair : PhaseTunnels)
+	for (TPair<T, float> Pair : InMap)
 	{
 		TotalWeight += Pair.Value;
 	}
@@ -409,8 +402,8 @@ TSubclassOf<ATunnelActor> URailSectionSubsystem::GetRandomTunnel(TMap<TSubclassO
 	float RandomNumber = FMath::FRandRange(0, TotalWeight);
 	
 	float CurrentSum = 0.0f;
-	TSubclassOf<ATunnelActor> LastTunnel = nullptr;
-	for (TPair<TSubclassOf<ATunnelActor>, float> Pair : PhaseTunnels)
+	T LastVal;
+	for (TPair<T, float> Pair : InMap)
 	{
 		CurrentSum += Pair.Value;
 		if (RandomNumber <= CurrentSum)
@@ -418,8 +411,8 @@ TSubclassOf<ATunnelActor> URailSectionSubsystem::GetRandomTunnel(TMap<TSubclassO
 			return Pair.Key;
 		}
 		
-		LastTunnel = Pair.Key;
+		LastVal = Pair.Key;
 	}
 	
-	return LastTunnel;
+	return LastVal;
 }
