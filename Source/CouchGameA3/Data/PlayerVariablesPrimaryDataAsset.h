@@ -73,6 +73,8 @@ struct FJumpParameters
 	TObjectPtr<UCurveFloat> JumpCurve;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm", ToolTip="Distance offset allowed to get back up on rails"))
 	float JumpDistanceError = 20.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm", ToolTip="Kill player at - this height from start height"))
+	float JumpHeightDeath = 50.0f;
 };
 
 USTRUCT(BlueprintType)

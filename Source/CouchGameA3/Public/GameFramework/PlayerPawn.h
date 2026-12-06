@@ -12,6 +12,7 @@
 
 #define SHOW_PAWN_ERRORS true
 #define SHOW_PAWN_WARNINGS false
+#define SHOW_PAWN_DIES false
 
 class UEffectSubsystem;
 class URailSectionSubsystem;

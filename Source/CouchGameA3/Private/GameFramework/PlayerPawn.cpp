@@ -334,6 +334,7 @@ void APlayerPawn::HandleVerticalCollision(APlayerPawn* OtherPlayer)
 {
 	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y < 0)
 	{
+		COUCH_LOG_WARNING("Kill bof players form vertical collision", SHOW_PAWN_DIES);
 		OtherPlayer->Die();
 		Die();
 	}
@@ -369,10 +370,12 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 	
 	if (bKillMySelf)
 	{
+		COUCH_LOG_WARNING("Kill other player form side jump collision", SHOW_PAWN_DIES);
 		OtherPlayer->Die();
 	}
 	if (bKillOther)
 	{
+		COUCH_LOG_WARNING("Kill me form side jump collision", SHOW_PAWN_DIES);
 		Die();
 	}
 }
@@ -501,8 +504,9 @@ void APlayerPawn::HandleJump(float DeltaTime)
 
 	SetActorLocation(CurrentLocation, true);
 
-	if (Height < StartHeight - 25.0f)
+	if (Height < StartHeight - PosOffset.Z - PlayerSettings->JumpParameters.JumpHeightDeath)
 	{
+		COUCH_LOG_WARNING("Die form handle jump, height is too low", SHOW_PAWN_DIES);
 		Die();
 		CHECK_PTR(CurrentRailStartPoint);
 		CHECK_PTR(CurrentRailStartPoint->NextPoint);
@@ -536,8 +540,9 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	
 	SetActorLocation(CurrentLocation, true);
 
-	if (Height < StartHeight - 25.0f)
+	if (Height < StartHeight - PosOffset.Z - PlayerSettings->JumpParameters.JumpHeightDeath)
 	{
+		COUCH_LOG_WARNING("Die from handle side jump, height is too low", SHOW_PAWN_DIES);
 		Die();
 		CHECK_PTR(CurrentRailStartPoint);
 		CHECK_PTR(CurrentRailStartPoint->NextPoint);
@@ -792,7 +797,15 @@ void APlayerPawn::FinishRespawn()
 	if (CurrentRailSpline)
 	{
 		SetInvincibility(false);
-		CurrentPlayerState = EPlayerState::Normal;
+		
+		// Problem with the architecture of the sate machine : 
+		// When we are respawning we can jump, but jump is a sate
+		// In case we are finishing the respawn but jumping, don't change the state
+		// It will be changed when landing
+		if (CurrentPlayerState == EPlayerState::Respawning)
+		{
+			CurrentPlayerState = EPlayerState::Normal;
+		}
 	}
 	// Else we are probably still floating, so delay the respawn
 	else
@@ -865,11 +878,13 @@ void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 	
 	if (Direction == ERailNodeConnection::None)
 	{
+		COUCH_LOG_WARNING("Direction is none", SHOW_PAWN_WARNINGS);
 		return;
 	}
 	
 	CurrentPlayerState = EPlayerState::Normal;
 	
+	COUCH_LOG_WARNING("Call setup from rail hit", SHOW_PAWN_WARNINGS);
 	SetupRailPoints(LandingRailModulePoint, Direction);
 
 	CHECK_PTR(EffectSubsystem)
