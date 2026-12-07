@@ -380,7 +380,6 @@ void APlayerPawn::HandleVerticalCollision(APlayerPawn* OtherPlayer)
 
 void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 {
-	COUCH_LOG_WARNING("Enter handle side jump coll", SHOW_PAWN_JUMPS);
 	ThisTickCollisions.AddUnique(OtherPlayer);
 	OtherPlayer->ThisTickCollisions.AddUnique(this);
 	
@@ -408,8 +407,8 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 		return;
 	}
 	
-	bool bMakeOtherJump = CurrentPlayerState == EPlayerState::SideJumping && OtherPlayer->CurrentPlayerState == EPlayerState::Normal;
-	bool bMakeMeJump = OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping && CurrentPlayerState == EPlayerState::Normal;
+	bool bMakeOtherJump = CurrentPlayerState == EPlayerState::SideJumping && (OtherPlayer->CurrentPlayerState == EPlayerState::Normal || OtherPlayer->CurrentPlayerState == EPlayerState::Respawning);
+	bool bMakeMeJump = OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping && (CurrentPlayerState == EPlayerState::Normal || OtherPlayer->CurrentPlayerState == EPlayerState::Respawning);
 	
 	bool IsOtherOnRight = OtherPlayer->GetActorLocation().Y > GetActorLocation().Y;
 	
@@ -447,6 +446,34 @@ void APlayerPawn::RegisterCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer)
 	
 	ThisSideJumpCollisions.AddUnique(OtherPlayer);
 	OtherPlayer->ThisSideJumpCollisions.AddUnique(this);
+	
+	/*
+	FTimerHandle TimerHandle;
+	FTimerDelegate RegisterDelegate;
+
+	RegisterDelegate.BindUObject(
+		this,
+		&APlayerPawn::ClearRegister,
+		OtherPlayer
+	);
+
+	GetWorldTimerManager().SetTimer(
+		TimerHandle,
+		RegisterDelegate,
+		0.5f,
+		false
+	);
+	*/
+}
+
+void APlayerPawn::ClearRegister(APlayerPawn* OtherPlayer)
+{
+	ThisSideJumpCollisions.Remove(OtherPlayer);
+
+	if (IsValid(OtherPlayer))
+	{
+		OtherPlayer->ThisSideJumpCollisions.Remove(this);
+	}
 }
 
 // ----- Setup ----- \\

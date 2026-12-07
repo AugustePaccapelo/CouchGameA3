@@ -14,7 +14,7 @@
 #define SHOW_PAWN_WARNINGS false
 #define SHOW_PAWN_DIES false
 #define SHOW_PAWN_SETUP_POINT false
-#define SHOW_PAWN_JUMPS false
+#define SHOW_PAWN_JUMPS true
 
 class UEffectSubsystem;
 class URailSectionSubsystem;
@@ -241,6 +241,8 @@ public:
 	virtual bool CanCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual void RegisterCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void ClearRegister(APlayerPawn* OtherPlayer);
 	
 	// ----- Setup ----- \\
 	
