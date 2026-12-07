@@ -166,6 +166,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> WallMesh;
 	TEnumAsByte<ECollisionChannel> RailChannel;
+	TEnumAsByte<ECollisionChannel> RailWallChannel;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;
