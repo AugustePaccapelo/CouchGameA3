@@ -96,11 +96,14 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 				SectionToUse = GetRandomFromMap(StartRailsToSectionName[EndRails]);
 				bHaveFoundSection = true;
 			}
+			else
+			{
+				COUCH_LOG_WARNING(FString::Printf(TEXT("No compatible sections found, EndRails: %s"), *EndRails), true)
+			}
 		}
 
 		if (!bHaveFoundSection)
 		{
-			COUCH_LOG_WARNING("No compatible sections found, fall back to full random", SectionsPairToUse.Num() > 0)
 			int RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
 			
 			if (!SectionsName.IsValidIndex(RandomSectionIndex))
@@ -111,6 +114,8 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 			
 			SectionToUse = SectionsName[RandomSectionIndex];
 		}
+
+		COUCH_LOG_WARNING(FString::Printf(TEXT("Number %d: %s"), SectionIndex, *SectionToUse.ToString()), SHOW_SECTIONS_NAMES)
 		
 		SectionsPairToUse.Add({SectionToUse, SectionsData[CurrentPhase-1]->Sections[SectionToUse]});
 		GeneratedLevel.Add(SectionToUse);

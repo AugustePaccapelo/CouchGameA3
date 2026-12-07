@@ -21,7 +21,7 @@ inline DEFINE_LOG_CATEGORY(LogCouchGame);
 #endif
 
 #define COUCH_LOG_WARNING(Message, bPrint) if (bPrint){ \
-	UE_LOG(LogCouchGame, Warning, TEXT("%s : Line %d : %s"), *CouchGetRelativeFilePath(__FILE__), __LINE__, TEXT(#Message)); \
+	UE_LOG(LogCouchGame, Warning, TEXT("%s : Line %d : %s"), *CouchGetRelativeFilePath(__FILE__), __LINE__, *FString(Message)); \
 }
 
 #define CHECK_PTR(Pointer, ...) { \

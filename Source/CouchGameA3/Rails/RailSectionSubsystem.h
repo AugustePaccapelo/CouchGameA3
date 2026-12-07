@@ -7,6 +7,8 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "RailSectionSubsystem.generated.h"
 
+#define SHOW_SECTIONS_NAMES true
+
 class UCameraSubsystem;
 class APlayerPawn;
 class ATunnelActor;

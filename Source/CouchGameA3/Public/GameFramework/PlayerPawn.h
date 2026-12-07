@@ -13,6 +13,7 @@
 #define SHOW_PAWN_ERRORS true
 #define SHOW_PAWN_WARNINGS false
 #define SHOW_PAWN_DIES false
+#define SHOW_PAWN_SETUP_POINT false
 
 class UEffectSubsystem;
 class URailSectionSubsystem;
@@ -296,4 +297,9 @@ public:
 	virtual void RailHit(USplineMeshComponent* Spline);
 	UFUNCTION(BlueprintCallable)
 	virtual void SetInvincibility(bool bInvincible, bool bStartTimer = false);
+	
+	// ----- Debug ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void PrintCurrentSection();
 };

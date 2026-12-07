@@ -627,21 +627,29 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 	// If it doesn't have the Direction, go through the priorities
 	if (!TryGetPointPointers(RailPoint, Direction))
 	{
+		COUCH_LOG_WARNING("For loop to get point", SHOW_PAWN_SETUP_POINT);
 		for (ERailNodeConnection ConnectionToTest : Priorities)
 		{
 			if (TryGetPointPointers(RailPoint, ConnectionToTest))
 			{
+				COUCH_LOG_WARNING("Point found in loop", SHOW_PAWN_SETUP_POINT);
 				break;
 			}
 		}
 	}
-
-	if (CurrentRailSpline)
+	else
 	{
+		COUCH_LOG_WARNING("First try valid", SHOW_PAWN_SETUP_POINT);
+	}
+
+	if (IsValid(CurrentRailSpline))
+	{
+		COUCH_LOG_WARNING("Spline found, no longer floating", SHOW_PAWN_SETUP_POINT);
 		bIsFloating = false;
 	}
 	else
 	{
+		COUCH_LOG_WARNING("Spline null", SHOW_PAWN_SETUP_POINT);
 		if (CurrentPlayerState == EPlayerState::Normal)
 		{
 			COUCH_LOG_WARNING("Rail spline is null & state is normal, calling die", SHOW_PAWN_WARNINGS);
@@ -915,4 +923,17 @@ void APlayerPawn::SetInvincibility(bool bInvincible, bool bStartTimer)
 	}
 	
 	OnInvicibilityChange.Broadcast(bInvincible);
+}
+
+// ----- Debug ----- \\
+
+void APlayerPawn::PrintCurrentSection()
+{
+	EnsureRailSubsystem();
+	CHECK_PTR_UOBJECT(RailSubsystem);
+	
+	COUCH_LOG_WARNING(
+		FString::Printf(TEXT("Current section index : %d"), 
+			RailSubsystem->PlayersToSection[PlayerId]), 
+		true)
 }
