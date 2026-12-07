@@ -894,8 +894,12 @@ void APlayerPawn::Die()
 {
 	CHECK_PTR(CurrentRailStartPoint);
 	CHECK_PTR(CurrentRailStartPoint->NextPoint);
+	CHECK_PTR_UOBJECT(PC);
+	CHECK_PTR_UOBJECT(PlayerSettings);
 	
 	SetInvincibility(true);
+	
+	PC->UpdateScore(PC->PlayerScore * (1 - (PlayerSettings->DieLostPercentage / 100.0f)));
 	
 	CurrentTimeOverModule = 0.0f;
 	

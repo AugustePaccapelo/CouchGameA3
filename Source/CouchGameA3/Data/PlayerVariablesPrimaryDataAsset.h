@@ -117,12 +117,14 @@ public :
 	FGameZoneParameters GameZoneParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FRespawnParameters RespawnParameters;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "How much score the player loose"), Category="Shooted")
-	float ScoreToLoose;	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Time during which the player is intangible"), Category="Shooted")
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Time during which the player is intangible"), Category="Score")
 	float IntangibleTimer;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="%", ClampMin="0", ClampMax="100"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "How much score the player loose"), Category="Score")
+	float ScoreToLoose;	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="%", ClampMin="0", ClampMax="100"), Category="Score")
 	float CollisionPercentageSteal = 5.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="%", ClampMin="0", ClampMax="100"), Category="Score")
+	float DieLostPercentage = 5.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FCameraParameter CameraParameters;
 };
