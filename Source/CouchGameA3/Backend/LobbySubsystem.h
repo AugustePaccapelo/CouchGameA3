@@ -75,6 +75,7 @@ public:
 	
 	bool ClaimNextUnassignedLocalPlayer(ULocalPlayer* LocalPlayer, int32& OutPartyPlayerIndex);
 	APlayerController* GetPlayerControllerForPlayerIndex(int32 PartyPlayerIndex) const;
+	APlayerController* GetPlayerControllerForHaptic(int32 PartyPlayerIndex) const;
 	
 	bool NotifyGamepadInput(const FKey& Key, FInputDeviceId Device);
 
@@ -82,7 +83,10 @@ public:
 	APlayerController* GetPlayerControllerForGamepadDevice(int32 DeviceId) const;
 
 	UFUNCTION(BlueprintCallable)
-	int32 GetPlayerIdForControllerId(int32 ControllerId) const;
+	int32 GetPlayerIdForControllerId(int32 DeviceId) const;
+	
+	UFUNCTION(BlueprintCallable)
+	int32 GetPartyPlayerIndexFromLocalPlayer(const ULocalPlayer* LocalPlayer) const;
 	
 #if WITH_EDITOR
 	bool EnsurePIEPlayers();
@@ -103,4 +107,5 @@ private:
 	TMap<int32, TWeakObjectPtr<ULocalPlayer>> PlayerIndexLocalPlayers;
 	
 	TMap<int32, int32> GamepadDeviceToPlayerIndex;
+	TMap<int32, int32> PartyPlayerIndexToDeviceId;
 };

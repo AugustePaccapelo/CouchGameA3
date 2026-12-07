@@ -97,7 +97,7 @@ void UEffectSubsystem::EnsureLobbySubsystem()
 
 // ----- Triggers ----- \\
 
-void UEffectSubsystem::TriggerEffect(EEffects EffectToTrigger, FVector Location, FRotator Rotation,
+void UEffectSubsystem::TriggerEffect(EEffects EffectToTrigger, FVector Location, FVector Scale, FRotator Rotation,
                                      int32 PlayerControllerId, USceneComponent* Target, bool bIsSound2D)
 {
 	if (!Effects.Contains(EffectToTrigger))
@@ -108,14 +108,13 @@ void UEffectSubsystem::TriggerEffect(EEffects EffectToTrigger, FVector Location,
 
 	FEffectInfo EffectInfo = Effects[EffectToTrigger];
 
-	EFFECT_TRIGGER(EFFECT_NIAGARA, Location, Rotation, Target)
+	EFFECT_TRIGGER(EFFECT_NIAGARA, Location, Scale, Rotation, Target)
 	EFFECT_TRIGGER(EFFECT_SOUND, Location, bIsSound2D)
 	EFFECT_TRIGGER(EFFECT_CAMERA_SHAKE, PlayerControllerId)
 	EFFECT_TRIGGER(EFFECT_CONTROLLER_VIBRATION, PlayerControllerId)
 }
 
-void UEffectSubsystem::TriggerNiagara(FString NiagaraToTrigger, FVector Location, FRotator Rotation,
-                                      USceneComponent* Target)
+void UEffectSubsystem::TriggerNiagara(FString NiagaraToTrigger, FVector Location, FVector Scale, FRotator Rotation, USceneComponent* Target)
 {
 	CHECK_WORLD()
 
@@ -136,7 +135,7 @@ void UEffectSubsystem::TriggerNiagara(FString NiagaraToTrigger, FVector Location
 	}
 	else
 	{
-		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), NiagaraToSpawn, Location, Rotation);
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(GetWorld(), NiagaraToSpawn, Location, Rotation, Scale);
 	}
 }
 
@@ -188,11 +187,20 @@ void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerContro
 
 	CHECK_PTR_UOBJECT(HapticEffect)
 
-	APlayerController* PlayerController = GetPlayerController(PlayerControllerId);
-
-	CHECK_PTR_UOBJECT(PlayerController)
-
-	PlayerController->ClientPlayForceFeedback(HapticEffect);
+	EnsureLobbySubsystem();
+	
+	CHECK_PTR_UOBJECT(LobbySubsystem);
+	
+	APlayerController* PlayerController = LobbySubsystem->GetPlayerControllerForHaptic(PlayerControllerId);
+	
+	if (IsValid(PlayerController))
+	{
+		PlayerController->ClientPlayForceFeedback(HapticEffect);
+	}
+	
+	//CHECK_PTR_UOBJECT(PlayerController)
+	
+	//PlayerController->ClientPlayForceFeedback(HapticEffect);
 }
 
 APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerId)
@@ -204,6 +212,4 @@ APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerI
 	CHECK_PTR_UOBJECT(LobbySubsystem, nullptr);
 
 	return LobbySubsystem->GetPlayerControllerForPlayerIndex(PlayerControllerId);
-
-	//return UGameplayStatics::GetPlayerController(GetWorld(), PlayerControllerId);
 }

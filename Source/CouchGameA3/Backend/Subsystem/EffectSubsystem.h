@@ -137,17 +137,18 @@ public:
 	 * 
 	 * @param EffectToTrigger Effect to trigger, set in the dev settings
 	 * @param Location Location of the effect
+	 * @param Scale Scale of visual effects
 	 * @param Rotation Rotation of the effect
 	 * @param PlayerControllerId Id of the controller for Camera Shakes and Haptics
 	 * @param Target Attach Niagaras to this target, if null use Location instead
 	 * @param bIsSound2D Are sounds 2d, if false spawn them at Location instead
 	 */
 	UFUNCTION(BlueprintCallable, Category = "Effects")
-	virtual void TriggerEffect(EEffects EffectToTrigger, FVector Location = FVector::ZeroVector, FRotator Rotation = FRotator::ZeroRotator, int32 PlayerControllerId = 0, USceneComponent* Target = nullptr, bool bIsSound2D = false);
+	virtual void TriggerEffect(EEffects EffectToTrigger, FVector Location = FVector::ZeroVector, FVector Scale = FVector(1), FRotator Rotation = FRotator::ZeroRotator, int32 PlayerControllerId = 0, USceneComponent* Target = nullptr, bool bIsSound2D = false);
 	
 public:
 	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetNiagaraEnumOptions"))
-	virtual void TriggerNiagara(FString NiagaraToTrigger, FVector Location, FRotator Rotation, USceneComponent* Target);
+	virtual void TriggerNiagara(FString NiagaraToTrigger, FVector Location, FVector Scale, FRotator Rotation, USceneComponent* Target);
 	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetSoundEnumOptions"))
 	virtual void TriggerSound(FString SoundToTrigger, FVector Location, bool bIsSound2D);
 	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetCameraShakeEnumOptions"))

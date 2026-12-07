@@ -3,6 +3,7 @@
 
 #include "CameraSubsystem.h"
 #include "CoreMinimal.h"
+#include "GameFramework/GameCameraPawn.h"
 
 
 void UCameraSubsystem::RegisterNewCamera(AGameCameraPawn* Camera)
@@ -14,4 +15,14 @@ void UCameraSubsystem::RegisterNewPlayerController(APC_ShootRail* PlayerControll
 {
 	PlayerControllers.Add(PlayerController);
 }
- 
+
+void UCameraSubsystem::UpdateCamerasSpeed(int32 NewPhase)
+{
+	for (AGameCameraPawn* Camera : CameraPawns)
+	{
+		if (Camera)
+		{
+			Camera->UpdatePhaseSpeed(NewPhase);
+		}
+	}
+}

@@ -72,6 +72,8 @@ struct COUCHGAMEA3_API FRailModulePoint
 	
 	bool DoesConnectionsInclude(const ERailNodeConnection Connection) const;
 	TArray<ERailNodeConnection> GetConnectionsAsArray(TArray<ERailNodeConnection> Filter, bool bFilterAsWhiteList = true) const;
+	ERailNodeConnection FindConnectionOfSpline(USplineComponent* Spline);
+	FVector GetWorldPosition() const;
 };
 
 USTRUCT(Blueprintable)
@@ -92,6 +94,7 @@ struct FRailSplineConnectionInfo
 	int32 Priority;
 };
 
+// Probably not used
 USTRUCT(Blueprintable)
 struct FRailSectionData
 {
@@ -181,6 +184,8 @@ protected:
 	TObjectPtr<ARailSection> NextRailSection;
 	UPROPERTY(Transient)
 	TArray<USplineMeshComponent*> SplinesMeshs;
+	UPROPERTY(Transient)
+	TMap<USplineMeshComponent*, USplineComponent*> MeshToSplines;
 	/**
 	 * Keep trace of all splines in the modules
 	 */
@@ -241,6 +246,7 @@ protected:
 	virtual void SetPointsPositions();
 	virtual void BuildMeshForSpline(USplineComponent* Spline);
 	virtual void BuildSplineMeshes();
+	virtual void RegisterSplineMesh(USplineMeshComponent* SplineMesh, USplineComponent* Spline);
 	
 	virtual void CreateObjects();
 	
@@ -277,5 +283,13 @@ public:
 	 */
 	TArray<FRailModulePoint*> GetModulePoints(int ModuleIndex = 0);
 	
+	UFUNCTION(BlueprintCallable, Category="Rails")
 	virtual void SetupSection();
+	
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	virtual USplineComponent* GetSplineFromSplineMesh(USplineMeshComponent* SplineMesh, int32 NumRecursions = 0);
+	
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	virtual void GetPointIndexFormLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex);
+	virtual FRailModulePoint* GetRailModulePointFromWorldPosition(FVector WorldPosition); 
 };

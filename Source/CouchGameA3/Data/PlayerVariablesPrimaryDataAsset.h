@@ -14,12 +14,7 @@ struct FMovementParameter
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat and camera speed in each phase", ForceUnits="cm/s"))
 	TArray<float> PhaseSpeeds;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing forward"))
-	float ForwardSpeed = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "boat speed when moveing backward"))
-	float BackwardSpeed = 1.0f;
-	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(Category="Physics", ForceUnits="cm/s²"))
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float Dampening = 200.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
 	float Acceleration = 50.0f;
@@ -29,39 +24,68 @@ struct FMovementParameter
 	float ForwardSpeedMultiplicator = 1.25f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
 	float BackwardSpeedMultiplicator = 0.75f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
-	float OutOfGameZoneSpeedMultiplicator = 3.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
-	float OutOfGameZoneAcceleration = 100.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s²"))
-	float OutOfGameZoneDeceleration = 100.0f;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics")
 	float BounceCollisionCoefficient = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
 	float MinSpeedDifferential = 100.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float MinSpeedTransfer = 0.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float MaxSpeedTransfer = 1000.0f;
 	
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "speed modifier when mid air"))
-	float AirSpeedMod = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the basic jump", ClampMin = "0.01"))
-	float JumpDuration = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the side jump", ClampMin = "0.01"))
-	float SideJumpDuration = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "cooldown after landing until you can jump again", ClampMin = "0.01"))
-	float JumpCoolDown = 0.1f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "minimum distance from cam"))
-	float BoundMin = 1.0f;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "maximum distance from cam"))
-	float BoundMax = 1.0f;
+	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "side input minimum to get registered"))
 	float MinInputSide = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
 	float MinInputUpDown = 1.0f;
+	
+};
+
+USTRUCT(BlueprintType)
+struct FGameZoneParameters
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "minimum distance from cam"))
+	float BoundMin = 500.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "maximum distance from cam"))
+	float BoundMax = 1200.0f;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	float OutOfGameZoneSpeedMultiplicator = 2.25f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	float OutOfGameZoneAcceleration = 2000.0;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm/s²"))
+	float OutOfGameZoneDeceleration = 12000.0f;
+};
+
+USTRUCT(BlueprintType)
+struct FJumpParameters
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "duration of the jump", ClampMin = "0.01", ForceUnits="s"))
+	float JumpDuration = 1.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm"))
-	float MaxJumpHeight = 100;
+	float MaxJumpHeight = 100.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	TObjectPtr<UCurveFloat> JumpCurve;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta =(ForceUnits="cm", ToolTip="Distance offset allowed to get back up on rails"))
-	float JumpDistanceError = 50.0f;
+	float JumpDistanceError = 20.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="cm", ToolTip="Kill player at - this height from start height"))
+	float JumpHeightDeath = 50.0f;
+};
+
+USTRUCT(BlueprintType)
+struct FRespawnParameters
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "invincibility time on respawn", ClampMin = "0", ForceUnits="s"), Category = "Respawn")
+	float RespawnInvincibilityTime = 2.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"), Category="Respawn")
+	float RespawnDelay = 2.0f;
 };
 
 USTRUCT(BlueprintType)
@@ -80,22 +104,24 @@ class COUCHGAMEA3_API UPlayerVariablesPrimaryDataAsset : public UPrimaryDataAsse
 {
 	GENERATED_BODY()
 public :
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "invincibility time on respawn", ClampMin = "0"), Category = "Respawn")
-	float RespawnInvincibilityTime = 2;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "how many modules will pass before the player respawns", ClampMin = "0", ClampMax = "10"), Category = "Respawn")
-	int ModulesUntilRespawn = 1;
-	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"), Category="Respawn")
-	float RespawnDelay = 2.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FShootParameter ShootParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FAimParameter AimParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FMovementParameter MovementParameters;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FJumpParameters JumpParameters;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FGameZoneParameters GameZoneParameters;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite)
+	FRespawnParameters RespawnParameters;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "How much score the player loose"), Category="Shooted")
 	float ScoreToLoose;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Time during which the player is intangible"), Category="Shooted")
 	float IntangibleTimer;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="%", ClampMin="0", ClampMax="100"))
+	float CollisionPercentageSteal = 5.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite)
 	FCameraParameter CameraParameters;
 };

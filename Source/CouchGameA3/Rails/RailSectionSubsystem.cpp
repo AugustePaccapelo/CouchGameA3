@@ -3,11 +3,12 @@
 
 #include "RailSectionSubsystem.h"
 #include "LevelSectionsSettings.h"
-#include "RailJunction.h"
 #include "RailSection.h"
-#include "RailMerge.h"
 #include "Backend/LobbySubsystem.h"
 #include "TunnelActor.h"
+#include "Backend/CouchUtilities.h"
+#include "Backend/Subsystem/CameraSubsystem.h"
+#include "GameFramework/PlayerPawn.h"
 
 ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 {
@@ -32,11 +33,12 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	}
 	
 	TArray<TObjectPtr<USectionDataAsset>> SectionsData;
+	
 	int32 NumSections = 0;
 	for (FPhaseInfo& Phase : Phases)
 	{
-		SectionsData.Add(Phase.PhasesSectionsData.LoadSynchronous());
-		NumSections += Phase.PhasesSizes;
+		SectionsData.Add(Phase.SectionsData.LoadSynchronous());
+		NumSections += Phase.Size;
 	}
 	
 	RailsOffset = Settings->RailsOffset;
@@ -56,78 +58,81 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	LastTunnelLocation = StartPosition - LevelDirection * SectionLength * 2;
 	FVector StartRails = StartPosition - LevelDirection * SectionLength + RailsOffset;
 	
+	TMap<TSubclassOf<ATunnelActor>, float> CurrentPhaseTunnels;
+	
+	// Compute sections to place
+	
 	for (int SectionIndex = 0; SectionIndex < NumSections; ++SectionIndex)
 	{
 		if (SectionIndex >= SumSections && Phases.IsValidIndex(CurrentPhase))
 		{
 			SectionsData[CurrentPhase]->Sections.GenerateKeyArray(SectionsName);
-			SumSections += Phases[CurrentPhase].PhasesSizes;
+			SumSections += Phases[CurrentPhase].Size;
 			StartRailsToSectionName.Empty();
+			FirstSectionOfPhase.Add(SectionIndex, CurrentPhase);
+			CurrentPhaseTunnels = Phases[CurrentPhase].Tunnels;
 			
 			for (TPair<FName, FSection> Section : SectionsData[CurrentPhase]->Sections)
 			{
 				FString StartConnections = RailsExtremToString(Section.Value.IndexOfStartRails);
-				if (StartRailsToSectionName.Contains(StartConnections))
+				if (!StartRailsToSectionName.Contains(StartConnections))
 				{
-					StartRailsToSectionName[StartConnections].Add(Section.Key);
+					StartRailsToSectionName.Add(StartConnections);
 				}
-				else
-				{
-					StartRailsToSectionName.Add(StartConnections, {Section.Key});
-				}
+				StartRailsToSectionName[StartConnections].Add(Section.Key, Section.Value.RandomWeight);
 			}
 			
 			CurrentPhase++;
 		}
 		
-		int RandomSectionIndex = 0;
+		FName SectionToUse;
+		bool bHaveFoundSection = false;
 		
 		if (SectionsPairToUse.Num() > 0)
 		{
 			FString EndRails = RailsExtremToString(SectionsPairToUse[SectionsPairToUse.Num()-1].Value.IndexOfEndRails);
-			
 			if (StartRailsToSectionName.Contains(EndRails))
 			{
-				TArray<FName>PossibleSections = StartRailsToSectionName[EndRails];
-				
-				int32 RandomSectionCompatible = FMath::RandRange(0, PossibleSections.Num() - 1);
-				
-				RandomSectionIndex = SectionsName.IndexOfByKey(PossibleSections[RandomSectionCompatible]);
+				SectionToUse = GetRandomFromMap(StartRailsToSectionName[EndRails]);
+				bHaveFoundSection = true;
 			}
-			else
+		}
+
+		if (!bHaveFoundSection)
+		{
+			COUCH_LOG_WARNING("No compatible sections found, fall back to full random", SectionsPairToUse.Num() > 0)
+			int RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+			
+			if (!SectionsName.IsValidIndex(RandomSectionIndex))
 			{
-				RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
+				UE_LOG(LogTemp, Error, TEXT("Section index is not valid, maybe the data is empty ?"))
+				return nullptr;
 			}
+			
+			SectionToUse = SectionsName[RandomSectionIndex];
 		}
-		else
-		{
-			RandomSectionIndex = FMath::RandRange(0, SectionsName.Num() - 1);
-		}
-		
-		if (!SectionsName.IsValidIndex(RandomSectionIndex))
-		{
-			UE_LOG(LogTemp, Error, TEXT("Section index is not valid, maybe the data is empty ?"))
-			return nullptr;
-		}
-		
-		FName SectionToUse = SectionsName[RandomSectionIndex];
 		
 		SectionsPairToUse.Add({SectionToUse, SectionsData[CurrentPhase-1]->Sections[SectionToUse]});
 		GeneratedLevel.Add(SectionToUse);
 		
 		if (SectionIndex % 2 == 0)
 		{
-			int RandomTunnelIndex = FMath::RandRange(0, Settings->StraightTunnels.Num() - 1);
-
-			TunnelsToSpawn.Add(Settings->StraightTunnels[RandomTunnelIndex]);
+			TunnelsToSpawn.Add(GetRandomFromMap(CurrentPhaseTunnels));
 		}
 	}
+	
+	// Build first sections & tunnels
 	
 	IndexOfNextSection = 0;
 	for (int SectionIndex = 0; SectionIndex < NumSectionsLoaded; ++SectionIndex)
 	{
 		FVector Location = (CurrentLastSection ? CurrentLastSection->GetActorLocation() : StartRails) + LevelDirection * SectionLength;
 		ARailSection* NewSection = GetWorld()->SpawnActor<ARailSection>(Location, Rotation);
+		if (!SectionsPairToUse.IsValidIndex(SectionIndex))
+		{
+			continue;
+		}
+		
 		NewSection->GiveSectionData(SectionsPairToUse[SectionIndex].Value);
 		NewSection->SetupSection();
 		
@@ -162,13 +167,9 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	return FirstSection;
 }
 
-void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point)
+void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point, APlayerPawn* PlayerIn)
 {
-	if (!Point.SectionOwner)
-	{
-		UE_LOG(LogTemp, Error, TEXT("Section owner is null for player %d"), PlayerId);
-		return;
-	}
+	CHECK_PTR(Point.SectionOwner);
 	
 	int SectionId = Point.SectionOwner->SectionId;
 	
@@ -180,9 +181,31 @@ void URailSectionSubsystem::PlayerReachedNewPoint(int32 PlayerId, FRailModulePoi
 	{
 		PlayersRailIndex[PlayerId] = Point.RailIndex;
 	}
+	Players.AddUnique(PlayerIn);
 	
 	CheckForSplitEvents(SectionId);
 	UpdateSectionsActors(SectionId);
+	
+	CHECK_PTR(PlayerIn)
+	
+	if (!FirstSectionOfPhase.Contains(SectionId))
+	{
+		return;
+	}
+	
+	for (APlayerPawn* Player : Players)
+	{
+		if (Player)
+		{
+			Player->SetPhaseSpeed(FirstSectionOfPhase[SectionId]);
+		}
+	}
+	
+	EnsureCameraSubsystem();
+	
+	CHECK_PTR(CameraSubsystem)
+	
+	CameraSubsystem->UpdateCamerasSpeed(SectionId);
 }
 
 void URailSectionSubsystem::UpdateSectionsActors(int32 SectionId)
@@ -278,4 +301,118 @@ FString URailSectionSubsystem::RailsExtremToString(TArray<int32> Connections)
 		Result += FString::Printf(TEXT("%d"), Connections[i]);
 	}
 	return Result;
+}
+
+void URailSectionSubsystem::EnsureCameraSubsystem()
+{
+	if (CameraSubsystem)
+	{
+		return;
+	}
+	
+	CameraSubsystem = GetWorld()->GetGameInstance()->GetSubsystem<UCameraSubsystem>();
+}
+
+TArray<ARailSection*> URailSectionSubsystem::GetRailQueueAsArray()
+{
+	TArray<ARailSection*> Result;
+	
+	while (!RailSectionsQueue.IsEmpty())
+	{
+		ARailSection* Section;
+		RailSectionsQueue.Dequeue(Section);
+		Result.Add(Section);
+	}
+	
+	int32 NumSection = Result.Num();
+	for (int32 i = 0; i < NumSection; ++i)
+	{
+		RailSectionsQueue.Enqueue(Result[i]);
+	}
+	
+	return Result;
+}
+
+USplineComponent* URailSectionSubsystem::GetSplineFromSplineMesh(int32 PlayerId, USplineMeshComponent* SplineMesh)
+{
+	if (!PlayersToSection.Contains(PlayerId))
+	{
+		COUCH_LOG_ERROR("Player id is not in the map PlayersToSection", true);
+		return nullptr;
+	}
+	
+	ARailSection* Section = FindSectionFromId(PlayersToSection[PlayerId]);
+	
+	CHECK_PTR_UOBJECT(Section, nullptr);
+	
+	return Section->GetSplineFromSplineMesh(SplineMesh, 1);
+}
+
+FRailModulePoint* URailSectionSubsystem::GetSplineStartModulePoint(int32 PlayerId, USplineComponent* Spline)
+{
+	if (!PlayersToSection.Contains(PlayerId))
+	{
+		COUCH_LOG_ERROR("Player id is not in the map PlayersToSection", true);
+		return nullptr;
+	}
+	
+	ARailSection* Section = FindSectionFromId(PlayersToSection[PlayerId]);
+	
+	CHECK_PTR_UOBJECT(Spline, nullptr);
+	
+	if (Spline->GetNumberOfSplinePoints() <= 0)
+	{
+		COUCH_LOG_ERROR("Spline have less than 1 point.", true);
+		return nullptr;
+	}
+	
+	// If player land on last module, point is owned by NextSection
+	// A bit dirty fix but works
+	FRailModulePoint* Result = Section->GetRailModulePointFromWorldPosition(Spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World));
+	if (!Result && IsValid(Section->GetNextRailSection()))
+	{
+		return Section->GetNextRailSection()->GetRailModulePointFromWorldPosition(Spline->GetLocationAtSplinePoint(0, ESplineCoordinateSpace::World));
+	}
+	return Result;
+}
+
+ARailSection* URailSectionSubsystem::FindSectionFromId(int32 SectionId)
+{
+	TArray<ARailSection*> CurrentSections = GetRailQueueAsArray();
+	for (ARailSection* Section : CurrentSections)
+	{
+		if (IsValid(Section) && Section->SectionId == SectionId)
+		{
+			return Section;
+		}
+	}
+	
+	return nullptr;
+}
+
+template<typename T>
+T URailSectionSubsystem::GetRandomFromMap(TMap<T, float> InMap) const
+{
+	float TotalWeight = 0.0f;
+	for (TPair<T, float> Pair : InMap)
+	{
+		TotalWeight += Pair.Value;
+	}
+	
+	float RandomNumber = FMath::FRandRange(0, TotalWeight);
+	
+	float CurrentSum = 0.0f;
+	T LastVal;
+	for (TPair<T, float> Pair : InMap)
+	{
+		CurrentSum += Pair.Value;
+		if (RandomNumber <= CurrentSum)
+		{
+			return Pair.Key;
+		}
+		
+		LastVal = Pair.Key;
+	}
+	
+	return LastVal;
 }

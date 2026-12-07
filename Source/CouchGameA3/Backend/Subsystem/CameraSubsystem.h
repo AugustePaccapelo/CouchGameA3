@@ -41,4 +41,6 @@ public:
 	UFUNCTION(BlueprintCallable)
 	void RegisterNewPlayerController(APC_ShootRail* PlayerController);
 	
+	UFUNCTION(BlueprintCallable)
+	void UpdateCamerasSpeed(int32 NewPhase);
 };

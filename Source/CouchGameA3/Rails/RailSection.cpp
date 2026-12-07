@@ -49,6 +49,29 @@ TArray<ERailNodeConnection> FRailModulePoint::GetConnectionsAsArray(TArray<ERail
 	return Result;
 }
 
+ERailNodeConnection FRailModulePoint::FindConnectionOfSpline(USplineComponent* Spline)
+{
+	for (TPair<ERailNodeConnection, USplineComponent*> SplineConnection : Splines)
+	{
+		if (SplineConnection.Value == Spline)
+		{
+			return SplineConnection.Key;
+		}
+	}
+	
+	return ERailNodeConnection::None;
+}
+
+FVector FRailModulePoint::GetWorldPosition() const
+{
+	if (!IsValid(SectionOwner))
+	{
+		return PointPosition;
+	}
+	
+	return SectionOwner->GetTransform().TransformPosition(PointPosition);
+}
+
 // ---------- CLASS ---------- \\
 
 // ----- ARailSection ----- \\
@@ -546,6 +569,8 @@ void ARailSection::BuildMeshForSpline(USplineComponent* Spline)
 		NewMesh->RegisterComponent();
 		NewMesh->UpdateMesh();
 		
+		RegisterSplineMesh(NewMesh, Spline);
+		
 		SplinesMeshs.Add(NewMesh);
 	}
 }
@@ -570,6 +595,11 @@ void ARailSection::BuildSplineMeshes()
 
         BuildMeshForSpline(SplineComp);
     }
+}
+
+void ARailSection::RegisterSplineMesh(USplineMeshComponent* SplineMesh, USplineComponent* Spline)
+{
+	MeshToSplines.Add(SplineMesh, Spline);
 }
 
 void ARailSection::CreateObjects()
@@ -734,4 +764,57 @@ void ARailSection::SetupSection()
 	CreateSplines();
 	BuildSplineMeshes();
 	CreateObjects();
+}
+
+USplineComponent* ARailSection::GetSplineFromSplineMesh(USplineMeshComponent* SplineMesh, int32 NumRecursions)
+{
+	if (!MeshToSplines.Contains(SplineMesh))
+	{
+		if (NumRecursions > 0 && IsValid(NextRailSection))
+		{
+			return NextRailSection->GetSplineFromSplineMesh(SplineMesh, NumRecursions-1);
+		}
+		
+		return nullptr;
+	}
+	
+	return MeshToSplines[SplineMesh];
+}
+
+void ARailSection::GetPointIndexFormLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex)
+{
+	const float ModuleLength = SectionLength / NumModules;
+	ModuleIndex = FMath::FloorToInt(Position.X / ModuleLength);
+	
+	const int NumRailAtIndex = Modules[FMath::Clamp(ModuleIndex, 0, Modules.Num()-1)].Points.Num();
+	const float AdaptedRailSpacing = MaxSectionWidth / (NumRailAtIndex + 1);
+	const float RailSpacing = FMath::Min(BaseRailSpacing, AdaptedRailSpacing);
+	const float RailStart = (RailSpacing * (-NumRailAtIndex + 1)) / 2.0f;
+	
+	RailIndex = FMath::FloorToInt((Position.Y - RailStart) / RailSpacing);
+}
+
+FRailModulePoint* ARailSection::GetRailModulePointFromWorldPosition(FVector WorldPosition)
+{
+	// Struct with infos of rails pos, spacing ect ?
+	
+	FVector LocalPosition = GetActorTransform().InverseTransformPosition(WorldPosition);	
+	int32 ModuleIndex;
+	int32 RailIndex;
+	
+	GetPointIndexFormLocalPos(LocalPosition, ModuleIndex, RailIndex);
+	
+	if (!Modules.IsValidIndex(ModuleIndex))
+	{
+		COUCH_LOG_ERROR("Module index not valid", false);
+		return nullptr;
+	}
+	
+	if (!Modules[ModuleIndex].Points.IsValidIndex(RailIndex))
+	{
+		COUCH_LOG_ERROR("Rail index not valid", false);
+		return nullptr;
+	}
+	
+	return &Modules[ModuleIndex].Points[RailIndex];
 }

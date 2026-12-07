@@ -11,6 +11,8 @@
 #include "PlayerPawn.generated.h"
 
 #define SHOW_PAWN_ERRORS true
+#define SHOW_PAWN_WARNINGS false
+#define SHOW_PAWN_DIES false
 
 class UEffectSubsystem;
 class URailSectionSubsystem;
@@ -28,6 +30,8 @@ enum class EPlayerState : uint8
 	Respawning
 };
 
+DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInvicibilityChange, bool, bNewState);
+
 UCLASS()
 class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 {
@@ -35,6 +39,11 @@ class COUCHGAMEA3_API APlayerPawn : public APawn, public IShootable
 
 public:
 
+	// ---------- DELEGATES ---------- \\
+	
+	UPROPERTY(BlueprintAssignable)
+	FOnInvicibilityChange OnInvicibilityChange;
+	
 	// ---------- VARIABLES ---------- \\
 	
 	// ----- Timers ----- \\
@@ -50,6 +59,8 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentSpeed;
+	UPROPERTY(BlueprintReadWrite)
+	float SpeedBeforeCollision;
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentPhaseSpeed;
 	const float DISTANCE_SPLINE_ERROR = UE_KINDA_SMALL_NUMBER;
@@ -113,12 +124,18 @@ public:
 	FVector PosOffset = FVector::ZeroVector;
 	UPROPERTY(BlueprintReadWrite)
 	FVector2D InputDirection;
+	UPROPERTY(BlueprintReadWrite)
+	FVector2D CurrentInput;
 	
 	UPROPERTY(BlueprintReadWrite)
-	float SplineAdvencementThisTick;
+	int CurrentGamePhase;
+	
+	// ----- Floating
 	
 	UPROPERTY(BlueprintReadWrite)
-	int currentGamePhase;
+	float CurrentTimeOverModule;
+	UPROPERTY(BlueprintReadWrite)
+	float bIsFloating = false;
 	
 	// ----- Jump
 	
@@ -139,15 +156,16 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite)
 	bool canJump;
+	FRailModulePoint* SideJumpTarget;
 	
 	// ----- Others ----- \\
 	
 	UPROPERTY(BlueprintReadOnly)
 	int32 PlayerId;
-	UPROPERTY(BlueprintReadOnly)
-	int32 ControllerId;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	bool bIsIntangible;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	FVector FootsPositionOffset;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -199,12 +217,18 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual bool IsTooFarBackward();
 	
+	// ----- Handle collisions ----- \\
+	
 	UFUNCTION(BlueprintCallable)
 	virtual void OnCollisionWithPlayer(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual bool CanCollideWithPlayer(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual void CollidedWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleVerticalCollision(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleSideJumpCollision(APlayerPawn* OtherPlayer);
 	
 	// ----- Setup ----- \\
 	
@@ -212,30 +236,33 @@ public:
 	virtual void GetSubsystems();
 	UFUNCTION(BlueprintCallable)
 	virtual void SetBaseVariables();
+	UFUNCTION(BlueprintCallable)
+	virtual URailSectionSubsystem* EnsureRailSubsystem();
 	
 	// ----- Inputs ----- \\
 	
 	UFUNCTION(BlueprintCallable)
 	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 	UFUNCTION(BlueprintCallable)
-	virtual float JumpInput();
+	virtual void JumpInput();
 	
 	// ----- States ----- \\
 	
 	// ----- Tick
 	
 	UFUNCTION(BlueprintCallable)
-	virtual void HandleNormal(float DeltaTime);
-	UFUNCTION(BlueprintCallable)
 	virtual void HandleJump(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
 	virtual void HandleSideJump(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void FloatingMovement(float DeltaTime);
+	UFUNCTION(BlueprintCallable)
+	virtual void HandleDead(float DeltaTime);
 	
 	// ----- Base Movements
 	
+	virtual bool TryGetPointPointers(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
 	virtual void SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnection Direction);
-	UFUNCTION(BlueprintCallable)
-	virtual float ComputeSpeedBoundsMultiplier();
 	
 	// ----- Jump
 	
@@ -243,14 +270,12 @@ public:
 	virtual bool CanForwardJump();
 	UFUNCTION(BlueprintCallable)
 	virtual bool CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
-	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction);
+	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, FRailModulePoint*& TargetPoint);
 	
 	// ----- Respawn
 	
 	UFUNCTION(BlueprintCallable)
 	virtual void RespawnPlayer();
-	UFUNCTION(BlueprintCallable)
-	virtual void FindRespawnPoint();
 	UFUNCTION(BlueprintCallable)
 	virtual void RespawnMovements(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
@@ -268,5 +293,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual int32 GetPlayerId();
 	UFUNCTION(BlueprintCallable)
-	virtual void RailHit();
+	virtual void RailHit(USplineMeshComponent* Spline);
+	UFUNCTION(BlueprintCallable)
+	virtual void SetInvincibility(bool bInvincible, bool bStartTimer = false);
 };

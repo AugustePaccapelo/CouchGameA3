@@ -7,6 +7,8 @@
 #include "Subsystems/WorldSubsystem.h"
 #include "RailSectionSubsystem.generated.h"
 
+class UCameraSubsystem;
+class APlayerPawn;
 class ATunnelActor;
 class ARailSection;
 
@@ -92,16 +94,39 @@ public:
 	UPROPERTY()
 	TObjectPtr<ARailSection> CurrentLastSection = nullptr;
 	
-	TMap<FString, TArray<FName>> StartRailsToSectionName;
+	TMap<FString, TMap<FName, float>> StartRailsToSectionName;
+	
+	TMap<int32, int32> FirstSectionOfPhase;
+	UPROPERTY()
+	TArray<APlayerPawn*> Players;
+	
+	UPROPERTY(BlueprintReadOnly)
+	TObjectPtr<UCameraSubsystem> CameraSubsystem;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	ARailSection* CreateSectionsLinearPhases();
 	
-	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point);
+	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point, APlayerPawn* PlayerIn);
 	virtual void CheckForSplitEvents(int32 SectionId);
 	virtual void UpdateSectionsActors(int32 SectionId);
 	
 	static FString RailsExtremToString(TArray<int32> Connections);
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void EnsureCameraSubsystem();
+	
+	UFUNCTION(BlueprintCallable)
+	virtual TArray<ARailSection*> GetRailQueueAsArray();
+	
+	UFUNCTION(BlueprintCallable)
+	virtual USplineComponent* GetSplineFromSplineMesh(int32 PlayerId, USplineMeshComponent* SplineMesh);
+	virtual FRailModulePoint* GetSplineStartModulePoint(int32 PlayerId, USplineComponent* Spline);
+	UFUNCTION(BlueprintCallable)
+	virtual ARailSection* FindSectionFromId(int32 SectionId);
+	
+	template<typename T>
+	UFUNCTION(BlueprintCallable)
+	T GetRandomFromMap(TMap<T, float> InMap) const;
 };

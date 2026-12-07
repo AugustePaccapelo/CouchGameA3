@@ -1,11 +1,9 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 #include "LobbySubsystem.h"
-
-#include <ThirdParty/ShaderConductor/ShaderConductor/External/DirectXShaderCompiler/include/dxc/DXIL/DxilConstants.h>
-
 #include "EnhancedInputSubsystems.h"
 #include "Kismet/GameplayStatics.h"
+#include "GenericPlatform/GenericPlatformInputDeviceMapper.h"
 
 
 DEFINE_LOG_CATEGORY_STATIC(LogPartyLobby, Log, All);
@@ -110,6 +108,7 @@ void ULobbySubsystem::ClaimPlayerIndex(int32 PartyPlayerIndex, EInputScheme Sche
 bool ULobbySubsystem::NotifyGamepadInput(const FKey& Key, FInputDeviceId Device)
 {
 	const int32 DeviceId = Device.GetId();
+	
 	if (GamepadDeviceToPlayerIndex.Contains(DeviceId))
 	{
 		return false;
@@ -119,8 +118,9 @@ bool ULobbySubsystem::NotifyGamepadInput(const FKey& Key, FInputDeviceId Device)
 	if (TryClaimInputSource(EInputScheme::Gamepad_Xbox, Key, DeviceId, ClaimedPlayerIndex))
 	{
 		GamepadDeviceToPlayerIndex.Add(DeviceId, ClaimedPlayerIndex);
+		PartyPlayerIndexToDeviceId.Add(ClaimedPlayerIndex, DeviceId);
 	}
-
+	
 	return false;
 }
 
@@ -135,14 +135,32 @@ APlayerController* ULobbySubsystem::GetPlayerControllerForGamepadDevice(int32 De
 	return nullptr;
 }
 
-int32 ULobbySubsystem::GetPlayerIdForControllerId(int32 ControllerId) const
+int32 ULobbySubsystem::GetPlayerIdForControllerId(int32 DeviceId) const
 {
-	if (!GamepadDeviceToPlayerIndex.Contains(ControllerId))
+	if (!GamepadDeviceToPlayerIndex.Contains(DeviceId))
 	{
 		return INDEX_NONE;
 	}
 	
-	return GamepadDeviceToPlayerIndex[ControllerId];
+	return GamepadDeviceToPlayerIndex[DeviceId];
+}
+
+int32 ULobbySubsystem::GetPartyPlayerIndexFromLocalPlayer(const ULocalPlayer* LocalPlayer) const
+{
+	if (!LocalPlayer)
+	{
+		return INDEX_NONE;
+	}
+
+	for (const TPair<int32, TWeakObjectPtr<ULocalPlayer>>& Pair : PlayerIndexLocalPlayers)
+	{
+		if (Pair.Value.Get() == LocalPlayer)
+		{
+			return Pair.Key;
+		}
+	}
+
+	return INDEX_NONE;
 }
 
 APlayerController* ULobbySubsystem::GetPlayerControllerForScheme(EInputScheme Scheme) const
@@ -221,6 +239,44 @@ APlayerController* ULobbySubsystem::GetPlayerControllerForPlayerIndex(int32 Part
 	return nullptr;
 }
 
+APlayerController* ULobbySubsystem::GetPlayerControllerForHaptic(int32 PartyPlayerIndex) const
+{
+	const int32* DeviceId = PartyPlayerIndexToDeviceId.Find(PartyPlayerIndex);
+	if (!DeviceId)
+	{
+		return nullptr;
+	}
+
+	const FInputDeviceId InputDevice =
+		FInputDeviceId::CreateFromInternalId(*DeviceId);
+
+	IPlatformInputDeviceMapper& Mapper =
+		IPlatformInputDeviceMapper::Get();
+
+	const FPlatformUserId PlatformUser =
+		Mapper.GetUserForInputDevice(InputDevice);
+
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return nullptr;
+	}
+
+	for (FConstPlayerControllerIterator It = World->GetPlayerControllerIterator(); It; ++It)
+	{
+		APlayerController* PC = It->Get();
+
+		if (PC &&
+			PC->IsLocalController() &&
+			PC->GetPlatformUserId() == PlatformUser)
+		{
+			return PC;
+		}
+	}
+
+	return nullptr;
+}
+
 #if WITH_EDITOR
 bool ULobbySubsystem::EnsurePIEPlayers()
 {
@@ -232,9 +288,11 @@ bool ULobbySubsystem::EnsurePIEPlayers()
 	UE_LOG(LogPartyLobby, Warning, TEXT("[PIE DIRECT START] Creating fake inputs for editor testing: synthetic KeyboardA -> Player1 and KeyboardB -> Player2 joins will be created. No physical input was received."));
 
 	GamepadDeviceToPlayerIndex.Add(1,0);
+	PartyPlayerIndexToDeviceId.Add(0, 1);
 	ClaimPlayerIndex(0, EInputScheme::Gamepad_Xbox, FKey(), 1, /*bCreateLocalPlayer=*/false);
 
 	GamepadDeviceToPlayerIndex.Add(2,1);
+	PartyPlayerIndexToDeviceId.Add(1, 2);
 	ClaimPlayerIndex(1, EInputScheme::Gamepad_Xbox, FKey(), 2, /*bCreateLocalPlayer=*/true);
 	/*
 	 /!\ CA MARCHE PAS A CAUSE DES DEVICE ID
