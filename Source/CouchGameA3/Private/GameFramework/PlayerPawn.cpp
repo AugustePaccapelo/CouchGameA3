@@ -332,11 +332,18 @@ void APlayerPawn::CollidedWithPlayer(APlayerPawn* OtherPlayer)
 
 void APlayerPawn::HandleVerticalCollision(APlayerPawn* OtherPlayer)
 {
+	CHECK_PTR_UOBJECT(OtherPlayer);
+	
+	float Differential = SpeedBeforeCollision - OtherPlayer->SpeedBeforeCollision;
+	
 	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y < 0)
 	{
-		COUCH_LOG_WARNING("Kill bof players form vertical collision", SHOW_PAWN_DIES);
-		OtherPlayer->Die();
-		Die();
+		if (FMath::Abs(Differential) >= PlayerSettings->MovementParameters.MinDeathSpeedDifferential)
+		{
+			COUCH_LOG_WARNING("Kill both players form vertical collision", SHOW_PAWN_DIES);
+			OtherPlayer->Die();
+			Die();
+		}
 	}
 	else
 	{
@@ -748,17 +755,6 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 	{
 		return false;
 	}
-
-	/*
-	TArray<ERailNodeConnection> AllowedConnections{
-		ERailNodeConnection::Front
-	};
-
-	if (CandidatePoint->GetConnectionsAsArray(AllowedConnections, true).Num() == 0)
-	{
-		return false;
-	}
-	*/
 	
 	TargetPoint = CandidatePoint;
 	return true;

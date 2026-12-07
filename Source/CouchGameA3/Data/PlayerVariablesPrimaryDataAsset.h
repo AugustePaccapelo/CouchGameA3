@@ -30,10 +30,11 @@ struct FMovementParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
 	float MinSpeedDifferential = 100.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float MinDeathSpeedDifferential = 100.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
 	float MinSpeedTransfer = 0.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
 	float MaxSpeedTransfer = 1000.0f;
-	
 	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "side input minimum to get registered"))
 	float MinInputSide = 1.0f;
