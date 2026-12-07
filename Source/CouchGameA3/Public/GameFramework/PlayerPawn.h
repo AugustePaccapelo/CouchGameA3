@@ -14,6 +14,7 @@
 #define SHOW_PAWN_WARNINGS false
 #define SHOW_PAWN_DIES false
 #define SHOW_PAWN_SETUP_POINT false
+#define SHOW_PAWN_JUMPS false
 
 class UEffectSubsystem;
 class URailSectionSubsystem;
@@ -102,6 +103,8 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite)
 	TArray<TObjectPtr<APlayerPawn>> ThisTickCollisions;
+	UPROPERTY(BlueprintReadWrite)
+	TArray<TObjectPtr<APlayerPawn>> ThisSideJumpCollisions;
 	
 	// ----- Movements ----- \\
 	
@@ -157,7 +160,8 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite)
 	bool canJump;
-	FRailModulePoint* SideJumpTarget;
+	UPROPERTY(BlueprintReadWrite)
+	float JumpYTarget;
 	
 	// ----- Others ----- \\
 	
@@ -176,7 +180,7 @@ public:
 	APlayerPawn();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
-
+	
 	// ----- Interfaces ----- \\
 	
 	// ----- Start IShootable
@@ -231,6 +235,11 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void HandleSideJumpCollision(APlayerPawn* OtherPlayer);
 	
+	UFUNCTION(BlueprintCallable)
+	virtual bool CanCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void RegisterCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
+	
 	// ----- Setup ----- \\
 	
 	UFUNCTION(BlueprintCallable)
@@ -271,7 +280,9 @@ public:
 	virtual bool CanForwardJump();
 	UFUNCTION(BlueprintCallable)
 	virtual bool CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
-	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, FRailModulePoint*& TargetPoint);
+	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, float& EndJumpY);
+	UFUNCTION(BlueprintCallable)
+	virtual void InitSideJump();
 	
 	// ----- Respawn
 	

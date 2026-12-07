@@ -791,7 +791,7 @@ USplineComponent* ARailSection::GetSplineFromSplineMesh(USplineMeshComponent* Sp
 	return MeshToSplines[SplineMesh];
 }
 
-void ARailSection::GetPointIndexFormLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex)
+void ARailSection::GetPointIndexFromLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex)
 {
 	const float ModuleLength = SectionLength / NumModules;
 	ModuleIndex = FMath::FloorToInt(Position.X / ModuleLength);
@@ -812,7 +812,7 @@ FRailModulePoint* ARailSection::GetRailModulePointFromWorldPosition(FVector Worl
 	int32 ModuleIndex;
 	int32 RailIndex;
 	
-	GetPointIndexFormLocalPos(LocalPosition, ModuleIndex, RailIndex);
+	GetPointIndexFromLocalPos(LocalPosition, ModuleIndex, RailIndex);
 	
 	if (!Modules.IsValidIndex(ModuleIndex))
 	{
