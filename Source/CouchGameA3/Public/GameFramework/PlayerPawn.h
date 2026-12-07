@@ -62,6 +62,8 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentSpeed;
 	UPROPERTY(BlueprintReadWrite)
+	float OutOfZoneSpeed;
+	UPROPERTY(BlueprintReadWrite)
 	float SpeedBeforeCollision;
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentPhaseSpeed;
@@ -197,7 +199,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void SetPhaseSpeed(int32 Phase);
 	UFUNCTION(BlueprintCallable)
-	virtual void ApplySpeed(float DeltaTime);
+	virtual void ApplySpeed(float DeltaTime, float Speed);
 	UFUNCTION(BlueprintCallable)
 	virtual void CheckIfEndSpline();
 	

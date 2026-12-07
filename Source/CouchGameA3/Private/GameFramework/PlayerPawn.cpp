@@ -126,9 +126,14 @@ void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 	if (!ComputeGameZone(DeltaTime))
 	{
 		ApplyBaseForces(DeltaTime);
+		ApplySpeed(DeltaTime, CurrentSpeed);
+	}
+	else
+	{
+		ApplySpeed(DeltaTime, OutOfZoneSpeed);
+		CurrentSpeed = CurrentPhaseSpeed;
 	}
 	
-	ApplySpeed(DeltaTime);
 	CheckIfEndSpline();
 }
 
@@ -138,14 +143,14 @@ void APlayerPawn::SetPhaseSpeed(int32 Phase)
 	CurrentPhaseSpeed = PlayerSettings->MovementParameters.PhaseSpeeds[CurrentGamePhase];
 }
 
-void APlayerPawn::ApplySpeed(float DeltaTime)
+void APlayerPawn::ApplySpeed(float DeltaTime, float Speed)
 {
 	CHECK_PTR_UOBJECT(CurrentRailSpline)
 
 	FVector Direction = CurrentRailSpline->FindDirectionClosestToWorldLocation(
 		GetActorLocation(), ESplineCoordinateSpace::World);
 	FVector Position = GetActorLocation();
-	Position += CurrentSpeed * Direction * DeltaTime;
+	Position += Speed * Direction * DeltaTime;
 	Position = CurrentRailSpline->FindLocationClosestToWorldLocation(Position, ESplineCoordinateSpace::World);
 	Position += PosOffset;
 	
@@ -241,22 +246,23 @@ bool APlayerPawn::ComputeGameZone(float DeltaTime)
 {
 	if (IsTooFarBackward())
 	{
-		if (CurrentSpeed < CurrentPhaseSpeed * PlayerSettings->GameZoneParameters.OutOfGameZoneSpeedMultiplicator)
+		if (OutOfZoneSpeed < CurrentPhaseSpeed * PlayerSettings->GameZoneParameters.OutOfGameZoneSpeedMultiplicator)
 		{
-			CurrentSpeed += PlayerSettings->GameZoneParameters.OutOfGameZoneAcceleration * DeltaTime;
+			OutOfZoneSpeed += PlayerSettings->GameZoneParameters.OutOfGameZoneAcceleration * DeltaTime;
 		}
 		return true;
 	}
 	
 	if (IsTooFarForward())
 	{
-		if (CurrentSpeed > CurrentPhaseSpeed * (1 / PlayerSettings->GameZoneParameters.OutOfGameZoneSpeedMultiplicator))
+		if (OutOfZoneSpeed > CurrentPhaseSpeed * (1 / PlayerSettings->GameZoneParameters.OutOfGameZoneSpeedMultiplicator))
 		{
-			CurrentSpeed -= PlayerSettings->GameZoneParameters.OutOfGameZoneDeceleration * DeltaTime;
+			OutOfZoneSpeed -= PlayerSettings->GameZoneParameters.OutOfGameZoneDeceleration * DeltaTime;
 		}
 		return true;
 	}
 	
+	OutOfZoneSpeed = CurrentPhaseSpeed;
 	return false;
 }
 
