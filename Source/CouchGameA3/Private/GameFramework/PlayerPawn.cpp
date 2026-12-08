@@ -1005,6 +1005,8 @@ void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 	
 	CurrentPlayerState = EPlayerState::Normal;
 	
+	CurrentSpeed = CurrentPhaseSpeed;
+	
 	ClearJumpRegister();
 	
 	CEOnLand();
