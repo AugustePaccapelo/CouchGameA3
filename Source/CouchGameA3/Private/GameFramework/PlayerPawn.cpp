@@ -53,7 +53,7 @@ void APlayerPawn::BeginPlay()
 void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
+	
 	switch (CurrentPlayerState)
 	{
 	case EPlayerState::Dead:
@@ -64,9 +64,6 @@ void APlayerPawn::Tick(float DeltaTime)
 		break;
 	case EPlayerState::NormalJumping:
 		HandleJump(DeltaTime);
-		break;
-	case EPlayerState::Respawning:
-		RespawnMovements(DeltaTime);
 		break;
 	case EPlayerState::Normal:
 		HandlePhysicNormalMovement(DeltaTime);
@@ -421,8 +418,8 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 		return;
 	}
 	
-	bool bMakeOtherJump = CurrentPlayerState == EPlayerState::SideJumping && (OtherPlayer->CurrentPlayerState == EPlayerState::Normal || OtherPlayer->CurrentPlayerState == EPlayerState::Respawning);
-	bool bMakeMeJump = OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping && (CurrentPlayerState == EPlayerState::Normal || OtherPlayer->CurrentPlayerState == EPlayerState::Respawning);
+	bool bMakeOtherJump = CurrentPlayerState == EPlayerState::SideJumping && (OtherPlayer->CurrentPlayerState == EPlayerState::Normal);
+	bool bMakeMeJump = OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping && (CurrentPlayerState == EPlayerState::Normal);
 	
 	bool IsOtherOnRight = OtherPlayer->GetActorLocation().Y > GetActorLocation().Y;
 	
@@ -570,27 +567,27 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	}
 }
 
-void APlayerPawn::JumpInput()
+bool APlayerPawn::JumpInput()
 {
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
-		return;
+		return true;
 	}
 
-	if (canJump && (CurrentPlayerState == EPlayerState::Normal || CurrentPlayerState == EPlayerState::Respawning))
+	if ((CurrentPlayerState == EPlayerState::Normal))
 	{
 		switch (ChoosenDirection)
 		{
 		case ERailNodeConnection::Left:
 		case ERailNodeConnection::Right:
-			CanSideJump(ChoosenDirection, false);
-			break;
+			return CanSideJump(ChoosenDirection, false);
 		default:
-			CanForwardJump();
-			break;
+			return CanForwardJump();
 		}
 	}
+	
+	return false;
 }
 
 // ----- States ----- \\
@@ -799,7 +796,7 @@ bool APlayerPawn::CanForwardJump()
 
 bool APlayerPawn::CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
 {
-	if (CurrentPlayerState != EPlayerState::Normal && CurrentPlayerState != EPlayerState::Respawning) return false;
+	if (CurrentPlayerState != EPlayerState::Normal) return false;
 	
 	bool bJump = CanSideJumpOnPoint(*CurrentRailStartPoint, jumpDirection, JumpYTarget);
 	
@@ -894,7 +891,7 @@ void APlayerPawn::RespawnPlayer()
 	SetActorEnableCollision(true);
 	SetActorHiddenInGame(false);
 
-	CurrentPlayerState = EPlayerState::Respawning;
+	CurrentPlayerState = EPlayerState::Normal;
 
 	if (ResetTimerHandle.IsValid())
 	{
@@ -929,14 +926,7 @@ void APlayerPawn::FinishRespawn()
 	{
 		SetInvincibility(false);
 		
-		// Problem with the architecture of the sate machine : 
-		// When we are respawning we can jump, but jump is a sate
-		// In case we are finishing the respawn but jumping, don't change the state
-		// It will be changed when landing
-		if (CurrentPlayerState == EPlayerState::Respawning)
-		{
-			CurrentPlayerState = EPlayerState::Normal;
-		}
+		//CurrentPlayerState = EPlayerState::Normal;
 	}
 	// Else we are probably still floating, so delay the respawn
 	else

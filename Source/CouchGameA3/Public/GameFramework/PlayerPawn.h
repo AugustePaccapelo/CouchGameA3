@@ -28,8 +28,7 @@ enum class EPlayerState : uint8
 	Normal,
 	NormalJumping,
 	SideJumping,
-	Dead,
-	Respawning
+	Dead
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInvicibilityChange, bool, bNewState);
@@ -263,7 +262,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 	UFUNCTION(BlueprintCallable)
-	virtual void JumpInput();
+	virtual bool JumpInput();
 	
 	// ----- States ----- \\
 	
