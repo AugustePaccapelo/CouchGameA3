@@ -238,6 +238,9 @@ public:
 	virtual void HandleSideJumpCollision(APlayerPawn* OtherPlayer);
 	
 	UFUNCTION(BlueprintCallable)
+	virtual void TriggerCollisionEffect(APlayerPawn* OtherPlayer);
+	
+	UFUNCTION(BlueprintCallable)
 	virtual bool CanCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual void RegisterCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
