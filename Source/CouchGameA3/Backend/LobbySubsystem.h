@@ -53,7 +53,10 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Party|Lobby")
 	void CloseJoining();
-
+	
+	UFUNCTION(BlueprintCallable, Category = "Party|Lobby")
+	void ClearPlayers();
+	
 	UFUNCTION(BlueprintPure, Category = "Party|Lobby")
 	bool IsJoiningOpen() const;
 

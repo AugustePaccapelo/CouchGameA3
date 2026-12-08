@@ -62,6 +62,16 @@ void ULobbySubsystem::CloseJoining()
 	UE_LOG(LogPartyLobby, Log, TEXT("Joining closed."));
 }
 
+void ULobbySubsystem::ClearPlayers()
+{
+	JoinedPlayers.Empty();
+	ClaimedPlayerIndices.Empty();
+	ClaimedKeyboardSchemes.Empty();
+	PlayerIndexLocalPlayers.Empty();
+	GamepadDeviceToPlayerIndex.Empty();
+	PartyPlayerIndexToDeviceId.Empty();
+}
+
 bool ULobbySubsystem::IsJoiningOpen() const
 {
 	return bJoiningOpen;
