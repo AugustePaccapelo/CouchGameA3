@@ -83,6 +83,11 @@ struct FRailModule
 	
 	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
 	TArray<FRailModulePoint> Points;
+	
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TArray<int32> StartRails;
+	UPROPERTY(EditAnywhere, BlueprintReadOnly, Category="Rails")
+	TArray<int32> EndRails;
 };
 
 USTRUCT()
@@ -160,6 +165,8 @@ protected:
 	
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> RailMesh;
+	UPROPERTY()
+	TObjectPtr<UStaticMesh> StartRailMesh;
 	float MeshLength;
 	UPROPERTY()
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
@@ -183,8 +190,16 @@ protected:
 	
 	UPROPERTY()
 	TObjectPtr<ARailSection> NextRailSection;
+	UPROPERTY()
+	TObjectPtr<ARailSection> PreviousRailSection;
+	
 	UPROPERTY(Transient)
 	TArray<USplineMeshComponent*> SplinesMeshs;
+	UPROPERTY(Transient)
+	TArray<UStaticMeshComponent*> StartRailsMesh;
+	FVector StartRailOffset;
+	bool bIsFirstModuleStartBuild;
+	
 	UPROPERTY(Transient)
 	TMap<USplineMeshComponent*, USplineComponent*> MeshToSplines;
 	/**
@@ -245,6 +260,8 @@ protected:
 	virtual void SetPointsPositions();
 	virtual void BuildMeshForSpline(USplineComponent* Spline);
 	virtual void BuildSplineMeshes();
+	virtual void BuildStartRails();
+	virtual void BuildStartRailsOfModule(int32 ModuleIndex);
 	virtual void RegisterSplineMesh(USplineMeshComponent* SplineMesh, USplineComponent* Spline);
 	
 	virtual void CreateObjects();
@@ -253,6 +270,7 @@ protected:
 	
 	virtual void ClearOldSplines();
 	virtual void ClearOldSplineMesh();
+	virtual void ClearOldStartRails();
 	virtual void ClearWalls();
 	
 	// ----- Others ----- \\
@@ -275,6 +293,8 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category="Rails")
 	void GiveNextRailSection(ARailSection* RailSection);
+	UFUNCTION(BlueprintCallable, Category="Rails")
+	void GivePreviousRailSection(ARailSection* RailSection);
 	
 	/**
 	 * Get an array of pointers to the module's points. 
