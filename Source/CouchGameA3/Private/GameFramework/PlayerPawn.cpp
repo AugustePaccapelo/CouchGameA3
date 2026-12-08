@@ -52,11 +52,6 @@ void APlayerPawn::BeginPlay()
 
 void APlayerPawn::Tick(float DeltaTime)
 {
-	if (PlayerId != 0)
-	{
-		return;
-	}
-	
 	Super::Tick(DeltaTime);
 	
 	switch (CurrentPlayerState)
@@ -776,7 +771,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 		COUCH_LOG_WARNING("Spline null", SHOW_PAWN_SETUP_POINT);
 		//if (CurrentPlayerState != EPlayerState::Dead)
 		//if (!bIsFloating) // Can have infinite loop
-		//if (CurrentPlayerState != EPlayerState::Dead || !bIsFloating) // Can have infinte loop
+		//if (CurrentPlayerState != EPlayerState::Dead || !bIsFloating) // Can have infinite loop
 		//if (!bIsRespawning) // Infinite loop
 		if (CurrentPlayerState != EPlayerState::Dead)
 		{

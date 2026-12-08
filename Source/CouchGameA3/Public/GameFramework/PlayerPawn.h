@@ -11,10 +11,10 @@
 #include "PlayerPawn.generated.h"
 
 #define SHOW_PAWN_ERRORS true
-#define SHOW_PAWN_WARNINGS true
-#define SHOW_PAWN_DIES true
-#define SHOW_PAWN_SETUP_POINT true
-#define SHOW_PAWN_JUMPS true
+#define SHOW_PAWN_WARNINGS false
+#define SHOW_PAWN_DIES false
+#define SHOW_PAWN_SETUP_POINT false
+#define SHOW_PAWN_JUMPS false
 
 class UEffectSubsystem;
 class URailSectionSubsystem;
