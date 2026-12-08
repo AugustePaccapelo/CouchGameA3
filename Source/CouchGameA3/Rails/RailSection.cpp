@@ -694,8 +694,9 @@ void ARailSection::BuildStartRailsOfModule(int32 ModuleIndex)
 			continue;
 		}
 		
-		UStaticMeshComponent* NewMesh = NewObject<UStaticMeshComponent>(this);
-
+		//UStaticMeshComponent* NewMesh = NewObject<UStaticMeshComponent>(this);
+		USplineMeshComponent* NewMesh = NewObject<USplineMeshComponent>(this);
+		
 		if (!NewMesh)
 		{
 			continue;
@@ -704,6 +705,13 @@ void ARailSection::BuildStartRailsOfModule(int32 ModuleIndex)
 		NewMesh->SetupAttachment(SplinesMeshContainer);
 		NewMesh->SetMobility(EComponentMobility::Movable);
 		NewMesh->SetStaticMesh(StartRailMesh);
+		NewMesh->UpdateMesh();
+		
+		NewMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		NewMesh->SetCollisionObjectType(RailChannel);
+		NewMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+		NewMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+		NewMesh->SetGenerateOverlapEvents(true);
 		
 		AddInstanceComponent(NewMesh);
 		NewMesh->RegisterComponent();
@@ -711,7 +719,8 @@ void ARailSection::BuildStartRailsOfModule(int32 ModuleIndex)
 		FVector MeshPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
 		NewMesh->SetRelativeLocation(MeshPos + StartRailOffset);
 		
-		StartRailsMesh.Add(NewMesh);
+		//StartRailsMesh.Add(NewMesh);
+		SplinesMeshs.Add(NewMesh);
 	}
 }
 

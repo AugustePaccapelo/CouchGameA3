@@ -733,7 +733,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 {
 	if (!RailPoint)
 	{
-		COUCH_LOG_ERROR("RailPoint is null, calling Die", SHOW_PAWN_ERRORS);
+		COUCH_LOG_WARNING("RailPoint is null, calling Die", SHOW_PAWN_DIES);
 		Die();
 		return;
 	}
