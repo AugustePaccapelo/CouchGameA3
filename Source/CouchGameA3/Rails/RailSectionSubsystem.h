@@ -108,7 +108,7 @@ public:
 	// ---------- FUNCTIONS ---------- \\
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	ARailSection* CreateSectionsLinearPhases();
+	ARailSection* CreateSectionsLinearPhases(FName LevelName);
 	
 	virtual void PlayerReachedNewPoint(int32 PlayerId, FRailModulePoint Point, APlayerPawn* PlayerIn);
 	virtual void CheckForSplitEvents(int32 SectionId);

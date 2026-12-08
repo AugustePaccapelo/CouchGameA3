@@ -351,9 +351,12 @@ void APlayerPawn::HandleVerticalCollision(APlayerPawn* OtherPlayer)
 	{
 		if (FMath::Abs(Differential) >= PlayerSettings->MovementParameters.MinDeathSpeedDifferential)
 		{
+			return;
+			/*
 			COUCH_LOG_WARNING("Kill both players form vertical collision", SHOW_PAWN_DIES);
 			OtherPlayer->Die();
 			Die();
+			*/
 		}
 	}
 	else

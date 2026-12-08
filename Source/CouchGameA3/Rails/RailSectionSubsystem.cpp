@@ -10,7 +10,7 @@
 #include "Backend/Subsystem/CameraSubsystem.h"
 #include "GameFramework/PlayerPawn.h"
 
-ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
+ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(FName LevelName)
 {
 	NumPlayers = GetWorld()->GetGameInstance()->GetSubsystem<ULobbySubsystem>()->GetJoinedPlayerCount();
 	
@@ -23,7 +23,13 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases()
 	
 	const ULevelSectionsSettings* Settings = GetDefault<ULevelSectionsSettings>();
 	
-	TArray<FPhaseInfo> Phases = Settings->Phases;
+	if (!Settings->Levels.Contains(LevelName))
+	{
+		COUCH_LOG_ERROR("Level name given is not in the map of all levels in the project settings.", true)
+		return nullptr;
+	}
+	
+	TArray<FPhaseInfo> Phases = Settings->Levels[LevelName].Phases;
 	
 	if (Phases.Num() <= 0)
 	{
