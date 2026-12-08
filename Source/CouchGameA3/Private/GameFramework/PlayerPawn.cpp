@@ -314,6 +314,20 @@ void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 	
 	CurrentSpeed = MySpeed;
 	OtherPlayer->CurrentSpeed = OtherSpeed;
+	
+	TriggerCollisionEffect(OtherPlayer);
+}
+
+void APlayerPawn::TriggerCollisionEffect(APlayerPawn* OtherPlayer)
+{
+	CHECK_PTR_UOBJECT(EffectSubsystem)
+	
+	FVector EffectLocation = (GetActorLocation() + OtherPlayer->GetActorLocation()) / 2.0f;
+	
+	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, EffectLocation, FVector(1), 
+		FRotator::ZeroRotator, PlayerId);
+	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionSecondary, EffectLocation, FVector(1), 
+		FRotator::ZeroRotator, OtherPlayer->PlayerId);
 }
 
 bool APlayerPawn::CanCollideWithPlayer(APlayerPawn* OtherPlayer)
@@ -428,6 +442,8 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 		COUCH_LOG_WARNING("Make me jump", SHOW_PAWN_JUMPS);
 		InitSideJump();
 	}
+	
+	TriggerCollisionEffect(OtherPlayer);
 }
 
 bool APlayerPawn::CanCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer)
@@ -1004,6 +1020,8 @@ void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 	}
 	
 	CurrentPlayerState = EPlayerState::Normal;
+	
+	CurrentSpeed = CurrentPhaseSpeed;
 	
 	ClearJumpRegister();
 	
