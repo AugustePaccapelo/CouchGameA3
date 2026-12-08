@@ -39,7 +39,7 @@ TArray<ERailNodeConnection> FRailModulePoint::GetConnectionsAsArray(TArray<ERail
 		for (int i = 0; i < NumEnumValues; ++i)
 		{
 			ERailNodeConnection Connection = static_cast<ERailNodeConnection>(1 << i);
-			if (!Filter.Contains(Connection))
+			if (DoesConnectionsInclude(Connection) && !Filter.Contains(Connection))
 			{
 				Result.Add(Connection);
 			}
@@ -681,6 +681,10 @@ void ARailSection::BuildStartRailsOfModule(int32 ModuleIndex)
 			continue;
 		}
 		
+		TArray<ERailNodeConnection> Connections = Modules[ModuleIndex].Points[RailIndex].GetConnectionsAsArray({}, false);
+		
+		USplineComponent* FirstSpline = Modules[ModuleIndex].Points[RailIndex].Splines[Connections[0]];
+		
 		//UStaticMeshComponent* NewMesh = NewObject<UStaticMeshComponent>(this);
 		USplineMeshComponent* NewMesh = NewObject<USplineMeshComponent>(this);
 		
@@ -702,6 +706,8 @@ void ARailSection::BuildStartRailsOfModule(int32 ModuleIndex)
 		
 		AddInstanceComponent(NewMesh);
 		NewMesh->RegisterComponent();
+		
+		RegisterSplineMesh(NewMesh, FirstSpline);
 		
 		FVector MeshPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
 		NewMesh->SetRelativeLocation(MeshPos + StartRailOffset);
