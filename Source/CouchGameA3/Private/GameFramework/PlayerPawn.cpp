@@ -52,6 +52,11 @@ void APlayerPawn::BeginPlay()
 
 void APlayerPawn::Tick(float DeltaTime)
 {
+	if (PlayerId != 0)
+	{
+		return;
+	}
+	
 	Super::Tick(DeltaTime);
 	
 	switch (CurrentPlayerState)
@@ -120,6 +125,12 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 
 void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 {
+	if (bIsFloating)
+	{
+		FloatingMovement(DeltaTime);
+		return;
+	}
+	
 	if (!ComputeGameZone(DeltaTime))
 	{
 		ApplyBaseForces(DeltaTime);
@@ -142,7 +153,13 @@ void APlayerPawn::SetPhaseSpeed(int32 Phase)
 
 void APlayerPawn::ApplySpeed(float DeltaTime, float Speed)
 {
-	CHECK_PTR_UOBJECT(CurrentRailSpline)
+	if (!IsValid(CurrentRailSpline))
+	{
+		COUCH_LOG_WARNING("Tried to apply speed whitouth spline, calling die", SHOW_PAWN_DIES)
+		Die();
+		return;
+	}
+	//CHECK_PTR_UOBJECT(CurrentRailSpline)
 
 	FVector Direction = CurrentRailSpline->FindDirectionClosestToWorldLocation(
 		GetActorLocation(), ESplineCoordinateSpace::World);
@@ -501,6 +518,7 @@ void APlayerPawn::SetBaseVariables()
 	ChoosenDirection = ERailNodeConnection::Front;
 	canJump = true;
 	CurrentTimeOverModule = 0.0f;
+	bIsRespawning = false;
 	
 	PC = dynamic_cast<APC_ShootRail*>(GetController());
 	CHECK_PTR_UOBJECT(PC)
@@ -720,7 +738,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 {
 	if (!RailPoint)
 	{
-		COUCH_LOG_WARNING("RailPoint is null, calling Die", SHOW_PAWN_WARNINGS);
+		COUCH_LOG_ERROR("RailPoint is null, calling Die", SHOW_PAWN_ERRORS);
 		Die();
 		return;
 	}
@@ -756,10 +774,21 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 	else
 	{
 		COUCH_LOG_WARNING("Spline null", SHOW_PAWN_SETUP_POINT);
-		if (CurrentPlayerState == EPlayerState::Normal)
+		//if (CurrentPlayerState != EPlayerState::Dead)
+		//if (!bIsFloating) // Can have infinite loop
+		//if (CurrentPlayerState != EPlayerState::Dead || !bIsFloating) // Can have infinte loop
+		//if (!bIsRespawning) // Infinite loop
+		if (CurrentPlayerState != EPlayerState::Dead)
 		{
-			COUCH_LOG_WARNING("Rail spline is null & state is normal, calling die", SHOW_PAWN_WARNINGS);
-			Die();
+			if (bIsRespawning)
+			{
+				bIsFloating = true;
+			}
+			else
+			{
+				COUCH_LOG_WARNING("Spline null & not dead, colling die", SHOW_PAWN_DIES);
+				Die();
+			}
 			return;
 		}
 	}
@@ -891,6 +920,7 @@ void APlayerPawn::RespawnPlayer()
 	SetActorEnableCollision(true);
 	SetActorHiddenInGame(false);
 
+	bIsRespawning = true;
 	CurrentPlayerState = EPlayerState::Normal;
 
 	if (ResetTimerHandle.IsValid())
@@ -926,6 +956,7 @@ void APlayerPawn::FinishRespawn()
 	{
 		SetInvincibility(false);
 		
+		bIsRespawning = false;
 		//CurrentPlayerState = EPlayerState::Normal;
 	}
 	// Else we are probably still floating, so delay the respawn
@@ -957,7 +988,7 @@ void APlayerPawn::Die()
 
 	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnParameters.RespawnDelay);
 	
-	SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
+	SetupRailPoints(CurrentRailStartPoint, ChoosenDirection);
 	
 	CHECK_PTR(EffectSubsystem)
 
