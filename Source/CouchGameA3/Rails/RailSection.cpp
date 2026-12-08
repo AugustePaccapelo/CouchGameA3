@@ -157,6 +157,8 @@ void ARailSection::UpdateSectionData()
 		int NumRailData = ModuleData.Points.Num();
 		FRailModule& Module = Modules[ModuleIndex];
 		int NumRailInstance = Module.Points.Num();
+		Module.StartRails.Empty();
+		Module.EndRails.Empty();
 		
 		for (int RailIndex = 0; RailIndex < NumRailData && RailIndex < NumRailInstance; ++RailIndex)
 		{
@@ -679,7 +681,7 @@ void ARailSection::BuildStartRailsOfModule(int32 ModuleIndex)
 	}
 	
 	FRailModule& ModuleBefore = ModuleIndex == 0 ? 
-		PreviousRailSection->Modules[NumModules-1] : Modules[ModuleIndex-1]; 
+		PreviousRailSection->Modules.Last() : Modules[ModuleIndex-1]; 
 	
 	for (int RailIndex = 0; RailIndex < NumRails; ++RailIndex)
 	{
