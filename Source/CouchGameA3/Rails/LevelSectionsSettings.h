@@ -27,6 +27,15 @@ struct FPhaseInfo
 	TMap<TSubclassOf<ATunnelActor>, float> Tunnels;
 };
 
+USTRUCT(BlueprintType)
+struct FRailLevelInfo
+{
+	GENERATED_BODY()
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TArray<FPhaseInfo> Phases;
+};
+
 /**
  * 
  */
@@ -64,7 +73,7 @@ public:
 	TSoftObjectPtr<UStaticMesh> WallMesh;
 	
 	UPROPERTY(Config, BlueprintReadWrite, EditAnywhere, Category = "Sections|LevelDesign")
-	TArray<FPhaseInfo> Phases;
+	TMap<FName, FRailLevelInfo> Levels;
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
 	FVector RailsOffset = FVector::ZeroVector;
