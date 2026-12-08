@@ -195,8 +195,6 @@ protected:
 	
 	UPROPERTY(Transient)
 	TArray<USplineMeshComponent*> SplinesMeshs;
-	UPROPERTY(Transient)
-	TArray<UStaticMeshComponent*> StartRailsMesh;
 	FVector StartRailOffset;
 	bool bIsFirstModuleStartBuild;
 	
@@ -270,7 +268,6 @@ protected:
 	
 	virtual void ClearOldSplines();
 	virtual void ClearOldSplineMesh();
-	virtual void ClearOldStartRails();
 	virtual void ClearWalls();
 	
 	// ----- Others ----- \\

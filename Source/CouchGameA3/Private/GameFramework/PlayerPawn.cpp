@@ -629,9 +629,6 @@ void APlayerPawn::HandleJump(float DeltaTime)
 		COUCH_LOG_WARNING("Die form handle jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
 		Die();
-		CHECK_PTR(CurrentRailStartPoint);
-		CHECK_PTR(CurrentRailStartPoint->NextPoint);
-		SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
 	}
 }
 
@@ -663,9 +660,6 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 		COUCH_LOG_WARNING("Die from handle side jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
 		Die();
-		CHECK_PTR(CurrentRailStartPoint);
-		CHECK_PTR(CurrentRailStartPoint->NextPoint);
-		SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
 	}
 }
 
@@ -983,7 +977,7 @@ void APlayerPawn::Die()
 
 	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnParameters.RespawnDelay);
 	
-	SetupRailPoints(CurrentRailStartPoint, ChoosenDirection);
+	SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
 	
 	CHECK_PTR(EffectSubsystem)
 

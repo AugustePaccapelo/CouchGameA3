@@ -531,19 +531,6 @@ void ARailSection::ClearOldSplineMesh()
 	SplinesMeshs.Empty();
 }
 
-void ARailSection::ClearOldStartRails()
-{
-	for (UStaticMeshComponent* StartRail : StartRailsMesh)
-	{
-		if (IsValid(StartRail))
-		{
-			StartRail->DestroyComponent();
-		}
-	}
-	
-	StartRailsMesh.Empty();
-}
-
 void ARailSection::ClearWalls()
 {
 	for (UStaticMeshComponent* WallMeshComp : WallMeshes)
@@ -891,7 +878,6 @@ void ARailSection::SetupSection()
 	ClearOldSplines();
 	ClearOldSplineMesh();
 	ClearWalls();
-	ClearOldStartRails();
 	UpdateSectionData();
 	SetPointsPositions();
 	CreateSplines();
