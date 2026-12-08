@@ -38,6 +38,8 @@ class COUCHGAMEA3_API ULevelSectionsSettings : public UDeveloperSettings
 public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections")
 	TEnumAsByte<ECollisionChannel> RailChannel;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections")
+	TEnumAsByte<ECollisionChannel> RailWallChannel;
 	
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Sizes")
 	float SectionLength;

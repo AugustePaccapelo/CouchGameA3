@@ -132,6 +132,7 @@ void ARailSection::FetchDevSettings()
 	RailMeshAxis = LoadedSettings->RailMeshAxis;
 	WallMesh = LoadedSettings->WallMesh.LoadSynchronous();
 	RailChannel = LoadedSettings->RailChannel;
+	RailWallChannel = LoadedSettings->RailWallChannel;
 }
 
 void ARailSection::GiveSectionData(FSection NewSection)
@@ -401,6 +402,15 @@ void ARailSection::CreateWalls(FRailModulePoint& Point, TArray<ERailNodeConnecti
 		FName CompName = FName(*FString::Printf(TEXT("Module_%d_Rail_%d_Direction_%d"), 
 			ModuleIndex, RailIndex, static_cast<int32>(Wall)));
 		UStaticMeshComponent* WallComp = CreateWallMeshComponent(CompName);
+		
+		WallComp->bUseDefaultCollision = true;
+		WallComp->UpdateCollisionFromStaticMesh();
+		
+		WallComp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
+		WallComp->SetCollisionObjectType(RailWallChannel);
+		WallComp->SetCollisionResponseToAllChannels(ECR_Ignore);
+		WallComp->SetCollisionResponseToChannel(ECC_Pawn, ECR_Block);
+		WallComp->SetGenerateOverlapEvents(true);
 		
 		WallComp->SetRelativeLocation(WallPos);
 	}
@@ -702,7 +712,7 @@ UStaticMeshComponent* ARailSection::CreateWallMeshComponent(FName ComponentName)
 		return nullptr;
 	}
 	
-	Wall->SetupAttachment(SplinesContainer);
+	Wall->SetupAttachment(WallsContainer);
 	Wall->CreationMethod = EComponentCreationMethod::Instance;
 	AddInstanceComponent(Wall);
 	Wall->RegisterComponent();
@@ -781,7 +791,7 @@ USplineComponent* ARailSection::GetSplineFromSplineMesh(USplineMeshComponent* Sp
 	return MeshToSplines[SplineMesh];
 }
 
-void ARailSection::GetPointIndexFormLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex)
+void ARailSection::GetPointIndexFromLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex)
 {
 	const float ModuleLength = SectionLength / NumModules;
 	ModuleIndex = FMath::FloorToInt(Position.X / ModuleLength);
@@ -802,7 +812,7 @@ FRailModulePoint* ARailSection::GetRailModulePointFromWorldPosition(FVector Worl
 	int32 ModuleIndex;
 	int32 RailIndex;
 	
-	GetPointIndexFormLocalPos(LocalPosition, ModuleIndex, RailIndex);
+	GetPointIndexFromLocalPos(LocalPosition, ModuleIndex, RailIndex);
 	
 	if (!Modules.IsValidIndex(ModuleIndex))
 	{

@@ -13,6 +13,8 @@
 #define SHOW_PAWN_ERRORS true
 #define SHOW_PAWN_WARNINGS false
 #define SHOW_PAWN_DIES false
+#define SHOW_PAWN_SETUP_POINT false
+#define SHOW_PAWN_JUMPS false
 
 class UEffectSubsystem;
 class URailSectionSubsystem;
@@ -60,6 +62,8 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentSpeed;
 	UPROPERTY(BlueprintReadWrite)
+	float OutOfZoneSpeed;
+	UPROPERTY(BlueprintReadWrite)
 	float SpeedBeforeCollision;
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentPhaseSpeed;
@@ -101,6 +105,8 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite)
 	TArray<TObjectPtr<APlayerPawn>> ThisTickCollisions;
+	UPROPERTY(BlueprintReadWrite)
+	TArray<TObjectPtr<APlayerPawn>> ThisSideJumpCollisions;
 	
 	// ----- Movements ----- \\
 	
@@ -156,7 +162,8 @@ public:
 	
 	UPROPERTY(BlueprintReadWrite)
 	bool canJump;
-	FRailModulePoint* SideJumpTarget;
+	UPROPERTY(BlueprintReadWrite)
+	float JumpYTarget;
 	
 	// ----- Others ----- \\
 	
@@ -175,7 +182,7 @@ public:
 	APlayerPawn();
 	virtual void BeginPlay() override;
 	virtual void Tick(float DeltaTime) override;
-
+	
 	// ----- Interfaces ----- \\
 	
 	// ----- Start IShootable
@@ -192,7 +199,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void SetPhaseSpeed(int32 Phase);
 	UFUNCTION(BlueprintCallable)
-	virtual void ApplySpeed(float DeltaTime);
+	virtual void ApplySpeed(float DeltaTime, float Speed);
 	UFUNCTION(BlueprintCallable)
 	virtual void CheckIfEndSpline();
 	
@@ -229,6 +236,15 @@ public:
 	virtual void HandleVerticalCollision(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual void HandleSideJumpCollision(APlayerPawn* OtherPlayer);
+	
+	UFUNCTION(BlueprintCallable)
+	virtual bool CanCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void RegisterCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
+	UFUNCTION(BlueprintCallable)
+	virtual void ClearJumpRegister();
+	UFUNCTION(BlueprintCallable)
+	virtual void RemoveFromRegister(APlayerPawn* OtherPlayer);
 	
 	// ----- Setup ----- \\
 	
@@ -270,7 +286,9 @@ public:
 	virtual bool CanForwardJump();
 	UFUNCTION(BlueprintCallable)
 	virtual bool CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement);
-	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, FRailModulePoint*& TargetPoint);
+	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, float& EndJumpY);
+	UFUNCTION(BlueprintCallable)
+	virtual void InitSideJump();
 	
 	// ----- Respawn
 	
@@ -296,4 +314,9 @@ public:
 	virtual void RailHit(USplineMeshComponent* Spline);
 	UFUNCTION(BlueprintCallable)
 	virtual void SetInvincibility(bool bInvincible, bool bStartTimer = false);
+	
+	// ----- Debug ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual void PrintCurrentSection();
 };

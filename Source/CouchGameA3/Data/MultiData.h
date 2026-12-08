@@ -18,7 +18,7 @@ struct FMultiParameter
 
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ToolTip = "Stable identifier used to select this avatar."))
 	FName AvatarId;
-	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, meta = (ToolTip = "Icon displayed for this avatar."))
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, meta = (ToolTip = "Icon displayed for this avatar."))
 	TSoftObjectPtr<UTexture2D> Icon;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Skeletal mesh used to represent this avatar."))
 	TSoftObjectPtr<USkeletalMesh> SkeletalMesh;

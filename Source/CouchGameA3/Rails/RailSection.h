@@ -166,6 +166,7 @@ protected:
 	UPROPERTY()
 	TObjectPtr<UStaticMesh> WallMesh;
 	TEnumAsByte<ECollisionChannel> RailChannel;
+	TEnumAsByte<ECollisionChannel> RailWallChannel;
 	
 	UPROPERTY(BlueprintReadOnly)
 	float SectionLength;
@@ -217,8 +218,6 @@ public:
 	virtual void FetchDevSettings();
 	virtual void GiveSectionData(FSection NewSection);
 	virtual void UpdateSectionData();
-	
-protected:
 	virtual FVector GetLocalPositionForIndex(int32 ModuleIndex, int32 RailIndex);
 	
 	// ----- Splines ----- \\
@@ -290,6 +289,6 @@ public:
 	virtual USplineComponent* GetSplineFromSplineMesh(USplineMeshComponent* SplineMesh, int32 NumRecursions = 0);
 	
 	UFUNCTION(BlueprintCallable, Category="Rails")
-	virtual void GetPointIndexFormLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex);
+	virtual void GetPointIndexFromLocalPos(FVector Position, int32& ModuleIndex, int32& RailIndex);
 	virtual FRailModulePoint* GetRailModulePointFromWorldPosition(FVector WorldPosition); 
 };
