@@ -55,6 +55,8 @@ public:
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TSoftObjectPtr<UStaticMesh> RailMesh;
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
+	TSoftObjectPtr<UStaticMesh> StartRailMesh;
+	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	float RailMeshLength;
 	UPROPERTY(Config, EditAnywhere, BlueprintReadOnly, Category = "Sections|Asset")
 	TEnumAsByte<ESplineMeshAxis::Type> RailMeshAxis;
@@ -66,4 +68,6 @@ public:
 	
 	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
 	FVector RailsOffset = FVector::ZeroVector;
+	UPROPERTY(Config, EditAnywhere, Category = "Sections|Decors")
+	FVector StartRailsOffset = FVector::ZeroVector;
 };
