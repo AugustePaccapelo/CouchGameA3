@@ -390,13 +390,24 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 	}
 	RegisterCollideSideJumpWithPlayer(OtherPlayer);
 	COUCH_LOG_WARNING("Can collide with player", SHOW_PAWN_JUMPS);
-
 	
 	CHECK_PTR_UOBJECT(OtherPlayer);
 	CHECK_PTR(OtherPlayer->CurrentRailStartPoint);
 	CHECK_PTR(OtherPlayer->CurrentRailStartPoint->SectionOwner);
 	CHECK_PTR(CurrentRailStartPoint);
 	CHECK_PTR(CurrentRailStartPoint->SectionOwner);
+	
+	// They are on the same rail
+	if (CurrentRailStartPoint == OtherPlayer->CurrentRailStartPoint)
+	{
+		return;
+	}
+	// They are on the same rail but not the same module
+	if (CurrentRailStartPoint->NextPoint == OtherPlayer->CurrentRailStartPoint ||
+		OtherPlayer->CurrentRailStartPoint->NextPoint == CurrentRailStartPoint)
+	{
+		return;
+	}
 	
 	// Kill both players if they are both side jumping
 	if (CurrentPlayerState == EPlayerState::SideJumping && OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping)
@@ -446,33 +457,31 @@ void APlayerPawn::RegisterCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer)
 	
 	ThisSideJumpCollisions.AddUnique(OtherPlayer);
 	OtherPlayer->ThisSideJumpCollisions.AddUnique(this);
-	
-	/*
-	FTimerHandle TimerHandle;
-	FTimerDelegate RegisterDelegate;
-
-	RegisterDelegate.BindUObject(
-		this,
-		&APlayerPawn::ClearRegister,
-		OtherPlayer
-	);
-
-	GetWorldTimerManager().SetTimer(
-		TimerHandle,
-		RegisterDelegate,
-		0.5f,
-		false
-	);
-	*/
 }
 
-void APlayerPawn::ClearRegister(APlayerPawn* OtherPlayer)
+void APlayerPawn::ClearJumpRegister()
 {
-	ThisSideJumpCollisions.Remove(OtherPlayer);
-
-	if (IsValid(OtherPlayer))
+	for (int i = ThisSideJumpCollisions.Num()-1; i > -1; --i)
 	{
-		OtherPlayer->ThisSideJumpCollisions.Remove(this);
+		APlayerPawn* OtherPlayer = ThisSideJumpCollisions[i];
+		
+		if (IsValid(OtherPlayer))
+		{
+			OtherPlayer->RemoveFromRegister(this);
+		}
+		
+		if (ThisSideJumpCollisions.Contains(OtherPlayer))
+		{
+			ThisSideJumpCollisions.Remove(OtherPlayer);
+		}
+	}
+}
+
+void APlayerPawn::RemoveFromRegister(APlayerPawn* OtherPlayer)
+{
+	if (ThisSideJumpCollisions.Contains(OtherPlayer))
+	{
+		ThisSideJumpCollisions.Remove(OtherPlayer);
 	}
 }
 
@@ -844,7 +853,7 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 
 void APlayerPawn::InitSideJump()
 {
-	ThisSideJumpCollisions.Empty();
+	//ThisSideJumpCollisions.Empty();
 	StartHeight = GetActorLocation().Z;
 	CurrentJumpTimer = 0;
 	CurrentPlayerState = EPlayerState::SideJumping;
@@ -990,6 +999,8 @@ void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 	}
 	
 	CurrentPlayerState = EPlayerState::Normal;
+	
+	ClearJumpRegister();
 	
 	COUCH_LOG_WARNING("Call setup from rail hit", SHOW_PAWN_WARNINGS);
 	SetupRailPoints(LandingRailModulePoint, Direction);
