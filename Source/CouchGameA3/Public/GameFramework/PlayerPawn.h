@@ -290,6 +290,11 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void InitSideJump();
 	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
+	void CEOnJump();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
+	void CEOnLand();
+	
 	// ----- Respawn
 	
 	UFUNCTION(BlueprintCallable)

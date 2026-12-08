@@ -345,21 +345,7 @@ void APlayerPawn::HandleVerticalCollision(APlayerPawn* OtherPlayer)
 {
 	CHECK_PTR_UOBJECT(OtherPlayer);
 	
-	float Differential = SpeedBeforeCollision - OtherPlayer->SpeedBeforeCollision;
-	
-	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y < 0)
-	{
-		if (FMath::Abs(Differential) >= PlayerSettings->MovementParameters.MinDeathSpeedDifferential)
-		{
-			return;
-			/*
-			COUCH_LOG_WARNING("Kill both players form vertical collision", SHOW_PAWN_DIES);
-			OtherPlayer->Die();
-			Die();
-			*/
-		}
-	}
-	else
+	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y >= 0)
 	{
 		float MyRelativeSpeed = CurrentSpeed - CurrentPhaseSpeed;
 		float OtherRelativeSpeed = OtherPlayer->CurrentSpeed - OtherPlayer->CurrentPhaseSpeed;
@@ -615,6 +601,7 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	if (Height < StartHeight - PosOffset.Z - PlayerSettings->JumpParameters.JumpHeightDeath)
 	{
 		COUCH_LOG_WARNING("Die form handle jump, height is too low", SHOW_PAWN_DIES);
+		CEOnLand();
 		Die();
 		CHECK_PTR(CurrentRailStartPoint);
 		CHECK_PTR(CurrentRailStartPoint->NextPoint);
@@ -648,6 +635,7 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	if (Height < StartHeight - PosOffset.Z - PlayerSettings->JumpParameters.JumpHeightDeath)
 	{
 		COUCH_LOG_WARNING("Die from handle side jump, height is too low", SHOW_PAWN_DIES);
+		CEOnLand();
 		Die();
 		CHECK_PTR(CurrentRailStartPoint);
 		CHECK_PTR(CurrentRailStartPoint->NextPoint);
@@ -783,6 +771,8 @@ bool APlayerPawn::CanForwardJump()
 	CurrentJumpTimer = 0;
 	CurrentPlayerState = EPlayerState::NormalJumping;
 
+	CEOnJump();
+	
 	CHECK_PTR(EffectSubsystem, true)
 
 	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset, FVector(1),
@@ -860,11 +850,23 @@ void APlayerPawn::InitSideJump()
 	StartHeight = GetActorLocation().Z;
 	CurrentJumpTimer = 0;
 	CurrentPlayerState = EPlayerState::SideJumping;
-		
+	
+	CEOnJump();
+	
 	CHECK_PTR(EffectSubsystem)
 
 	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset, 
 		FVector(1), FRotator::ZeroRotator, PlayerId);
+}
+
+void APlayerPawn::CEOnJump_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnLand_Implementation()
+{
+	
 }
 
 // ----- Respawn
@@ -1004,6 +1006,8 @@ void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 	CurrentPlayerState = EPlayerState::Normal;
 	
 	ClearJumpRegister();
+	
+	CEOnLand();
 	
 	COUCH_LOG_WARNING("Call setup from rail hit", SHOW_PAWN_WARNINGS);
 	SetupRailPoints(LandingRailModulePoint, Direction);
