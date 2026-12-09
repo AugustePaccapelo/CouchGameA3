@@ -95,6 +95,13 @@ public:
 	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
 	float WaterLilyPitchError;
 	
+	// ----- Roll
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Roll")
+	float TargetRoll = 0.0f;
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Roll")
+	float JumpStartRoll = 30.0f;
+	
 	// ----- Timers ----- \\
 	
 	UPROPERTY(BlueprintReadWrite)
