@@ -41,6 +41,10 @@ struct FMovementParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
 	float MinInputUpDown = 1.0f;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float SpeedChangeToTriggerAcceleration = 25.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float SpeedChangeToTriggerDeceleration = 10.0f;
 };
 
 USTRUCT(BlueprintType)
