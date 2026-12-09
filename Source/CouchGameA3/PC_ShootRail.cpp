@@ -122,13 +122,11 @@ void APC_ShootRail::UpdateScore(float NewScore)
 	
 	if (PlayerScore > OldScore)
 	{
-		COUCH_LOG_WARNING("Player gain", true)
 		EffectSubsystem->TriggerEffect(EEffects::PlayerGainScore, FVector(0), FVector(1),
 			MyPlayerPawn->GetActorRotation(), MyPlayerPawn->PlayerId, MyPlayerPawn->GetRootComponent());
 	}
 	else
 	{
-		COUCH_LOG_WARNING("Player loose", true)
 		EffectSubsystem->TriggerEffect(EEffects::PlayerLooseScore, MyPlayerPawn->GetActorLocation(), FVector(1),
 			MyPlayerPawn->GetActorRotation(), MyPlayerPawn->PlayerId);
 	}
