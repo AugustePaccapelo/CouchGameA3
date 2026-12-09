@@ -27,7 +27,7 @@ struct FMultiParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Mesh Texture ORM"))
 	TSoftObjectPtr<UTexture> PlayerOrm;	
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Cursor displayed when using this avatar."))
-	TSoftObjectPtr<UTexture2D> CursorImg;
+	TSoftObjectPtr<UMaterialInstance> CursorImg;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Color displayed on the score when using this avatar."))
 	FLinearColor Color = FLinearColor::White;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "Position for score UI (Don't Touch)"))
@@ -56,7 +56,7 @@ public :
 
 	/** Loads the soft player cursor reference synchronously and returns the resolved texture. */
 	UFUNCTION(BlueprintCallable)
-	UTexture2D* LoadCursorTexture(FMultiParameter MultiRef) const;
+	UMaterialInstance* LoadCursorTexture(FMultiParameter MultiRef) const;
 
 	/** Loads the soft skeletal mesh reference synchronously and returns the resolved mesh. */
 	UFUNCTION(BlueprintCallable)
