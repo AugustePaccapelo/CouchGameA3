@@ -729,7 +729,7 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	{
 		COUCH_LOG_WARNING("Die form handle jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
-		Die(2);
+		Die(1);
 	}
 }
 
@@ -760,7 +760,7 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	{
 		COUCH_LOG_WARNING("Die from handle side jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
-		Die(2);
+		Die(1);
 	}
 }
 

@@ -335,7 +335,7 @@ public:
 	// ----- Other
 	
 	UFUNCTION(BlueprintCallable)
-	virtual void Die(int32 NumModulesToSkip = 1);
+	virtual void Die(int32 NumModulesToSkip = 0);
 	
 	// ----- Others ----- \\
 	
