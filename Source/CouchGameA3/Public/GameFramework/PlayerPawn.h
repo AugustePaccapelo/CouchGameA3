@@ -330,11 +330,12 @@ public:
 	virtual void RespawnMovements(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
 	virtual void FinishRespawn();
+	virtual bool CanPointBeUsedForRespawn(FRailModulePoint* Point);
 	
 	// ----- Other
 	
 	UFUNCTION(BlueprintCallable)
-	virtual void Die();
+	virtual void Die(int32 NumModulesToSkip = 1);
 	
 	// ----- Others ----- \\
 	

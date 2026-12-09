@@ -3,12 +3,14 @@
 
 #include "GameFramework/PlayerPawn.h"
 
+#include "ScreenPass.h"
 #include "Components/SplineComponent.h"
 #include "CouchGameA3/UI/Crosshair.h"
 #include "..\Rails/RailSectionSubsystem.h"
 #include "Backend/CouchUtilities.h"
 #include "Backend/Subsystem/EffectSubsystem.h"
 #include "Backend/LobbySubsystem.h"
+#include "Chaos/DebugDrawCommand.h"
 #include "Components/SplineMeshComponent.h"
 
 // ----- Events ----- \\
@@ -727,7 +729,7 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	{
 		COUCH_LOG_WARNING("Die form handle jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
-		Die();
+		Die(2);
 	}
 }
 
@@ -758,7 +760,7 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	{
 		COUCH_LOG_WARNING("Die from handle side jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
-		Die();
+		Die(2);
 	}
 }
 
@@ -771,8 +773,8 @@ void APlayerPawn::FloatingMovement(float DeltaTime)
 	CHECK_PTR(CurrentRailStartPoint->NextPoint);
 	CHECK_PTR(CurrentRailStartPoint->NextPoint->SectionOwner);
 	
-	FVector StartWorldPos = CurrentRailStartPoint->PointPosition + CurrentRailStartPoint->SectionOwner->GetActorLocation();
-	FVector EndWorldPos = CurrentRailStartPoint->NextPoint->PointPosition + CurrentRailStartPoint->NextPoint->SectionOwner->GetActorLocation();
+	FVector StartWorldPos = CurrentRailStartPoint->GetWorldPosition();
+	FVector EndWorldPos = CurrentRailStartPoint->NextPoint->GetWorldPosition();
 	
 	FVector StartToEnd = EndWorldPos - StartWorldPos;
 	FVector DirStartToEnd = StartToEnd.GetSafeNormal();
@@ -1043,9 +1045,28 @@ void APlayerPawn::FinishRespawn()
 	}
 }
 
+bool APlayerPawn::CanPointBeUsedForRespawn(FRailModulePoint* Point)
+{
+	for (int i = 0; i < PlayerSettings->RespawnParameters.MaxNumberOfEmptyModules; ++i)
+	{
+		CHECK_PTR(Point, false)
+		
+		// If there is at least 1 connection
+		if (!Point->GetConnectionsAsArray({}, false).IsEmpty())
+		{
+			// Don't change
+			return true;
+		}
+		
+		Point = Point->NextPoint;
+	}
+	
+	return false;
+}
+
 // ----- Other
 
-void APlayerPawn::Die()
+void APlayerPawn::Die(int32 NumModulesToSkip)
 {
 	CHECK_PTR(CurrentRailStartPoint);
 	CHECK_PTR(CurrentRailStartPoint->NextPoint);
@@ -1065,7 +1086,32 @@ void APlayerPawn::Die()
 
 	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnParameters.RespawnDelay);
 	
-	SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
+	// Check if there is too much void in front
+	FRailModulePoint* RespawnPoint = CurrentRailStartPoint;
+	
+	for (int i = 0; i < NumModulesToSkip; ++i)
+	{
+		CHECK_PTR(RespawnPoint)
+		
+		RespawnPoint = RespawnPoint->NextPoint;
+	}
+	
+	TArray<FRailModulePoint*> PointsToTest = {
+		RespawnPoint,
+		RespawnPoint->RightPoint,
+		RespawnPoint->LeftPoint
+	};
+	
+	for (FRailModulePoint* Point : PointsToTest)
+	{
+		if (Point && CanPointBeUsedForRespawn(Point))
+		{
+			RespawnPoint = Point;
+			break;
+		}
+	}
+	
+	SetupRailPoints(RespawnPoint, ChoosenDirection);
 	
 	CHECK_PTR(EffectSubsystem)
 
