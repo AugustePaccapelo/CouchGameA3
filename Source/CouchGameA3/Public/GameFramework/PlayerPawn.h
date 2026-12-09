@@ -42,8 +42,30 @@ public:
 
 	// ---------- DELEGATES ---------- \\
 	
-	UPROPERTY(BlueprintAssignable)
+	UPROPERTY(BlueprintAssignable, Category = "Events")
 	FOnInvicibilityChange OnInvicibilityChange;
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnJump();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnLand();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStartAccelerate();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStopAccelerate();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStartDecelerate();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStopDecelerate();
+	
+	UPROPERTY(BlueprintReadWrite)
+	bool bWasAccelerating = false;
+	UPROPERTY(BlueprintReadWrite)
+	bool bHasTriggeredAcceleration = false;
+	UPROPERTY(BlueprintReadWrite)
+	bool bWasDecelerating = false;
+	UPROPERTY(BlueprintReadWrite)
+	bool bHasTriggeredDeceleration = false;
 	
 	// ---------- VARIABLES ---------- \\
 	
@@ -57,6 +79,10 @@ public:
 	FTimerHandle FinishRespawnTimerHandle;
 	
 	// ----- Physics ----- \\
+	
+	// Used to trigger effects
+	UPROPERTY(BlueprintReadWrite)
+	float SpeedBeforeAcceleration;
 	
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentSpeed;
@@ -140,7 +166,7 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentTimeOverModule;
 	UPROPERTY(BlueprintReadWrite)
-	float bIsFloating = false;
+	bool bIsFloating = false;
 	
 	// ----- Jump
 	
@@ -293,11 +319,6 @@ public:
 	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, float& EndJumpY);
 	UFUNCTION(BlueprintCallable)
 	virtual void InitSideJump();
-	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
-	void CEOnJump();
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
-	void CEOnLand();
 	
 	// ----- Respawn
 	
