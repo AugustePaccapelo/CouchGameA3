@@ -12,7 +12,7 @@ class UShootablePrimaryDataAsset;
 struct FShootableAsset;
 
 UCLASS( Blueprintable, ClassGroup=(Custom), meta=(BlueprintSpawnableComponent) )
-class COUCHGAMEA3_API USpawnerShootable : public UBoxComponent
+class COUCHGAMEA3_API USpawnerShootable : public UStaticMeshComponent
 {
 	GENERATED_BODY()
 

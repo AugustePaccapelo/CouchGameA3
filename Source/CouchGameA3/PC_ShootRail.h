@@ -8,6 +8,7 @@
 #include "GameFramework/PlayerController.h"
 #include "PC_ShootRail.generated.h"
 
+class APlayerPawn;
 class UPlayerVariablesPrimaryDataAsset;
 
 USTRUCT(BlueprintType)
@@ -78,6 +79,9 @@ public :
 	
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	TObjectPtr<UMaterialInstanceDynamic> PlayerMaterial;
+	
+	UPROPERTY(BlueprintReadWrite, EditAnywhere)
+	TObjectPtr<APlayerPawn> MyPlayerPawn;
 	
 	// ---------- DELEGATES ---------- \\
 	
