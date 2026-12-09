@@ -432,15 +432,6 @@ void APlayerPawn::TriggerCollisionEffect(APlayerPawn* OtherPlayer)
 {
 	CHECK_PTR_UOBJECT(EffectSubsystem)
 	
-	/*
-	FVector EffectLocation = (GetActorLocation() + OtherPlayer->GetActorLocation()) / 2.0f;
-	
-	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, EffectLocation, FVector(1), 
-		FRotator::ZeroRotator, PlayerId);
-	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionSecondary, EffectLocation, FVector(1), 
-		FRotator::ZeroRotator, OtherPlayer->PlayerId);
-	*/
-	
 	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, FVector(0), FVector(1), 
 		FRotator::ZeroRotator, PlayerId, RootComponent);
 	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionSecondary, FVector(0), FVector(1), 
@@ -985,7 +976,6 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 
 void APlayerPawn::InitSideJump()
 {
-	//ThisSideJumpCollisions.Empty();
 	StartHeight = GetActorLocation().Z;
 	CurrentJumpTimer = 0;
 	CurrentPlayerState = EPlayerState::SideJumping;

@@ -63,9 +63,11 @@ enum class EEffects : uint8
 	PlayerDie, // PlayerPawn.cpp => Die
 	PlayerCollisionPrimary, // PlayerPawn.cpp => TriggerCollisionEffect
 	Puddle, // Cut
-	Accelerate, // TODO
-	Decelerate, // TODO
+	Accelerate, // PlayerPawn.cpp => ApplyAcceleration
+	Decelerate, // PlayerPawn.cpp => ApplyDeceleration
 	PlayerCollisionSecondary, // PlayerPawn.cpp => TriggerCollisionEffect
+	PlayerGainScore, // APC_ShootRail.cpp => UpdateScore
+	PlayerLooseScore, // APC_ShootRail.cpp => UpdateScore
 };
 
 USTRUCT(BlueprintType)
