@@ -18,6 +18,11 @@ void APlayerPawn::CEOnJump_Implementation()
 	
 }
 
+void APlayerPawn::CEOnSideJump_Implementation()
+{
+	
+}
+
 void APlayerPawn::CEOnLand_Implementation()
 {
 	
