@@ -48,6 +48,8 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
 	void CEOnJump();
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnSideJump();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
 	void CEOnLand();
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
 	void CEOnStartAccelerate();
