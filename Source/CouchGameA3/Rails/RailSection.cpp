@@ -39,7 +39,7 @@ TArray<ERailNodeConnection> FRailModulePoint::GetConnectionsAsArray(TArray<ERail
 		for (int i = 0; i < NumEnumValues; ++i)
 		{
 			ERailNodeConnection Connection = static_cast<ERailNodeConnection>(1 << i);
-			if (!Filter.Contains(Connection))
+			if (DoesConnectionsInclude(Connection) && !Filter.Contains(Connection))
 			{
 				Result.Add(Connection);
 			}
@@ -128,11 +128,14 @@ void ARailSection::FetchDevSettings()
 	MaxNumModules = LoadedSettings->MaxNumberOfModules;
 	
 	RailMesh = LoadedSettings->RailMesh.LoadSynchronous();
+	StartRailMesh = LoadedSettings->StartRailMesh.LoadSynchronous();
 	MeshLength = LoadedSettings->RailMeshLength;
 	RailMeshAxis = LoadedSettings->RailMeshAxis;
 	WallMesh = LoadedSettings->WallMesh.LoadSynchronous();
 	RailChannel = LoadedSettings->RailChannel;
 	RailWallChannel = LoadedSettings->RailWallChannel;
+	
+	StartRailOffset = LoadedSettings->StartRailsOffset;
 }
 
 void ARailSection::GiveSectionData(FSection NewSection)
@@ -154,11 +157,38 @@ void ARailSection::UpdateSectionData()
 		int NumRailData = ModuleData.Points.Num();
 		FRailModule& Module = Modules[ModuleIndex];
 		int NumRailInstance = Module.Points.Num();
+		Module.StartRails.Empty();
+		Module.EndRails.Empty();
 		
 		for (int RailIndex = 0; RailIndex < NumRailData && RailIndex < NumRailInstance; ++RailIndex)
 		{
-			Module.Points[RailIndex].Connections = ModuleData.Points[RailIndex].Connections;
-			Module.Points[RailIndex].RailIndex = RailIndex;
+			FRailModulePoint& Point = Module.Points[RailIndex];
+			Point.Connections = ModuleData.Points[RailIndex].Connections;
+			Point.RailIndex = RailIndex;
+			
+			if (Point.Connections != 0)
+			{
+				Module.StartRails.AddUnique(RailIndex);
+			}
+			
+			TArray<ERailNodeConnection> Filter = {
+				ERailNodeConnection::Front,
+				ERailNodeConnection::Left,
+				ERailNodeConnection::Right
+			};
+			TArray<ERailNodeConnection> ConnectionResult = Point.GetConnectionsAsArray(Filter, true);
+					
+			for (ERailNodeConnection Connection : ConnectionResult)
+			{
+				int NewRailIndex = RailsIndexChanges[Connection].RailIndexChange + RailIndex;
+				
+				if (NewRailIndex < 0 || NewRailIndex >= NumRails)
+				{
+					continue;
+				}
+
+				Module.EndRails.AddUnique(NewRailIndex);
+			}
 		}
 	}
 }
@@ -222,7 +252,13 @@ void ARailSection::ConnectModules(ARailSection* RailSection)
 		}
 	}
 	
+	RailSection->GivePreviousRailSection(this);
 	GiveNextRailSection(RailSection);
+	
+	if (!bIsFirstModuleStartBuild)
+	{
+		BuildStartRailsOfModule(0);
+	}
 }
 
 void ARailSection::PrepareArrays()
@@ -607,6 +643,80 @@ void ARailSection::BuildSplineMeshes()
     }
 }
 
+void ARailSection::BuildStartRails()
+{
+	bIsFirstModuleStartBuild = false;
+	
+	for (int i = 0; i < NumModules; ++i)
+	{
+		BuildStartRailsOfModule(i);
+	}
+}
+
+void ARailSection::BuildStartRailsOfModule(int32 ModuleIndex)
+{
+	CHECK_PTR_UOBJECT(StartRailMesh)
+	
+	if (ModuleIndex == 0)
+	{
+		if (!IsValid(PreviousRailSection))
+		{
+			return;
+		}
+		
+		bIsFirstModuleStartBuild = true;
+	}
+	
+	FRailModule& ModuleBefore = ModuleIndex == 0 ? 
+		PreviousRailSection->Modules.Last() : Modules[ModuleIndex-1]; 
+	
+	for (int RailIndex = 0; RailIndex < NumRails; ++RailIndex)
+	{
+		if (!Modules[ModuleIndex].StartRails.Contains(RailIndex))
+		{
+			continue;
+		}
+		if (ModuleBefore.EndRails.Contains(RailIndex))
+		{
+			continue;
+		}
+		
+		TArray<ERailNodeConnection> Connections = Modules[ModuleIndex].Points[RailIndex].GetConnectionsAsArray({}, false);
+		
+		USplineComponent* FirstSpline = Modules[ModuleIndex].Points[RailIndex].Splines[Connections[0]];
+		
+		//UStaticMeshComponent* NewMesh = NewObject<UStaticMeshComponent>(this);
+		USplineMeshComponent* NewMesh = NewObject<USplineMeshComponent>(this);
+		
+		if (!NewMesh)
+		{
+			continue;
+		}
+		
+		NewMesh->SetupAttachment(SplinesMeshContainer);
+		NewMesh->SetMobility(EComponentMobility::Movable);
+		NewMesh->SetStaticMesh(StartRailMesh);
+		NewMesh->UpdateMesh();
+		
+		NewMesh->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+		NewMesh->SetCollisionObjectType(RailChannel);
+		NewMesh->SetCollisionResponseToAllChannels(ECR_Ignore);
+		NewMesh->SetCollisionResponseToChannel(ECC_Pawn, ECR_Overlap);
+		NewMesh->SetGenerateOverlapEvents(true);
+		
+		AddInstanceComponent(NewMesh);
+		NewMesh->RegisterComponent();
+		
+		RegisterSplineMesh(NewMesh, FirstSpline);
+		
+		FVector MeshPos = GetLocalPositionForIndex(ModuleIndex, RailIndex);
+		NewMesh->SetRelativeLocation(MeshPos + StartRailOffset);
+		
+		//StartRailsMesh.Add(NewMesh);
+		SplinesMeshs.Add(NewMesh);
+	}
+}
+
 void ARailSection::RegisterSplineMesh(USplineMeshComponent* SplineMesh, USplineComponent* Spline)
 {
 	MeshToSplines.Add(SplineMesh, Spline);
@@ -745,6 +855,11 @@ void ARailSection::GiveNextRailSection(ARailSection* RailSection)
 	NextRailSection = RailSection;
 }
 
+void ARailSection::GivePreviousRailSection(ARailSection* RailSection)
+{
+	PreviousRailSection = RailSection;
+}
+
 TArray<FRailModulePoint*> ARailSection::GetModulePoints(int ModuleIndex)
 {
 	TArray<FRailModulePoint*> ResultPoints;
@@ -773,6 +888,7 @@ void ARailSection::SetupSection()
 	SetPointsPositions();
 	CreateSplines();
 	BuildSplineMeshes();
+	BuildStartRails();
 	CreateObjects();
 }
 

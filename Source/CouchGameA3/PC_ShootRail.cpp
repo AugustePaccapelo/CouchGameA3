@@ -24,10 +24,33 @@ void APC_ShootRail::BeginPlay()
 
 FHitResult APC_ShootRail::CalculateLineTrace()
 {
-	USceneCaptureComponent2D* Camera = GetWorld()->GetSubsystem<USplitCameraSubsystem>()->SceneCapts[GetWorld()->GetSubsystem<USplitCameraSubsystem>()->PlayersToCamera[GetLocalPlayer()->GetControllerId()]];
 	FHitResult Hit;
-	FVector2D ViewportGeo = UWidgetLayoutLibrary::GetViewportWidgetGeometry(GetWorld()).GetLocalSize();
 	
+	CHECK_WORLD(Hit)
+	
+	USplitCameraSubsystem* SplitCameraSubsystem = GetWorld()->GetSubsystem<USplitCameraSubsystem>();
+	CHECK_PTR_UOBJECT(SplitCameraSubsystem, Hit)
+	ULocalPlayer* LocalPlayer = GetLocalPlayer();
+	CHECK_PTR_UOBJECT(LocalPlayer, Hit)
+	int32 ControllerId = LocalPlayer->GetControllerId();
+	
+	if (!SplitCameraSubsystem->PlayersToCamera.Contains(ControllerId))
+	{
+		COUCH_LOG_ERROR("Split sub sys PlayersToCamera don't contain ControllerId", true)
+		return Hit;
+	}
+	
+	int32 CameraId = SplitCameraSubsystem->PlayersToCamera[ControllerId];
+	if (!SplitCameraSubsystem->SceneCapts.IsValidIndex(CameraId))
+	{
+		COUCH_LOG_ERROR("Split sub sys SceneCapts don't contain CameraId", true)
+		return Hit;
+	}
+	
+	USceneCaptureComponent2D* Camera = SplitCameraSubsystem->SceneCapts[CameraId];
+	CHECK_PTR(Camera, Hit)
+	
+	FVector2D ViewportGeo = UWidgetLayoutLibrary::GetViewportWidgetGeometry(GetWorld()).GetLocalSize();
 	FVector2D CursorScreenPos = FVector2D(0,0);
 	FVector2D CursorScreenPosNorm = FVector2D(0,0);
 	FVector Start = FVector(0,0,0);

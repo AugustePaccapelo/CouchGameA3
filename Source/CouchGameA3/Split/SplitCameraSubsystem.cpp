@@ -24,7 +24,8 @@ void USplitCameraSubsystem::PlaceScreenOnSplit(FSplitInfo SplitInfo)
 			if (RenderTargets[i])
 			{
 				RenderTargets[i]->ResizeTarget(NewSize.X, NewSize.Y);
-				SceneCapts[i]->FOVAngle = CameraParameters.FOVParameters[OldNbRailPerScreen[i]];
+				//SceneCapts[i]->FOVAngle = CameraParameters.FOVParameters[OldNbRailPerScreen[i]];
+				SceneCapts[i]->FirstPersonFieldOfView = CameraParameters.FOVParameters[OldNbRailPerScreen[i]];
 				//Deuxième version fonctionelle mais jsp qui est mieux
 				//EPixelFormat PixelFormat = RenderTargets[i]->GetFormat();
 				//RenderTargets[i]->InitCustomFormat(NewSize.X, NewSize.Y, PixelFormat, false);

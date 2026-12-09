@@ -18,7 +18,6 @@ void AGameCameraPawn::BeginPlay()
 {
 	Super::BeginPlay();
 	GetGameInstance()->GetSubsystem<UCameraSubsystem>()->RegisterNewCamera(this);
-	
 }
 
 void AGameCameraPawn::UpdatePhaseSpeed(int32 NewPhase)

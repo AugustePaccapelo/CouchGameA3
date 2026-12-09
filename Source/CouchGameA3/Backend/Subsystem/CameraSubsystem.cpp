@@ -5,7 +5,6 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameCameraPawn.h"
 
-
 void UCameraSubsystem::RegisterNewCamera(AGameCameraPawn* Camera)
 {
 	CameraPawns.Add(Camera);

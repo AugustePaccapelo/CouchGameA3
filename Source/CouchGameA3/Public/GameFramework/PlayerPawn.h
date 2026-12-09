@@ -28,8 +28,7 @@ enum class EPlayerState : uint8
 	Normal,
 	NormalJumping,
 	SideJumping,
-	Dead,
-	Respawning
+	Dead
 };
 
 DECLARE_DYNAMIC_MULTICAST_DELEGATE_OneParam(FOnInvicibilityChange, bool, bNewState);
@@ -173,6 +172,8 @@ public:
 	bool bIsIntangible;
 	UPROPERTY(BlueprintReadWrite, EditAnywhere)
 	FVector FootsPositionOffset;
+	UPROPERTY(BlueprintReadWrite)
+	bool bIsRespawning;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -238,6 +239,9 @@ public:
 	virtual void HandleSideJumpCollision(APlayerPawn* OtherPlayer);
 	
 	UFUNCTION(BlueprintCallable)
+	virtual void TriggerCollisionEffect(APlayerPawn* OtherPlayer);
+	
+	UFUNCTION(BlueprintCallable)
 	virtual bool CanCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
 	UFUNCTION(BlueprintCallable)
 	virtual void RegisterCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer);
@@ -260,7 +264,7 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void InputDirectionUpdate(float horizontalInput, float verticalInput);
 	UFUNCTION(BlueprintCallable)
-	virtual void JumpInput();
+	virtual bool JumpInput();
 	
 	// ----- States ----- \\
 	
@@ -289,6 +293,11 @@ public:
 	static bool CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnection Direction, float& EndJumpY);
 	UFUNCTION(BlueprintCallable)
 	virtual void InitSideJump();
+	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
+	void CEOnJump();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
+	void CEOnLand();
 	
 	// ----- Respawn
 	

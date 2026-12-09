@@ -53,7 +53,7 @@ void APlayerPawn::BeginPlay()
 void APlayerPawn::Tick(float DeltaTime)
 {
 	Super::Tick(DeltaTime);
-
+	
 	switch (CurrentPlayerState)
 	{
 	case EPlayerState::Dead:
@@ -64,9 +64,6 @@ void APlayerPawn::Tick(float DeltaTime)
 		break;
 	case EPlayerState::NormalJumping:
 		HandleJump(DeltaTime);
-		break;
-	case EPlayerState::Respawning:
-		RespawnMovements(DeltaTime);
 		break;
 	case EPlayerState::Normal:
 		HandlePhysicNormalMovement(DeltaTime);
@@ -123,6 +120,12 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 
 void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)
 {
+	if (bIsFloating)
+	{
+		FloatingMovement(DeltaTime);
+		return;
+	}
+	
 	if (!ComputeGameZone(DeltaTime))
 	{
 		ApplyBaseForces(DeltaTime);
@@ -145,7 +148,13 @@ void APlayerPawn::SetPhaseSpeed(int32 Phase)
 
 void APlayerPawn::ApplySpeed(float DeltaTime, float Speed)
 {
-	CHECK_PTR_UOBJECT(CurrentRailSpline)
+	if (!IsValid(CurrentRailSpline))
+	{
+		COUCH_LOG_WARNING("Tried to apply speed whitouth spline, calling die", SHOW_PAWN_DIES)
+		Die();
+		return;
+	}
+	//CHECK_PTR_UOBJECT(CurrentRailSpline)
 
 	FVector Direction = CurrentRailSpline->FindDirectionClosestToWorldLocation(
 		GetActorLocation(), ESplineCoordinateSpace::World);
@@ -314,6 +323,20 @@ void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 	
 	CurrentSpeed = MySpeed;
 	OtherPlayer->CurrentSpeed = OtherSpeed;
+	
+	TriggerCollisionEffect(OtherPlayer);
+}
+
+void APlayerPawn::TriggerCollisionEffect(APlayerPawn* OtherPlayer)
+{
+	CHECK_PTR_UOBJECT(EffectSubsystem)
+	
+	FVector EffectLocation = (GetActorLocation() + OtherPlayer->GetActorLocation()) / 2.0f;
+	
+	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, EffectLocation, FVector(1), 
+		FRotator::ZeroRotator, PlayerId);
+	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionSecondary, EffectLocation, FVector(1), 
+		FRotator::ZeroRotator, OtherPlayer->PlayerId);
 }
 
 bool APlayerPawn::CanCollideWithPlayer(APlayerPawn* OtherPlayer)
@@ -345,18 +368,7 @@ void APlayerPawn::HandleVerticalCollision(APlayerPawn* OtherPlayer)
 {
 	CHECK_PTR_UOBJECT(OtherPlayer);
 	
-	float Differential = SpeedBeforeCollision - OtherPlayer->SpeedBeforeCollision;
-	
-	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y < 0)
-	{
-		if (FMath::Abs(Differential) >= PlayerSettings->MovementParameters.MinDeathSpeedDifferential)
-		{
-			COUCH_LOG_WARNING("Kill both players form vertical collision", SHOW_PAWN_DIES);
-			OtherPlayer->Die();
-			Die();
-		}
-	}
-	else
+	if (CurrentInput.Y * OtherPlayer->CurrentInput.Y >= 0)
 	{
 		float MyRelativeSpeed = CurrentSpeed - CurrentPhaseSpeed;
 		float OtherRelativeSpeed = OtherPlayer->CurrentSpeed - OtherPlayer->CurrentPhaseSpeed;
@@ -418,8 +430,8 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 		return;
 	}
 	
-	bool bMakeOtherJump = CurrentPlayerState == EPlayerState::SideJumping && (OtherPlayer->CurrentPlayerState == EPlayerState::Normal || OtherPlayer->CurrentPlayerState == EPlayerState::Respawning);
-	bool bMakeMeJump = OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping && (CurrentPlayerState == EPlayerState::Normal || OtherPlayer->CurrentPlayerState == EPlayerState::Respawning);
+	bool bMakeOtherJump = CurrentPlayerState == EPlayerState::SideJumping && (OtherPlayer->CurrentPlayerState == EPlayerState::Normal);
+	bool bMakeMeJump = OtherPlayer->CurrentPlayerState == EPlayerState::SideJumping && (CurrentPlayerState == EPlayerState::Normal);
 	
 	bool IsOtherOnRight = OtherPlayer->GetActorLocation().Y > GetActorLocation().Y;
 	
@@ -439,6 +451,8 @@ void APlayerPawn::HandleSideJumpCollision(APlayerPawn* OtherPlayer)
 		COUCH_LOG_WARNING("Make me jump", SHOW_PAWN_JUMPS);
 		InitSideJump();
 	}
+	
+	TriggerCollisionEffect(OtherPlayer);
 }
 
 bool APlayerPawn::CanCollideSideJumpWithPlayer(APlayerPawn* OtherPlayer)
@@ -499,6 +513,7 @@ void APlayerPawn::SetBaseVariables()
 	ChoosenDirection = ERailNodeConnection::Front;
 	canJump = true;
 	CurrentTimeOverModule = 0.0f;
+	bIsRespawning = false;
 	
 	PC = dynamic_cast<APC_ShootRail*>(GetController());
 	CHECK_PTR_UOBJECT(PC)
@@ -565,27 +580,27 @@ void APlayerPawn::InputDirectionUpdate(float horizontalInput, float verticalInpu
 	}
 }
 
-void APlayerPawn::JumpInput()
+bool APlayerPawn::JumpInput()
 {
 	if (CurrentDirection != ERailNodeConnection::Front && CurrentDirection != ERailNodeConnection::HalfForward
 		&& CurrentDirection != ERailNodeConnection::SmallForward)
 	{
-		return;
+		return true;
 	}
 
-	if (canJump && (CurrentPlayerState == EPlayerState::Normal || CurrentPlayerState == EPlayerState::Respawning))
+	if ((CurrentPlayerState == EPlayerState::Normal))
 	{
 		switch (ChoosenDirection)
 		{
 		case ERailNodeConnection::Left:
 		case ERailNodeConnection::Right:
-			CanSideJump(ChoosenDirection, false);
-			break;
+			return CanSideJump(ChoosenDirection, false);
 		default:
-			CanForwardJump();
-			break;
+			return CanForwardJump();
 		}
 	}
+	
+	return false;
 }
 
 // ----- States ----- \\
@@ -612,10 +627,8 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	if (Height < StartHeight - PosOffset.Z - PlayerSettings->JumpParameters.JumpHeightDeath)
 	{
 		COUCH_LOG_WARNING("Die form handle jump, height is too low", SHOW_PAWN_DIES);
+		CEOnLand();
 		Die();
-		CHECK_PTR(CurrentRailStartPoint);
-		CHECK_PTR(CurrentRailStartPoint->NextPoint);
-		SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
 	}
 }
 
@@ -645,10 +658,8 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	if (Height < StartHeight - PosOffset.Z - PlayerSettings->JumpParameters.JumpHeightDeath)
 	{
 		COUCH_LOG_WARNING("Die from handle side jump, height is too low", SHOW_PAWN_DIES);
+		CEOnLand();
 		Die();
-		CHECK_PTR(CurrentRailStartPoint);
-		CHECK_PTR(CurrentRailStartPoint->NextPoint);
-		SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
 	}
 }
 
@@ -716,7 +727,7 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 {
 	if (!RailPoint)
 	{
-		COUCH_LOG_WARNING("RailPoint is null, calling Die", SHOW_PAWN_WARNINGS);
+		COUCH_LOG_WARNING("RailPoint is null, calling Die", SHOW_PAWN_DIES);
 		Die();
 		return;
 	}
@@ -752,10 +763,21 @@ void APlayerPawn::SetupRailPoints(FRailModulePoint* RailPoint, ERailNodeConnecti
 	else
 	{
 		COUCH_LOG_WARNING("Spline null", SHOW_PAWN_SETUP_POINT);
-		if (CurrentPlayerState == EPlayerState::Normal)
+		//if (CurrentPlayerState != EPlayerState::Dead)
+		//if (!bIsFloating) // Can have infinite loop
+		//if (CurrentPlayerState != EPlayerState::Dead || !bIsFloating) // Can have infinite loop
+		//if (!bIsRespawning) // Infinite loop
+		if (CurrentPlayerState != EPlayerState::Dead)
 		{
-			COUCH_LOG_WARNING("Rail spline is null & state is normal, calling die", SHOW_PAWN_WARNINGS);
-			Die();
+			if (bIsRespawning)
+			{
+				bIsFloating = true;
+			}
+			else
+			{
+				COUCH_LOG_WARNING("Spline null & not dead, colling die", SHOW_PAWN_DIES);
+				Die();
+			}
 			return;
 		}
 	}
@@ -780,6 +802,8 @@ bool APlayerPawn::CanForwardJump()
 	CurrentJumpTimer = 0;
 	CurrentPlayerState = EPlayerState::NormalJumping;
 
+	CEOnJump();
+	
 	CHECK_PTR(EffectSubsystem, true)
 
 	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset, FVector(1),
@@ -790,7 +814,7 @@ bool APlayerPawn::CanForwardJump()
 
 bool APlayerPawn::CanSideJump(ERailNodeConnection jumpDirection, bool forcedMovement)
 {
-	if (CurrentPlayerState != EPlayerState::Normal && CurrentPlayerState != EPlayerState::Respawning) return false;
+	if (CurrentPlayerState != EPlayerState::Normal) return false;
 	
 	bool bJump = CanSideJumpOnPoint(*CurrentRailStartPoint, jumpDirection, JumpYTarget);
 	
@@ -857,11 +881,23 @@ void APlayerPawn::InitSideJump()
 	StartHeight = GetActorLocation().Z;
 	CurrentJumpTimer = 0;
 	CurrentPlayerState = EPlayerState::SideJumping;
-		
+	
+	CEOnJump();
+	
 	CHECK_PTR(EffectSubsystem)
 
 	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset, 
 		FVector(1), FRotator::ZeroRotator, PlayerId);
+}
+
+void APlayerPawn::CEOnJump_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnLand_Implementation()
+{
+	
 }
 
 // ----- Respawn
@@ -873,7 +909,8 @@ void APlayerPawn::RespawnPlayer()
 	SetActorEnableCollision(true);
 	SetActorHiddenInGame(false);
 
-	CurrentPlayerState = EPlayerState::Respawning;
+	bIsRespawning = true;
+	CurrentPlayerState = EPlayerState::Normal;
 
 	if (ResetTimerHandle.IsValid())
 	{
@@ -908,14 +945,8 @@ void APlayerPawn::FinishRespawn()
 	{
 		SetInvincibility(false);
 		
-		// Problem with the architecture of the sate machine : 
-		// When we are respawning we can jump, but jump is a sate
-		// In case we are finishing the respawn but jumping, don't change the state
-		// It will be changed when landing
-		if (CurrentPlayerState == EPlayerState::Respawning)
-		{
-			CurrentPlayerState = EPlayerState::Normal;
-		}
+		bIsRespawning = false;
+		//CurrentPlayerState = EPlayerState::Normal;
 	}
 	// Else we are probably still floating, so delay the respawn
 	else
@@ -1000,7 +1031,11 @@ void APlayerPawn::RailHit(USplineMeshComponent* SplineMesh)
 	
 	CurrentPlayerState = EPlayerState::Normal;
 	
+	CurrentSpeed = CurrentPhaseSpeed;
+	
 	ClearJumpRegister();
+	
+	CEOnLand();
 	
 	COUCH_LOG_WARNING("Call setup from rail hit", SHOW_PAWN_WARNINGS);
 	SetupRailPoints(LandingRailModulePoint, Direction);
