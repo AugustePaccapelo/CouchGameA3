@@ -11,6 +11,43 @@
 #include "Backend/LobbySubsystem.h"
 #include "Components/SplineMeshComponent.h"
 
+// ----- Events ----- \\
+
+void APlayerPawn::CEOnJump_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnSideJump_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnLand_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnStartAccelerate_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnStopAccelerate_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnStartDecelerate_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnStopDecelerate_Implementation()
+{
+	
+}
+
 // ----- Built-in ----- \\
 
 APlayerPawn::APlayerPawn()
@@ -194,13 +231,35 @@ void APlayerPawn::ApplyBaseForces(float DeltaTime)
 	{
 		ApplyDampening(DeltaTime);
 	}
-	else if (InputDirection.Y > 0)
+	
+	if (InputDirection.Y > 0)
 	{
 		ApplyAcceleration(DeltaTime);
 	}
 	else
 	{
+		if (bHasTriggeredAcceleration)
+		{
+			CEOnStopAccelerate();
+		}
+		
+		bWasAccelerating = false;
+		bHasTriggeredAcceleration = false;
+	}
+	
+	if (InputDirection.Y < 0)
+	{
 		ApplyDeceleration(DeltaTime);
+	}
+	else
+	{
+		if (bHasTriggeredDeceleration)
+		{
+			CEOnStopDecelerate();
+		}
+		
+		bWasDecelerating = false;
+		bHasTriggeredDeceleration = false;
 	}
 }
 
@@ -235,20 +294,62 @@ void APlayerPawn::ApplyAcceleration(float DeltaTime)
 {
 	if (CurrentSpeed > CurrentPhaseSpeed * PlayerSettings->MovementParameters.ForwardSpeedMultiplicator)
 	{
+		bWasAccelerating = false;
 		return;
 	}
 	
 	CurrentSpeed += PlayerSettings->MovementParameters.Acceleration * DeltaTime;
+	
+	if (!bWasAccelerating)
+	{
+		bWasAccelerating = true;
+		SpeedBeforeAcceleration = CurrentSpeed;
+	}
+	else
+	{
+		if (!bHasTriggeredAcceleration && CurrentSpeed - SpeedBeforeAcceleration >= PlayerSettings->MovementParameters.SpeedChangeToTriggerAcceleration)
+		{
+			bHasTriggeredAcceleration = true;
+			
+			CEOnStartAccelerate();
+			
+			CHECK_PTR_UOBJECT(EffectSubsystem)
+			
+			EffectSubsystem->TriggerEffect(EEffects::Accelerate, GetActorLocation(), FVector(1), 
+				GetActorRotation(), PlayerId);
+		}
+	}
 }
 
 void APlayerPawn::ApplyDeceleration(float DeltaTime)
 {
 	if (CurrentSpeed < CurrentPhaseSpeed * PlayerSettings->MovementParameters.BackwardSpeedMultiplicator)
 	{
+		bWasDecelerating = false;
 		return;
 	}
 	
 	CurrentSpeed -= PlayerSettings->MovementParameters.Deceleration * DeltaTime;
+	
+	if (!bWasDecelerating)
+	{
+		bWasDecelerating = true;
+		SpeedBeforeAcceleration = CurrentSpeed;
+	}
+	else
+	{
+		if (!bHasTriggeredDeceleration && SpeedBeforeAcceleration - CurrentSpeed >= PlayerSettings->MovementParameters.SpeedChangeToTriggerDeceleration)
+		{
+			bHasTriggeredDeceleration = true;
+			
+			CEOnStartDecelerate();
+			
+			CHECK_PTR_UOBJECT(EffectSubsystem)
+			
+			EffectSubsystem->TriggerEffect(EEffects::Decelerate, GetActorLocation(), FVector(1), 
+				GetActorRotation(), PlayerId);
+		}
+	}
 }
 
 bool APlayerPawn::ComputeGameZone(float DeltaTime)
@@ -331,12 +432,19 @@ void APlayerPawn::TriggerCollisionEffect(APlayerPawn* OtherPlayer)
 {
 	CHECK_PTR_UOBJECT(EffectSubsystem)
 	
+	/*
 	FVector EffectLocation = (GetActorLocation() + OtherPlayer->GetActorLocation()) / 2.0f;
 	
 	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, EffectLocation, FVector(1), 
 		FRotator::ZeroRotator, PlayerId);
 	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionSecondary, EffectLocation, FVector(1), 
 		FRotator::ZeroRotator, OtherPlayer->PlayerId);
+	*/
+	
+	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, FVector(0), FVector(1), 
+		FRotator::ZeroRotator, PlayerId, RootComponent);
+	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionSecondary, FVector(0), FVector(1), 
+		FRotator::ZeroRotator, OtherPlayer->PlayerId, OtherPlayer->RootComponent);
 }
 
 bool APlayerPawn::CanCollideWithPlayer(APlayerPawn* OtherPlayer)
@@ -888,16 +996,6 @@ void APlayerPawn::InitSideJump()
 
 	EffectSubsystem->TriggerEffect(EEffects::JumpStart, GetActorLocation() + FootsPositionOffset, 
 		FVector(1), FRotator::ZeroRotator, PlayerId);
-}
-
-void APlayerPawn::CEOnJump_Implementation()
-{
-	
-}
-
-void APlayerPawn::CEOnLand_Implementation()
-{
-	
 }
 
 // ----- Respawn

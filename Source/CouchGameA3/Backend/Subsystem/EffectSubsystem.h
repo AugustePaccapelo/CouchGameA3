@@ -61,11 +61,11 @@ enum class EEffects : uint8
 	PlayerGotHit, // PlayerPawn.cpp => BehaviorOnHit_Implementation
 	PlayerHitPlayer, // PlayerPawn.cpp => BehaviorOnHit_Implementation
 	PlayerDie, // PlayerPawn.cpp => Die
-	PlayerCollisionPrimary, // TODO
-	Puddle, // TODO
+	PlayerCollisionPrimary, // PlayerPawn.cpp => TriggerCollisionEffect
+	Puddle, // Cut
 	Accelerate, // TODO
 	Decelerate, // TODO
-	PlayerCollisionSecondary,
+	PlayerCollisionSecondary, // PlayerPawn.cpp => TriggerCollisionEffect
 };
 
 USTRUCT(BlueprintType)
