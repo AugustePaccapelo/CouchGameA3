@@ -155,6 +155,64 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 
 // ----- End IShootable
 
+// ----- WaterLily ----- \\
+
+float APlayerPawn::ComputeWaterLilyPitch(float DeltaTime, float CurrentPitch)
+{
+	// When accelerating
+	if (bIsElevatingWaterLily)
+	{
+		// If pitch not reached
+		if (CurrentPitch > WaterLilyMinPitch)
+		{
+			WaterLilyCurrentPitchSpeed += WaterLilyPitchAcceleration * DeltaTime * -1.0f;
+		}
+		// If reached, reset speed
+		else
+		{
+			WaterLilyCurrentPitchSpeed = 0.0f;
+		}
+	}
+	
+	// When decelerating
+	if (bIsLoweringWaterLily)
+	{
+		// If pitch not reached
+		if (CurrentPitch < WaterLilyMaxPitch)
+		{
+			WaterLilyCurrentPitchSpeed += WaterLilyPitchAcceleration * DeltaTime;
+		}
+		// If reached, reset speed
+		else
+		{
+			WaterLilyCurrentPitchSpeed = 0.0f;
+		}
+	}
+	
+	// If no inputs
+	if (!bIsElevatingWaterLily && !bIsLoweringWaterLily)
+	{
+		// If almost target pitch lock it
+		if (FMath::IsNearlyEqual(CurrentPitch, WaterLilyTargetPitch, WaterLilyPitchError))
+		{
+			CurrentPitch = WaterLilyTargetPitch;
+			WaterLilyCurrentPitchSpeed = 0.0f;
+		}
+		// Else apply opposite velocity
+		else
+		{
+			float SpeedDir = CurrentPitch > WaterLilyTargetPitch ? -1.0f : 1.0f;
+			WaterLilyCurrentPitchSpeed += WaterLilyReturningSpeed * SpeedDir * DeltaTime;
+		}
+	}
+	
+	// Apply speed
+	CurrentPitch += WaterLilyCurrentPitchSpeed * DeltaTime;
+	CurrentPitch = FMath::Clamp(CurrentPitch, WaterLilyMinPitch, WaterLilyMaxPitch);
+	
+	return CurrentPitch;
+}
+
 // ----- Physics ----- \\
 
 void APlayerPawn::HandlePhysicNormalMovement(float DeltaTime)

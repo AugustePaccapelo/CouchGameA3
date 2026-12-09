@@ -71,6 +71,30 @@ public:
 	
 	// ---------- VARIABLES ---------- \\
 	
+	// ----- WaterLily ----- \\
+	
+	// ----- Pitch
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	bool bIsElevatingWaterLily;
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	bool bIsLoweringWaterLily;
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	float WaterLilyCurrentPitchSpeed;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyPitchAcceleration;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyTargetPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyReturningSpeed;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyMinPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyMaxPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyPitchError;
+	
 	// ----- Timers ----- \\
 	
 	UPROPERTY(BlueprintReadWrite)
@@ -220,6 +244,11 @@ public:
 	virtual void BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive) override;
 	
 	// ----- End IShootable
+	
+	// ----- WaterLily ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual float ComputeWaterLilyPitch(float DeltaTime, float CurrentPitch);
 	
 	// ----- Physics ----- \\
 	
