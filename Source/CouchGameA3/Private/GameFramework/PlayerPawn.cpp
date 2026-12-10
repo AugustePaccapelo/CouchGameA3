@@ -1241,7 +1241,7 @@ void APlayerPawn::SetInvincibility(bool bInvincible, bool bStartTimer)
 	CHECK_PTR_UOBJECT(PC->HUDShootRail)
 	CHECK_PTR_UOBJECT(PC->HUDShootRail->CrossHair)
 	
-	float Opacity = bInvincible ? 0.25f : 1.0f;
+	float Opacity = bInvincible ? 0.5f : 1.0f;
 	
 	bIsIntangible = bInvincible;
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", Opacity);
