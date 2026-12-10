@@ -113,6 +113,9 @@ protected:
 	UPROPERTY(BlueprintReadOnly, Category="Effects")
 	TObjectPtr<ULobbySubsystem> LobbySubsystem;
 	
+	UPROPERTY(BlueprintReadWrite, Category="Effects")
+	bool bIsHapticActive = false;
+	
 	// ---------- FUNCTIONS ---------- \\
 	
 	// ----- Built-in ----- \\
@@ -158,6 +161,9 @@ public:
 	virtual void TriggerCameraShake(FString CameraShakeToTrigger, int32 PlayerControllerId);
 	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetHapticEnumOptions"))
 	virtual void TriggerHaptic(FString HapticToTrigger, int32 PlayerControllerId);
+	
+	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetHapticEnumOptions"))
+	virtual void SetIsHapticActibe(bool bIsActive);
 	
 protected:
 	UFUNCTION(BlueprintCallable, Category = "EffectSubsystem")
