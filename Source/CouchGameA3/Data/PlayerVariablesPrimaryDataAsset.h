@@ -41,6 +41,10 @@ struct FMovementParameter
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (ToolTip = "front/back input minimum to get registered"))
 	float MinInputUpDown = 1.0f;
 	
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float SpeedChangeToTriggerAcceleration = 25.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category="Physics", meta=(ForceUnits="cm/s"))
+	float SpeedChangeToTriggerDeceleration = 10.0f;
 };
 
 USTRUCT(BlueprintType)
@@ -87,6 +91,8 @@ struct FRespawnParameters
 	float RespawnInvincibilityTime = 2.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"), Category="Respawn")
 	float RespawnDelay = 2.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ClampMin="0"))
+	int32 MaxNumberOfEmptyModules = 2;
 };
 
 USTRUCT(BlueprintType)

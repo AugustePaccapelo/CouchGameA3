@@ -9,7 +9,7 @@ UTexture2D* UMultiData::LoadIconTexture(FMultiParameter MultiRef) const
 	return MultiRef.Icon.LoadSynchronous();
 }
 
-UTexture2D* UMultiData::LoadCursorTexture(FMultiParameter MultiRef) const
+UMaterialInstance* UMultiData::LoadCursorTexture(FMultiParameter MultiRef) const
 {
 	// UE: resolving a soft reference synchronously can block, so call this from UI setup/loading paths.
 	return MultiRef.CursorImg.LoadSynchronous();

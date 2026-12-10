@@ -42,10 +42,65 @@ public:
 
 	// ---------- DELEGATES ---------- \\
 	
-	UPROPERTY(BlueprintAssignable)
+	UPROPERTY(BlueprintAssignable, Category = "Events")
 	FOnInvicibilityChange OnInvicibilityChange;
 	
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnJump();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnSideJump();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnLand();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStartAccelerate();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStopAccelerate();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStartDecelerate();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnStopDecelerate();
+	
+	UPROPERTY(BlueprintReadWrite)
+	bool bWasAccelerating = false;
+	UPROPERTY(BlueprintReadWrite)
+	bool bHasTriggeredAcceleration = false;
+	UPROPERTY(BlueprintReadWrite)
+	bool bWasDecelerating = false;
+	UPROPERTY(BlueprintReadWrite)
+	bool bHasTriggeredDeceleration = false;
+	
 	// ---------- VARIABLES ---------- \\
+	
+	// ----- WaterLily ----- \\
+	
+	// ----- Pitch
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	bool bIsElevatingWaterLily;
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	bool bIsLoweringWaterLily;
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	float WaterLilyCurrentPitchSpeed;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyPitchAcceleration;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyTargetPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyReturningSpeed;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyMinPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyMaxPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyPitchError;
+	
+	// ----- Roll
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Roll")
+	float TargetRoll = 0.0f;
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Roll")
+	float JumpStartRoll = 30.0f;
 	
 	// ----- Timers ----- \\
 	
@@ -57,6 +112,10 @@ public:
 	FTimerHandle FinishRespawnTimerHandle;
 	
 	// ----- Physics ----- \\
+	
+	// Used to trigger effects
+	UPROPERTY(BlueprintReadWrite)
+	float SpeedBeforeAcceleration;
 	
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentSpeed;
@@ -140,7 +199,7 @@ public:
 	UPROPERTY(BlueprintReadWrite)
 	float CurrentTimeOverModule;
 	UPROPERTY(BlueprintReadWrite)
-	float bIsFloating = false;
+	bool bIsFloating = false;
 	
 	// ----- Jump
 	
@@ -192,6 +251,11 @@ public:
 	virtual void BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveScore, float& ScoreToGive) override;
 	
 	// ----- End IShootable
+	
+	// ----- WaterLily ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual float ComputeWaterLilyPitch(float DeltaTime, float CurrentPitch);
 	
 	// ----- Physics ----- \\
 	
@@ -294,11 +358,6 @@ public:
 	UFUNCTION(BlueprintCallable)
 	virtual void InitSideJump();
 	
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
-	void CEOnJump();
-	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Jump")
-	void CEOnLand();
-	
 	// ----- Respawn
 	
 	UFUNCTION(BlueprintCallable)
@@ -307,11 +366,12 @@ public:
 	virtual void RespawnMovements(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
 	virtual void FinishRespawn();
+	virtual bool CanPointBeUsedForRespawn(FRailModulePoint* Point);
 	
 	// ----- Other
 	
 	UFUNCTION(BlueprintCallable)
-	virtual void Die();
+	virtual void Die(int32 NumModulesToSkip = 0);
 	
 	// ----- Others ----- \\
 	

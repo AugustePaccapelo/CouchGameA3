@@ -166,6 +166,13 @@ ARailSection* URailSectionSubsystem::CreateSectionsLinearPhases(FName LevelName)
 		{
 			FVector TunnelLocation = LastTunnelLocation + LevelDirection * TunnelLength;
 			ATunnelActor* Tunnel = GetWorld()->SpawnActor<ATunnelActor>(TunnelsToSpawn[IndexOfNextSection/2], TunnelLocation, Rotation);
+			
+			if (!IsValid(Tunnel))
+			{
+				COUCH_LOG_ERROR("Tunnel spawned is not valid, continue loop", true);
+				continue;
+			}
+			
 			Tunnel->CreateShootables();
 			TunnelQueue.Enqueue(Tunnel);
 			LastTunnelLocation = TunnelLocation;

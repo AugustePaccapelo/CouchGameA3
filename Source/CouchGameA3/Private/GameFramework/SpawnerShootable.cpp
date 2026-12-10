@@ -14,8 +14,8 @@ USpawnerShootable::USpawnerShootable()
 	// off to improve performance if you don't need them.
 	PrimaryComponentTick.bCanEverTick = false;
 	
-	LineThickness = 5.0f;
-	AddLocalOffset(FVector (0.0f, 0.0f, 5.0f));
+	//LineThickness = 5.0f;
+	//AddLocalOffset(FVector (0.0f, 0.0f, 5.0f));
 }
 
 

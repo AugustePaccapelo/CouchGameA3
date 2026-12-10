@@ -177,6 +177,11 @@ void UEffectSubsystem::TriggerCameraShake(FString CameraShakeToTrigger, int32 Pl
 
 void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerControllerId)
 {
+	if (!bIsHapticActive)
+	{
+		return;
+	}
+	
 	if (!HapticEffects.Contains(HapticToTrigger))
 	{
 		COUCH_LOG_ERROR("Haptic effect to trigger is not set.", SHOW_EFFECTS_ERRORS)
@@ -201,6 +206,11 @@ void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerContro
 	//CHECK_PTR_UOBJECT(PlayerController)
 	
 	//PlayerController->ClientPlayForceFeedback(HapticEffect);
+}
+
+void UEffectSubsystem::SetIsHapticActibe(bool bIsActive)
+{
+	bIsHapticActive = bIsActive;
 }
 
 APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerId)

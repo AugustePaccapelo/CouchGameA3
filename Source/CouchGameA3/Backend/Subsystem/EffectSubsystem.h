@@ -61,11 +61,13 @@ enum class EEffects : uint8
 	PlayerGotHit, // PlayerPawn.cpp => BehaviorOnHit_Implementation
 	PlayerHitPlayer, // PlayerPawn.cpp => BehaviorOnHit_Implementation
 	PlayerDie, // PlayerPawn.cpp => Die
-	PlayerCollisionPrimary, // TODO
-	Puddle, // TODO
-	Accelerate, // TODO
-	Decelerate, // TODO
-	PlayerCollisionSecondary,
+	PlayerCollisionPrimary, // PlayerPawn.cpp => TriggerCollisionEffect
+	Puddle, // Cut
+	Accelerate, // PlayerPawn.cpp => ApplyAcceleration
+	Decelerate, // PlayerPawn.cpp => ApplyDeceleration
+	PlayerCollisionSecondary, // PlayerPawn.cpp => TriggerCollisionEffect
+	PlayerGainScore, // APC_ShootRail.cpp => UpdateScore
+	PlayerLooseScore, // APC_ShootRail.cpp => UpdateScore
 };
 
 USTRUCT(BlueprintType)
@@ -110,6 +112,9 @@ protected:
 	
 	UPROPERTY(BlueprintReadOnly, Category="Effects")
 	TObjectPtr<ULobbySubsystem> LobbySubsystem;
+	
+	UPROPERTY(BlueprintReadWrite, Category="Effects")
+	bool bIsHapticActive = false;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -156,6 +161,9 @@ public:
 	virtual void TriggerCameraShake(FString CameraShakeToTrigger, int32 PlayerControllerId);
 	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetHapticEnumOptions"))
 	virtual void TriggerHaptic(FString HapticToTrigger, int32 PlayerControllerId);
+	
+	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetHapticEnumOptions"))
+	virtual void SetIsHapticActibe(bool bIsActive);
 	
 protected:
 	UFUNCTION(BlueprintCallable, Category = "EffectSubsystem")
