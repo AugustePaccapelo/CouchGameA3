@@ -114,7 +114,7 @@ protected:
 	TObjectPtr<ULobbySubsystem> LobbySubsystem;
 	
 	UPROPERTY(BlueprintReadWrite, Category="Effects")
-	bool bIsHapticActive = false;
+	bool bIsHapticActive = true;
 	
 	// ---------- FUNCTIONS ---------- \\
 	
@@ -162,8 +162,10 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetHapticEnumOptions"))
 	virtual void TriggerHaptic(FString HapticToTrigger, int32 PlayerControllerId);
 	
-	UFUNCTION(BlueprintCallable, Category = "Effects", meta=(GetOptions="GetHapticEnumOptions"))
-	virtual void SetIsHapticActibe(bool bIsActive);
+	UFUNCTION(BlueprintCallable, Category = "Effects")
+	virtual void SetIsHapticActive(bool bIsActive);
+	UFUNCTION(BlueprintPure, Category = "Effects")
+	virtual bool GetIsHapticActive() const;
 	
 protected:
 	UFUNCTION(BlueprintCallable, Category = "EffectSubsystem")
