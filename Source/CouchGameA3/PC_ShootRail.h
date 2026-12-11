@@ -96,8 +96,8 @@ public :
 	UFUNCTION(BlueprintCallable)
 	TArray<FHitResult> CalculateSphereTrace(FVector Position, float Radius); 
 	
-	UFUNCTION(BlueprintCallable)
-	virtual void UpdateScore(float NewScore);
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent)
+	void UpdateScore(float NewScore);
 	
 	// ----- Built-in ----- \\
 	
