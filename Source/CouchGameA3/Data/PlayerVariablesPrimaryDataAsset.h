@@ -93,6 +93,8 @@ struct FRespawnParameters
 	float RespawnDelay = 2.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ClampMin="0"))
 	int32 MaxNumberOfEmptyModules = 2;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ClampMin="0"))
+	int32 NumberOfModuleToSkipAtRespawn = 1;
 };
 
 USTRUCT(BlueprintType)
