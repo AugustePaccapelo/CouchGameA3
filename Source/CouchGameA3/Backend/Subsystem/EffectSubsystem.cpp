@@ -208,9 +208,14 @@ void UEffectSubsystem::TriggerHaptic(FString HapticToTrigger, int32 PlayerContro
 	//PlayerController->ClientPlayForceFeedback(HapticEffect);
 }
 
-void UEffectSubsystem::SetIsHapticActibe(bool bIsActive)
+void UEffectSubsystem::SetIsHapticActive(bool bIsActive)
 {
 	bIsHapticActive = bIsActive;
+}
+
+bool UEffectSubsystem::GetIsHapticActive() const
+{
+	return bIsHapticActive;
 }
 
 APlayerController* UEffectSubsystem::GetPlayerController(int32 PlayerControllerId)

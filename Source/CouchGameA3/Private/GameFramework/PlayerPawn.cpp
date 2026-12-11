@@ -1144,7 +1144,7 @@ void APlayerPawn::Die(int32 NumModulesToSkip)
 	// Check if there is too much void in front
 	FRailModulePoint* RespawnPoint = CurrentRailStartPoint;
 	
-	for (int i = 0; i < NumModulesToSkip; ++i)
+	for (int i = 0; i < NumModulesToSkip + PlayerSettings->RespawnParameters.NumberOfModuleToSkipAtRespawn; ++i)
 	{
 		CHECK_PTR(RespawnPoint)
 		

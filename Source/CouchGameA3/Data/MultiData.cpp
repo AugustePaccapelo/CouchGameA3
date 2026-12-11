@@ -11,13 +11,16 @@ UTexture2D* UMultiData::LoadIconTexture(FMultiParameter MultiRef) const
 
 UMaterialInstance* UMultiData::LoadCursorTexture(FMultiParameter MultiRef) const
 {
-	// UE: resolving a soft reference synchronously can block, so call this from UI setup/loading paths.
 	return MultiRef.CursorImg.LoadSynchronous();
+}
+
+UMaterialInstance* UMultiData::LoadJxTexture(FMultiParameter MultiRef) const
+{
+	return MultiRef.JxImg.LoadSynchronous();
 }
 
 USkeletalMesh* UMultiData::LoadSkeletalMesh(FMultiParameter MultiRef) const
 {
-	// UE: resolving a soft reference synchronously can block, so call this during character setup/loading paths.
 	return MultiRef.SkeletalMesh.LoadSynchronous();
 }
 
