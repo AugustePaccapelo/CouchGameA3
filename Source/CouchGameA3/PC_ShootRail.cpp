@@ -5,13 +5,13 @@
 
 #include "Backend/CouchUtilities.h"
 #include "Backend/Subsystem/CameraSubsystem.h"
+#include "Backend/Subsystem/EffectSubsystem.h"
 #include "Blueprint/WidgetLayoutLibrary.h"
 #include "Kismet/GameplayStatics.h"
 #include "Split/SplitCameraSubsystem.h"
 #include "UI/Crosshair.h"
 #include "UI/HUDPlayer.h"
-
-
+#include "GameFramework/PlayerPawn.h"
 
 
 void APC_ShootRail::BeginPlay()
@@ -107,6 +107,29 @@ TArray<FHitResult> APC_ShootRail::CalculateSphereTrace(FVector Position, float R
 
 void APC_ShootRail::UpdateScore(float NewScore)
 {
+	float OldScore = PlayerScore;
 	PlayerScore = FMath::Max(NewScore, 0.0f);
+	
+	if (PlayerScore == OldScore)
+	{
+		return;
+	}
+	
+	CHECK_PTR_UOBJECT(MyPlayerPawn);
+	
+	UEffectSubsystem* EffectSubsystem = GetGameInstance()->GetSubsystem<UEffectSubsystem>();
+	CHECK_PTR_UOBJECT(EffectSubsystem);
+	
+	if (PlayerScore > OldScore)
+	{
+		EffectSubsystem->TriggerEffect(EEffects::PlayerGainScore, FVector(0), FVector(1),
+			MyPlayerPawn->GetActorRotation(), MyPlayerPawn->PlayerId, MyPlayerPawn->GetRootComponent());
+	}
+	else
+	{
+		EffectSubsystem->TriggerEffect(EEffects::PlayerLooseScore, MyPlayerPawn->GetActorLocation(), FVector(1),
+			MyPlayerPawn->GetActorRotation(), MyPlayerPawn->PlayerId);
+	}
+	
 	HUDShootRail->HUDPlayer->UpdateScoreText(PlayerScore);
 }

@@ -48,6 +48,8 @@ public:
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
 	void CEOnJump();
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
+	void CEOnSideJump();
+	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
 	void CEOnLand();
 	UFUNCTION(BlueprintCallable, BlueprintNativeEvent, Category="Events")
 	void CEOnStartAccelerate();
@@ -68,6 +70,37 @@ public:
 	bool bHasTriggeredDeceleration = false;
 	
 	// ---------- VARIABLES ---------- \\
+	
+	// ----- WaterLily ----- \\
+	
+	// ----- Pitch
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	bool bIsElevatingWaterLily;
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	bool bIsLoweringWaterLily;
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Pitch")
+	float WaterLilyCurrentPitchSpeed;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyPitchAcceleration;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyTargetPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyReturningSpeed;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyMinPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyMaxPitch;
+	UPROPERTY(BlueprintReadWrite, EditAnywhere, Category="WaterLily|Pitch")
+	float WaterLilyPitchError;
+	
+	// ----- Roll
+	
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Roll")
+	float TargetRoll = 0.0f;
+	UPROPERTY(BlueprintReadWrite, Category="WaterLily|Roll")
+	float JumpStartRoll = 30.0f;
 	
 	// ----- Timers ----- \\
 	
@@ -219,6 +252,11 @@ public:
 	
 	// ----- End IShootable
 	
+	// ----- WaterLily ----- \\
+	
+	UFUNCTION(BlueprintCallable)
+	virtual float ComputeWaterLilyPitch(float DeltaTime, float CurrentPitch);
+	
 	// ----- Physics ----- \\
 	
 	UFUNCTION(BlueprintCallable)
@@ -328,11 +366,12 @@ public:
 	virtual void RespawnMovements(float DeltaTime);
 	UFUNCTION(BlueprintCallable)
 	virtual void FinishRespawn();
+	virtual bool CanPointBeUsedForRespawn(FRailModulePoint* Point);
 	
 	// ----- Other
 	
 	UFUNCTION(BlueprintCallable)
-	virtual void Die();
+	virtual void Die(int32 NumModulesToSkip = 0);
 	
 	// ----- Others ----- \\
 	

@@ -2,7 +2,6 @@
 
 
 #include "GameFramework/PlayerPawn.h"
-
 #include "Components/SplineComponent.h"
 #include "CouchGameA3/UI/Crosshair.h"
 #include "..\Rails/RailSectionSubsystem.h"
@@ -14,6 +13,11 @@
 // ----- Events ----- \\
 
 void APlayerPawn::CEOnJump_Implementation()
+{
+	
+}
+
+void APlayerPawn::CEOnSideJump_Implementation()
 {
 	
 }
@@ -147,6 +151,64 @@ void APlayerPawn::BehaviorOnHit_Implementation(int32 PlayerLobbyId, bool& GiveSc
 }
 
 // ----- End IShootable
+
+// ----- WaterLily ----- \\
+
+float APlayerPawn::ComputeWaterLilyPitch(float DeltaTime, float CurrentPitch)
+{
+	// When accelerating
+	if (bIsElevatingWaterLily)
+	{
+		// If pitch not reached
+		if (CurrentPitch > WaterLilyMinPitch)
+		{
+			WaterLilyCurrentPitchSpeed += WaterLilyPitchAcceleration * DeltaTime * -1.0f;
+		}
+		// If reached, reset speed
+		else
+		{
+			WaterLilyCurrentPitchSpeed = 0.0f;
+		}
+	}
+	
+	// When decelerating
+	if (bIsLoweringWaterLily)
+	{
+		// If pitch not reached
+		if (CurrentPitch < WaterLilyMaxPitch)
+		{
+			WaterLilyCurrentPitchSpeed += WaterLilyPitchAcceleration * DeltaTime;
+		}
+		// If reached, reset speed
+		else
+		{
+			WaterLilyCurrentPitchSpeed = 0.0f;
+		}
+	}
+	
+	// If no inputs
+	if (!bIsElevatingWaterLily && !bIsLoweringWaterLily)
+	{
+		// If almost target pitch lock it
+		if (FMath::IsNearlyEqual(CurrentPitch, WaterLilyTargetPitch, WaterLilyPitchError))
+		{
+			CurrentPitch = WaterLilyTargetPitch;
+			WaterLilyCurrentPitchSpeed = 0.0f;
+		}
+		// Else apply opposite velocity
+		else
+		{
+			float SpeedDir = CurrentPitch > WaterLilyTargetPitch ? -1.0f : 1.0f;
+			WaterLilyCurrentPitchSpeed += WaterLilyReturningSpeed * SpeedDir * DeltaTime;
+		}
+	}
+	
+	// Apply speed
+	CurrentPitch += WaterLilyCurrentPitchSpeed * DeltaTime;
+	CurrentPitch = FMath::Clamp(CurrentPitch, WaterLilyMinPitch, WaterLilyMaxPitch);
+	
+	return CurrentPitch;
+}
 
 // ----- Physics ----- \\
 
@@ -426,15 +488,6 @@ void APlayerPawn::OnCollisionWithPlayer(APlayerPawn* OtherPlayer)
 void APlayerPawn::TriggerCollisionEffect(APlayerPawn* OtherPlayer)
 {
 	CHECK_PTR_UOBJECT(EffectSubsystem)
-	
-	/*
-	FVector EffectLocation = (GetActorLocation() + OtherPlayer->GetActorLocation()) / 2.0f;
-	
-	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, EffectLocation, FVector(1), 
-		FRotator::ZeroRotator, PlayerId);
-	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionSecondary, EffectLocation, FVector(1), 
-		FRotator::ZeroRotator, OtherPlayer->PlayerId);
-	*/
 	
 	EffectSubsystem->TriggerEffect(EEffects::PlayerCollisionPrimary, FVector(0), FVector(1), 
 		FRotator::ZeroRotator, PlayerId, RootComponent);
@@ -731,7 +784,7 @@ void APlayerPawn::HandleJump(float DeltaTime)
 	{
 		COUCH_LOG_WARNING("Die form handle jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
-		Die();
+		Die(1);
 	}
 }
 
@@ -762,7 +815,7 @@ void APlayerPawn::HandleSideJump(float DeltaTime)
 	{
 		COUCH_LOG_WARNING("Die from handle side jump, height is too low", SHOW_PAWN_DIES);
 		CEOnLand();
-		Die();
+		Die(1);
 	}
 }
 
@@ -775,8 +828,8 @@ void APlayerPawn::FloatingMovement(float DeltaTime)
 	CHECK_PTR(CurrentRailStartPoint->NextPoint);
 	CHECK_PTR(CurrentRailStartPoint->NextPoint->SectionOwner);
 	
-	FVector StartWorldPos = CurrentRailStartPoint->PointPosition + CurrentRailStartPoint->SectionOwner->GetActorLocation();
-	FVector EndWorldPos = CurrentRailStartPoint->NextPoint->PointPosition + CurrentRailStartPoint->NextPoint->SectionOwner->GetActorLocation();
+	FVector StartWorldPos = CurrentRailStartPoint->GetWorldPosition();
+	FVector EndWorldPos = CurrentRailStartPoint->NextPoint->GetWorldPosition();
 	
 	FVector StartToEnd = EndWorldPos - StartWorldPos;
 	FVector DirStartToEnd = StartToEnd.GetSafeNormal();
@@ -980,7 +1033,6 @@ bool APlayerPawn::CanSideJumpOnPoint(FRailModulePoint& Point, ERailNodeConnectio
 
 void APlayerPawn::InitSideJump()
 {
-	//ThisSideJumpCollisions.Empty();
 	StartHeight = GetActorLocation().Z;
 	CurrentJumpTimer = 0;
 	CurrentPlayerState = EPlayerState::SideJumping;
@@ -1048,9 +1100,28 @@ void APlayerPawn::FinishRespawn()
 	}
 }
 
+bool APlayerPawn::CanPointBeUsedForRespawn(FRailModulePoint* Point)
+{
+	for (int i = 0; i < PlayerSettings->RespawnParameters.MaxNumberOfEmptyModules; ++i)
+	{
+		CHECK_PTR(Point, false)
+		
+		// If there is at least 1 connection
+		if (!Point->GetConnectionsAsArray({}, false).IsEmpty())
+		{
+			// Don't change
+			return true;
+		}
+		
+		Point = Point->NextPoint;
+	}
+	
+	return false;
+}
+
 // ----- Other
 
-void APlayerPawn::Die()
+void APlayerPawn::Die(int32 NumModulesToSkip)
 {
 	CHECK_PTR(CurrentRailStartPoint);
 	CHECK_PTR(CurrentRailStartPoint->NextPoint);
@@ -1070,7 +1141,32 @@ void APlayerPawn::Die()
 
 	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnParameters.RespawnDelay);
 	
-	SetupRailPoints(CurrentRailStartPoint->NextPoint, ChoosenDirection);
+	// Check if there is too much void in front
+	FRailModulePoint* RespawnPoint = CurrentRailStartPoint;
+	
+	for (int i = 0; i < NumModulesToSkip; ++i)
+	{
+		CHECK_PTR(RespawnPoint)
+		
+		RespawnPoint = RespawnPoint->NextPoint;
+	}
+	
+	TArray<FRailModulePoint*> PointsToTest = {
+		RespawnPoint,
+		RespawnPoint->RightPoint,
+		RespawnPoint->LeftPoint
+	};
+	
+	for (FRailModulePoint* Point : PointsToTest)
+	{
+		if (Point && CanPointBeUsedForRespawn(Point))
+		{
+			RespawnPoint = Point;
+			break;
+		}
+	}
+	
+	SetupRailPoints(RespawnPoint, ChoosenDirection);
 	
 	CHECK_PTR(EffectSubsystem)
 
@@ -1145,7 +1241,7 @@ void APlayerPawn::SetInvincibility(bool bInvincible, bool bStartTimer)
 	CHECK_PTR_UOBJECT(PC->HUDShootRail)
 	CHECK_PTR_UOBJECT(PC->HUDShootRail->CrossHair)
 	
-	float Opacity = bInvincible ? 0.25f : 1.0f;
+	float Opacity = bInvincible ? 0.5f : 1.0f;
 	
 	bIsIntangible = bInvincible;
 	PC->PlayerMaterial->SetScalarParameterValue("Opacity", Opacity);

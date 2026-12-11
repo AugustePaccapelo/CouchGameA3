@@ -91,6 +91,8 @@ struct FRespawnParameters
 	float RespawnInvincibilityTime = 2.0f;
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ForceUnits="seconds", ToolTip="Time before respawning players after a death"), Category="Respawn")
 	float RespawnDelay = 2.0f;
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, meta=(ClampMin="0"))
+	int32 MaxNumberOfEmptyModules = 2;
 };
 
 USTRUCT(BlueprintType)
