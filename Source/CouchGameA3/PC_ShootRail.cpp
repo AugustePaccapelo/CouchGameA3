@@ -105,7 +105,7 @@ TArray<FHitResult> APC_ShootRail::CalculateSphereTrace(FVector Position, float R
 	return Hits;
 }
 
-void APC_ShootRail::UpdateScore(float NewScore)
+void APC_ShootRail::UpdateScore_Implementation(float NewScore)
 {
 	float OldScore = PlayerScore;
 	PlayerScore = FMath::Max(NewScore, 0.0f);
