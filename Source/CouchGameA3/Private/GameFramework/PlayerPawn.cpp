@@ -1102,12 +1102,18 @@ void APlayerPawn::FinishRespawn()
 
 bool APlayerPawn::CanPointBeUsedForRespawn(FRailModulePoint* Point)
 {
+	const TArray<ERailNodeConnection> filter = {
+		ERailNodeConnection::Front,
+		ERailNodeConnection::Left,
+		ERailNodeConnection::Right
+	};
+	
 	for (int i = 0; i < PlayerSettings->RespawnParameters.MaxNumberOfEmptyModules; ++i)
 	{
 		CHECK_PTR(Point, false)
 		
 		// If there is at least 1 connection
-		if (!Point->GetConnectionsAsArray({}, false).IsEmpty())
+		if (!Point->GetConnectionsAsArray(filter, true).IsEmpty())
 		{
 			// Don't change
 			return true;
@@ -1142,20 +1148,22 @@ void APlayerPawn::Die(int32 NumModulesToSkip)
 	GetWorldTimerManager().SetTimer(RespawnTimerHandle, this, &APlayerPawn::RespawnPlayer, PlayerSettings->RespawnParameters.RespawnDelay);
 	
 	// Check if there is too much void in front
-	FRailModulePoint* RespawnPoint = CurrentRailStartPoint;
+	FRailModulePoint* DeathPoint = CurrentRailStartPoint;
 	
 	for (int i = 0; i < NumModulesToSkip + PlayerSettings->RespawnParameters.NumberOfModuleToSkipAtRespawn; ++i)
 	{
-		CHECK_PTR(RespawnPoint)
+		CHECK_PTR(DeathPoint)
 		
-		RespawnPoint = RespawnPoint->NextPoint;
+		DeathPoint = DeathPoint->NextPoint;
 	}
 	
 	TArray<FRailModulePoint*> PointsToTest = {
-		RespawnPoint,
-		RespawnPoint->RightPoint,
-		RespawnPoint->LeftPoint
+		DeathPoint,
+		DeathPoint->RightPoint,
+		DeathPoint->LeftPoint
 	};
+	
+	FRailModulePoint* RespawnPoint = DeathPoint;
 	
 	for (FRailModulePoint* Point : PointsToTest)
 	{
